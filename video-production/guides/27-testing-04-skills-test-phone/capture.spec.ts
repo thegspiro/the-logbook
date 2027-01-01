@@ -1,9 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import { centre, offCamera, settle, tap } from '../../lib/recorder';
 import { PHONE } from '../../lib/recorded';
-import { RECORDING } from '../../lib/replay';
-import { EXAMINER, OFFICER, RECRUIT, step, testingGuide } from '../../lib/testing';
+import { EXAMINER, OFFICER, RECRUIT, echoSaves, step, testingGuide } from '../../lib/testing';
 
 /**
  * Knowledge and Skills Tests, Episode 4 — "Run a Skills Test on Your Phone".
@@ -12,29 +11,6 @@ import { EXAMINER, OFFICER, RECRUIT, step, testingGuide } from '../../lib/testin
  * on the ladder raise, loses signal for the last section, and submits; the
  * training officer accepts the result on a phone too.
  */
-
-/**
- * Answer each autosave with the marks it carried, as the server does. The
- * recording holds the marks as they stood at each save it saw, and the page
- * saves on its own timing: on a slower render a recorded answer without the
- * newest mark would take that mark off the screen.
- */
-async function echoSaves(page: Page, saved: () => void): Promise<void> {
-  if (RECORDING) return;
-  let test: Record<string, unknown> = {};
-  page.on('response', async (answer) => {
-    const asked = answer.request();
-    if (asked.method() === 'POST' && asked.url().endsWith('/skills-testing/tests'))
-      test = (await answer.json()) as Record<string, unknown>;
-  });
-  await page.route(/\/skills-testing\/tests\/[^/]+$/, async (route) => {
-    if (route.request().method() !== 'PUT') return route.fallback();
-    const { expected_version: _, ...sent } = route.request().postDataJSON() as Record<string, unknown>;
-    test = { ...test, ...sent, version: Number(test.version ?? 1) + 1 };
-    saved();
-    await route.fulfill({ json: test });
-  });
-}
 
 testingGuide(
   '27-testing-04-skills-test-phone',

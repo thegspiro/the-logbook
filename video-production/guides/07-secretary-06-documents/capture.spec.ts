@@ -528,6 +528,13 @@ async function mock(page: Page) {
 
       if (path === 'stats/summary') return json(route, docsSummary());
       if (path === 'folders/role-options') return json(route, POSITIONS);
+      // The Folder list in Upload Document: General Documents, then the folders here.
+      if (path === 'folders/upload-targets') {
+        return json(route, [
+          { id: 'fld-general', path: 'General Documents', visibility: 'organization', is_default: true },
+          ...folders.map((f) => ({ id: f.id, path: f.name, visibility: f.visibility, is_default: false })),
+        ]);
+      }
       if (path === 'folders' && method === 'POST') {
         const body = req.postDataJSON() as { name: string; description?: string; allowed_roles?: string[] };
         state.folders.push(body);

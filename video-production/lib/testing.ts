@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { settle, tap } from './recorder';
 import { recordedGuide, type Call, type Recorded } from './recorded';
+import { RECORDING } from './replay';
 
 /**
  * What the Knowledge and Skills Tests guides (Script 27) share: the invented
@@ -57,6 +58,29 @@ export function builderSelect(page: Page, scope: Locator, name: string): Locator
     .locator('select');
 }
 
+/**
+ * Answer each autosave with the marks it carried, as the server does. The
+ * recording holds the marks as they stood at each save it saw, and the page
+ * saves on its own timing: on a slower render a recorded answer without the
+ * newest mark would take that mark off the screen.
+ */
+export async function echoSaves(page: Page, saved: () => void): Promise<void> {
+  if (RECORDING) return;
+  let test: Record<string, unknown> = {};
+  page.on('response', async (answer) => {
+    const asked = answer.request();
+    if (asked.method() === 'POST' && asked.url().endsWith('/skills-testing/tests'))
+      test = (await answer.json()) as Record<string, unknown>;
+  });
+  await page.route(/\/skills-testing\/tests\/[^/]+$/, async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const { expected_version: _, ...sent } = route.request().postDataJSON() as Record<string, unknown>;
+    test = { ...test, ...sent, version: Number(test.version ?? 1) + 1 };
+    saved();
+    await route.fulfill({ json: test });
+  });
+}
+
 export function testingGuide(
   id: string,
   title: string,
@@ -91,12 +115,13 @@ export function testingGuide(
             const [, minutes = '0', rest = '0'] = /(\d+):(\d\d)/.exec(await step(page, label).innerText()) ?? [];
             return Number(minutes) * 60 + Number(rest);
           };
-          await on.later(seconds - 2 - (await reading()));
+          await on.later(seconds - 3 - (await reading()));
           // A jump leaves the stopwatch anywhere within its second, and the tap
-          // that stops it takes about one second to land. Half a second after a
-          // tick, that is the middle of the second wanted, not its edge.
-          await expect.poll(reading, { intervals: [50] }).toBe(seconds - 1);
-          await page.waitForTimeout(500);
+          // that stops it takes about two seconds to land: the pointer travels
+          // there and rests first. Four tenths after a tick, that is the middle
+          // of the second wanted, not its edge.
+          await expect.poll(reading, { intervals: [50] }).toBe(seconds - 2);
+          await page.waitForTimeout(400);
         },
         mark: (label, button) => tap(page, step(page, label).getByRole('button', { name: button, exact: true })),
       });

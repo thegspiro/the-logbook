@@ -696,6 +696,16 @@ test('capture 04-chief-15-pipeline-decisions', async ({ page }) => {
   const toast = (text: string | RegExp) =>
     page.getByRole('status').or(page.getByRole('alert')).filter({ hasText: text }).first();
 
+  // An error notice stays until it is closed, and would cover the next shot.
+  const closeNotices = async () => {
+    const close = page.getByRole('button', { name: 'Close this notice' });
+    while ((await close.count()) > 0) {
+      const before = await close.count();
+      await tap(page, close.first());
+      await expect.poll(() => close.count()).toBeLessThan(before);
+    }
+  };
+
   const openDrawer = async (a: Applicant) => {
     const card = main.getByText(fullName(a), { exact: true }).first();
     await centre(page, card);
@@ -739,6 +749,7 @@ test('capture 04-chief-15-pipeline-decisions', async ({ page }) => {
       await expect(skipped).toContainText(fullName(SASHA));
       expect(new Set(state.bulk?.prospect_ids as string[])).toEqual(new Set(ORIENTATION.map((a) => a.id)));
       await page.waitForTimeout(5000);
+      await closeNotices();
     });
 
     await shot('meeting', async () => {
@@ -753,6 +764,7 @@ test('capture 04-chief-15-pipeline-decisions', async ({ page }) => {
       await tap(page, drawer.getByRole('button', { name: 'Advance', exact: true }));
       await toast(/attendance has not been finalized/).waitFor();
       await page.waitForTimeout(5500);
+      await closeNotices();
       await closeDrawer(JORDAN);
     });
 
@@ -764,6 +776,7 @@ test('capture 04-chief-15-pipeline-decisions', async ({ page }) => {
       await tap(page, drawer.getByRole('button', { name: 'Advance', exact: true }));
       await toast(/was not elected by the membership vote and cannot be advanced/).waitFor();
       await page.waitForTimeout(4500);
+      await closeNotices();
       await closeDrawer(CASEY);
     });
 

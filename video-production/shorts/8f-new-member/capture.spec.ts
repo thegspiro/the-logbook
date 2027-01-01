@@ -46,7 +46,8 @@ const member = (n: number, first: string, last: string, rank: string, standing =
   membership_number: `OFD-${String(140 + n).padStart(4, '0')}`,
   rank,
   station: 'Station 1',
-  status: 'active',
+  // A probationary standing keeps the account on probationary (account_status_for_membership).
+  status: standing === 'probationary' ? 'probationary' : 'active',
   member_class: 'operational',
   member_status: standing,
 });
@@ -102,6 +103,7 @@ async function mockMembers(page: Page) {
           ...member(roster.length + 1, first, last, body.rank ?? ''),
           email: body.email ?? '',
           member_status: body.member_status ?? 'probationary',
+          status: (body.member_status ?? 'probationary') === 'probationary' ? 'probationary' : 'active',
           // A new probationary member starts not cleared to staff.
           cleared_to_staff: false,
         };
