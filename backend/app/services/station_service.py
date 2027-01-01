@@ -230,6 +230,7 @@ class StationService:
         areas: Iterable[str],
         location_id: Optional[str],
         card_sign_in: bool = True,
+        show_check_in: bool = False,
     ) -> Station:
         """Make the screen showing ``setup_code`` a station."""
         code = await self._lock_setup_code(setup_code)
@@ -247,6 +248,7 @@ class StationService:
             areas=normalize_areas(areas),
             location_id=location_id,
             card_sign_in=card_sign_in,
+            show_check_in=show_check_in,
             created_by=str(created_by),
         )
         self.db.add(station)
@@ -285,6 +287,8 @@ class StationService:
             station.areas = normalize_areas(changes["areas"])
         if "card_sign_in" in changes:
             station.card_sign_in = changes["card_sign_in"]
+        if "show_check_in" in changes:
+            station.show_check_in = changes["show_check_in"]
         if "name" in changes:
             station.name = changes["name"].strip()
         await self._flush_name()
@@ -607,6 +611,21 @@ class StationService:
         )
         return OpenedStation(
             access, refresh, user, station, method, provider, return_path
+        )
+
+    async def room(self, station: Station) -> Optional[Location]:
+        """The room whose check-in this station shows, if it shows one."""
+        if not station.show_check_in or station.location_id is None:
+            return None
+        return await self.db.scalar(
+            select(Location)
+            .join(Organization, Organization.id == Location.organization_id)
+            .where(
+                Location.id == station.location_id,
+                Location.organization_id == station.organization_id,
+                Location.is_active.is_(True),
+                Organization.active.is_(True),
+            )
         )
 
     async def takes_cards(self, organization_id: str) -> bool:

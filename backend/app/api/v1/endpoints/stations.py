@@ -63,6 +63,8 @@ from app.schemas.station import (
     ClaimedStationResponse,
     DeviceStatusResponse,
     ReturnPoint,
+    RoomCheckInResponse,
+    RoomEventResponse,
     SetupCodeResponse,
     SetupStatusResponse,
     SignInCodeResponse,
@@ -78,6 +80,8 @@ from app.schemas.station import (
 )
 from app.services import passkey_service
 from app.services.auth_service import SignInStation
+from app.services.location_display import build_location_display
+from app.services.location_service import LocationService
 from app.services.organization_service import OrganizationService
 from app.services.station_pin_service import StationPinService, forget_station_pin
 from app.services.station_service import (
@@ -241,6 +245,7 @@ async def _respond(
                 location_name=rooms.get(str(station.location_id)),
                 is_active=station.is_active,
                 card_sign_in=station.card_sign_in,
+                show_check_in=station.show_check_in,
                 device_connected=station.device_secret_hash is not None,
                 last_seen_at=station.last_seen_at,
                 last_used_at=station.last_used_at,
@@ -330,6 +335,7 @@ async def register_station(
             areas=data.areas,
             location_id=data.location_id or None,
             card_sign_in=data.card_sign_in,
+            show_check_in=data.show_check_in,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -349,7 +355,7 @@ async def update_station(
     _stepup: User = Depends(require_stepup),
 ):
     """
-    Rename a station, or change its areas or room, or whether it takes cards.
+    Rename a station, or change its areas, its room or what its screen offers.
 
     **Permissions required:** system.manage_stations
     """
@@ -369,6 +375,7 @@ async def update_station(
         changed=sorted(changes),
         areas=station.areas,
         card_sign_in=station.card_sign_in,
+        show_check_in=station.show_check_in,
     )
     return await _answer(db, station)
 
@@ -575,6 +582,51 @@ async def get_device_status(
         station_name=station.name,
         idle_seconds=idle_seconds,
         card_sign_in=station.card_sign_in,
+        show_check_in=station.show_check_in and station.location_id is not None,
+    )
+
+
+@router.get(
+    "/station-device/check-in",
+    response_model=RoomCheckInResponse,
+    dependencies=[Depends(_limit_devices)],
+)
+async def get_room_check_in(
+    station: Station = Depends(_require_device),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    The events open for check-in now in this station's room, with their codes.
+
+    Needs the device cookie of a station that is on. Empty unless the station
+    is set to show them.
+    """
+    room = await StationService(db).room(station)
+    if room is None:
+        return RoomCheckInResponse(events=[])
+    events = await LocationService(db).get_current_events_in_check_in_window(
+        location_id=str(room.id), organization_id=str(room.organization_id)
+    )
+    # As the room's own display is built, so the two never disagree.
+    shown = await build_location_display(
+        db, room, events, recheck_window=True, show_check_in_codes=True
+    )
+    return RoomCheckInResponse(
+        events=[
+            RoomEventResponse(
+                event_id=event["event_id"],
+                event_name=event["event_name"],
+                start_datetime=event["start_datetime"],
+                end_datetime=event["end_datetime"],
+                check_in_code=event["check_in_code"],
+                guest_display_code=(
+                    room.display_code if event["allow_guest_check_in"] else None
+                ),
+            )
+            for event in shown.current_events
+            if event["is_valid"]
+        ],
+        timezone=shown.timezone,
     )
 
 

@@ -17,6 +17,7 @@ import type {
   DeviceStatus,
   MyStationPin,
   OpenedStation,
+  RoomCheckIn,
   SetupCode,
   SetupStatus,
   SignInCode,
@@ -79,6 +80,11 @@ export const stationDeviceService = {
 
   async status(): Promise<DeviceStatus> {
     return (await api.get<DeviceStatus>('/station-device/status')).data;
+  },
+
+  /** The events open for check-in in the station's room now. */
+  async roomCheckIn(): Promise<RoomCheckIn> {
+    return (await api.get<RoomCheckIn>('/station-device/check-in')).data;
   },
 
   async newSignInCode(): Promise<SignInCode> {

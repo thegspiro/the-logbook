@@ -36,6 +36,23 @@ describe('useCodeReader', () => {
     expect(onCode).not.toHaveBeenCalled();
   });
 
+  it('keeps a code from a control that acts on Enter and space itself', () => {
+    renderHook(() => useCodeReader(true, onCode));
+    const pressed = vi.fn();
+    const control = document.body.appendChild(document.createElement('div'));
+    control.addEventListener('keydown', ({ key }) => {
+      if (key === 'Enter' || key === ' ') pressed(key);
+    });
+    pressKeys(control, 'INV 0042', 10);
+    expect(onCode).toHaveBeenCalledExactlyOnceWith('INV 0042');
+    expect(pressed).not.toHaveBeenCalled();
+
+    // Pressed by a person, it still acts.
+    pressKeys(control, ' ', 200);
+    control.remove();
+    expect(pressed.mock.calls).toEqual([[' '], ['Enter']]);
+  });
+
   it('takes nothing from a person typing, however quickly the page hears it', () => {
     renderHook(() => useCodeReader(true, onCode));
     expect(pressKeys(document.body, 'INV-0042', 200)).toBe(true);
