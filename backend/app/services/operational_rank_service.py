@@ -344,6 +344,9 @@ class OperationalRankService:
         if existing.scalar_one_or_none():
             raise ValueError(f"Rank code '{data.rank_code}' already exists")
 
+        if not await self._puts_a_rank_back(organization_id, data):
+            await self._set_deleted_rank_aside(organization_id, data.rank_code)
+
         rank = OperationalRank(
             organization_id=organization_id,
             **data.model_dump(),
@@ -430,21 +433,37 @@ class OperationalRankService:
             raise
         return rank
 
+    async def _puts_a_rank_back(self, organization_id: str, data: RankCreate) -> bool:
+        """Whether a rank being made is a deleted one again, history and all.
+
+        A built-in rank is its code. Any other is known by the name its
+        members held it under.
+        """
+        if is_built_in_rank_code(data.rank_code):
+            return True
+        names = await self.db.scalars(
+            select(MemberRankTerm.rank_name)
+            .where(
+                MemberRankTerm.organization_id == organization_id,
+                MemberRankTerm.rank_code == data.rank_code,
+            )
+            .distinct()
+        )
+        return data.display_name.lower() in {name.lower() for name in names.all()}
+
     async def _set_deleted_rank_aside(
-        self, organization_id: str, old_code: str, new_code: str
+        self, organization_id: str, new_code: str
     ) -> None:
         """Free ``new_code`` of the history of a deleted rank that had it.
 
         A deleted rank leaves its dated terms, and whether the Historian
         follows it, under its code: its last changes may still be waiting to be
-        confirmed. Left there they would become the renamed rank's own, and the
-        two choices to follow would collide on their unique key. Nothing looks
-        a deleted rank up by code and each term keeps its name, so a code no
-        rank has will do. A term still open is a member holding ``new_code``
-        now, so it stays.
+        confirmed. Left there they would become the next rank's own, and on a
+        rename the two choices to follow would collide on their unique key.
+        Nothing looks a deleted rank up by code and each term keeps its name,
+        so a code no rank has will do. A term still open is a member holding
+        ``new_code`` now, so it stays.
         """
-        if new_code.strip().lower() == old_code.strip().lower():
-            return
         unused = f"{new_code[:80]}~{uuid4().hex[:12]}"
         await self.db.execute(
             update(MemberRankTerm)
@@ -499,7 +518,9 @@ class OperationalRankService:
         )
         moved["members"] = int(getattr(members, "rowcount", 0) or 0)
 
-        await self._set_deleted_rank_aside(organization_id, old_code, new_code)
+        # Not for a change of capitals, which the database reads as one code.
+        if new_code.lower() != old_code.lower():
+            await self._set_deleted_rank_aside(organization_id, new_code)
 
         # The dated rank history, and which ranks the historian follows. The
         # rank is the same one under a new code, so no term begins or ends.

@@ -41,7 +41,7 @@ from app.schemas.history import (
     ServicePeriodsReplace,
     TrackedPositionUpdate,
 )
-from app.schemas.operational_rank import RankUpdate
+from app.schemas.operational_rank import RankCreate, RankUpdate
 from app.services import history_notifications as notices_module
 from app.services import history_position_changes as changes_module
 from app.services.email_service import EmailService
@@ -663,6 +663,50 @@ class TestWhatIsAskedAbout:
             codes["station"], RankUpdate(rank_code="company"), dept.org
         )
         assert asked(await _waiting(dept)) == before
+
+    @pytest.mark.parametrize(
+        ("name", "code", "same"),
+        [
+            ("Ladder Company Officer", "company", False),
+            ("Company", "company", True),
+            # A built-in rank is its code, whatever it is called.
+            ("Chief of Department", "fire_chief", True),
+        ],
+    )
+    async def test_a_rank_made_with_a_deleted_ones_code(self, dept, name, code, same):
+        if code == "company":
+            dept.db.add(
+                OperationalRank(
+                    organization_id=dept.org, rank_code=code, display_name="Company"
+                )
+            )
+            await dept.db.flush()
+            await dept.service.followed(dept.org)
+            await dept.db.execute(
+                update(HistoryTrackedPosition)
+                .where(HistoryTrackedPosition.organization_id == dept.org)
+                .values(tracked_since=_noon(date(2025, 1, 1)), is_tracked=True)
+            )
+            await _set_rank(dept, dept.helen, code, date(2026, 1, 5))
+        await _set_rank(dept, dept.helen, "captain", SWITCHED)
+        rank_id = await dept.db.scalar(
+            select(OperationalRank.id).where(
+                OperationalRank.organization_id == dept.org,
+                OperationalRank.rank_code == code,
+            )
+        )
+        ranks = OperationalRankService(dept.db)
+        await ranks.delete_rank(rank_id, dept.org)
+        before = {g.name: len(g.changes) for g in await _waiting(dept)}
+        old = "Company" if code == "company" else "Chief"
+        assert before[old] == 1
+        await ranks.create_rank(RankCreate(rank_code=code, display_name=name), dept.org)
+        after = {g.name: len(g.changes) for g in await _waiting(dept)}
+        now = name if same else old
+        assert after == {now if n == old else n: c for n, c in before.items()}
+        (listed,) = [f for f in await dept.service.followed(dept.org) if f.name == name]
+        # A rank of its own starts unfollowed; one put back keeps the choice.
+        assert listed.is_tracked is same
 
     async def test_a_rank_code_may_change_only_its_capitals(self, dept):
         rank = OperationalRank(
