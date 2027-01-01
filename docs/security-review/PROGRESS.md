@@ -315,6 +315,33 @@ itself worth the owner's attention alongside the merge — not re-litigating
 the ~21:45 tend's original flag, but the duration and the session's
 continued absence are new facts.
 
+**Watchdog tend (2027-01-01, ~16:48 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` returned
+exactly one open PR repo-wide, #5966 itself — #5973 and #5979 (noted by
+the ~14:42 and ~15:42 tends) have since merged, so there is no fork to
+tend and nothing from outside this rotation to report. Head is still
+`7d8119645f` — the ~15:42 tend's own commit recording itself — no
+further commits have landed since, about an hour's gap consistent with
+the cadence. `mergeable: true`, `mergeable_state: clean`; all 25
+check-runs on this head are `success` or correctly `skipped` (confirmed
+via a fresh `gh api
+repos/thegspiro/the-logbook/commits/7d8119645f.../check-runs`).
+`ccr/review_threads` still returns `[]`. Nothing here differs in
+substance from the ~15:42 tend, so per the skill's own Step 0 bullet 5
+("don't retry the call in a loop") and the ~15:42 tend's own note about
+avoidable redundancy, auto-merge was **not** re-attempted — the denial
+already on record stands until something changes. **PR #5966 is
+unchanged: fully green, clean and thread-clear, and has now been waiting
+roughly twenty-three hours on a maintainer's direct merge, with the
+dedicated loop session unreachable for that entire span.** Not
+re-notifying the owner beyond what the ~15:42 tend already flagged: the
+substance is unchanged, only the elapsed wait is larger, and that alone
+does not change what the owner needs to do (merge PR #5966 directly, and
+separately check why the dedicated loop session has not come back).
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
