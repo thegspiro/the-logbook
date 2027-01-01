@@ -285,6 +285,20 @@ async def test_saving_it_again_changes_nothing_more(dept):
     assert service.setup_switch is None
 
 
+async def test_saving_it_again_collects_a_shift_made_from_a_form_left_open(dept):
+    setup = await dept.setup_record()
+    apparatus_id, _ = await dept.create()
+    late = await dept.shift(setup, timedelta(days=2))
+
+    service = ApparatusService(dept.db)
+    await service.update_apparatus(
+        apparatus_id, ApparatusUpdate(name="Ambulance"), dept.org_id, dept.user_id
+    )
+
+    assert (await dept.read(Shift, late)).apparatus_id == apparatus_id
+    assert service.setup_switch.shifts == 1
+
+
 async def test_an_archived_apparatus_takes_nothing_over(dept):
     apparatus_id, _ = await dept.create()
     (await dept.read(Apparatus, apparatus_id)).is_archived = True

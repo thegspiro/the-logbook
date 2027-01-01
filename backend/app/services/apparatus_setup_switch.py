@@ -47,8 +47,11 @@ async def switch_from_setup_records(
     switched_by: str,
 ) -> Optional[SetupSwitch]:
     """Point templates, standing shifts and upcoming shifts at ``apparatus``
-    instead of any active setup record with its unit number, and retire that
-    record. ``None`` when there is no such record.
+    instead of any setup record with its unit number, and retire that record.
+    ``None`` when there was nothing to move or retire.
+
+    Records already retired are read too: a shift form left open across the
+    switch still saves the old id, and the next save here collects it.
 
     A shift that has started keeps the record it ran on. Patterns need nothing:
     they take the vehicle from their template. Flushes without committing, so
@@ -57,19 +60,16 @@ async def switch_from_setup_records(
     if apparatus.is_archived or not _unit_key(apparatus.unit_number):
         return None
 
-    active = (
+    records = (
         await db.execute(
             select(BasicApparatus)
-            .where(
-                BasicApparatus.organization_id == organization_id,
-                BasicApparatus.is_active.is_(True),
-            )
+            .where(BasicApparatus.organization_id == organization_id)
             .with_for_update()
         )
     ).scalars()
     setup = {
         str(row.id): row
-        for row in active
+        for row in records
         if _unit_key(row.unit_number) == _unit_key(apparatus.unit_number)
     }
     if not setup:
@@ -126,10 +126,14 @@ async def switch_from_setup_records(
             )
         ).scalars()
     )
+    active = [record for record in setup.values() if record.is_active]
+    if not (active or templates or shifts or claims):
+        return None
+
     for claim in claims:
         claim.apparatus_id = apparatus_id
 
-    for record in setup.values():
+    for record in active:
         record.is_active = False
     await db.flush()
 
