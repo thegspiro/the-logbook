@@ -1925,7 +1925,9 @@ The Inventory module manages equipment, assignments, checkout/check-in, and main
 
 **Solutions**:
 
-- Valid statuses: `active`, `inactive`, `suspended`, `probationary`, `leave`, `retired`, `dropped_voluntary`, `dropped_involuntary`, `archived`
+- Valid statuses: `active`, `probationary`, `suspended`, `dropped_voluntary`, `dropped_involuntary`, `deceased`. `inactive`, `leave` and `retired` are refused since 2026-12-29: mark the member not cleared to staff, record a leave, or mark a Life member Retired instead
+- `archived` is set by the archive action, not by a status change
+- Nothing leads out of `deceased` except **Undo it** on the member's profile
 - Check the member's current status first — you cannot change to the same status
 
 #### Property Return Report: Preview vs. Actual Drop
@@ -2170,7 +2172,7 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 **Causes and checks, in order**:
 
 1. **The department turned the notice off.** Under **Notifications → Notification Rules**, an **Equipment Request Update** rule that is switched off stops the bell entry, push and email together. With no rule it is on.
-2. **The member is inactive, or has no email address** — inactive members are skipped entirely; no address means no email.
+2. **The member is suspended or has left, or has no email address** — suspended and former members are skipped entirely; no address means no email.
 3. **The member turned the email off.** **Equipment and inventory updates**, or the master **Email Notifications** switch, under **My Account → Notifications** stops the email only; the bell entry still arrives. A department can make it required under **Administration → Forms & Comms → Member Emails & Texts**.
 4. **It was approved with Approve & fulfill now.** That path says nothing at approval; the member hears once, when the item is issued. If the fulfil dialog was abandoned, the member hears nothing until the request is fulfilled.
 5. **Email is not working** — check the email configuration and the backend log.
@@ -2523,7 +2525,7 @@ compliance matrix.
 **Solutions**:
 
 - Verify the member's current status — only `archived` members can be reactivated
-- If the member is still in a dropped or retired status, they are not archived and need no reactivation: open their profile, click the status badge, and change it to Active (or Probationary)
+- If the member is still in a dropped status, they are not archived and need no reactivation: open their profile, click the status badge, and change it to Active (or Probationary)
 - If the member was soft-deleted, this requires direct database intervention
 
 ---
@@ -5809,7 +5811,7 @@ Pin `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so bare 
 
 ### Problem: A change to an administrator's role or status is refused
 
-**Status (Intentional):** Nothing counted how many administrators an organization had left, so a sole administrator could lock out a whole department in one request — set their own status to `inactive` and authentication rejects them on the next call, with recovery requiring direct database access. The guard covers role assignment and removal, member delete, status change, archive, and position edit or delete.
+**Status (Intentional):** Nothing counted how many administrators an organization had left, so a sole administrator could lock out a whole department in one request — set their own status to `suspended` and authentication rejects them on the next call, with recovery requiring direct database access. The guard covers role assignment and removal, member delete, status change, archive, and position edit or delete.
 
 ---
 

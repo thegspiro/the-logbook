@@ -62,8 +62,9 @@ disagree about a member (owner decision 2026-11-20):
 
 `not_current_member` (label **Not a Current Member**, _2026-11-23_) is a sixth
 status for a person who is not a current member: an account status outside
-`ACTIVE_ACCOUNT_STATUSES` (active, probationary) — so `leave` and `suspended`
-too — or a deleted account. The matrix already left these people out; the card
+`ACTIVE_ACCOUNT_STATUSES` (active, probationary), so `suspended`
+too, or a deleted account. A member on a leave stays active and is graded, less
+the months the leave excuses. The matrix already left these people out; the card
 now does the same instead of grading them. The officer's member view
 (`standing` / `standing_label`) reports it too, with empty requirement lists.
 

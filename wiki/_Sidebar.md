@@ -3,6 +3,7 @@
 **[🏠 Home](Home)**
 
 **Recent changes**
+[· January 2027](Recent-Changes-2027-01)
 [· December 2026](Recent-Changes-2026-12)
 [· November 2026](Recent-Changes-2026-11)
 [· October 2026](Recent-Changes-2026-10)
@@ -51,7 +52,7 @@
 - [Shift History Import — user guide](Scheduling-History-Import)
 - [Admin Hours](Module-Admin-Hours)
 - [Member ID Cards & Check-In Station](Member-ID-Cards)
-- [Shared Stations (sign in by phone)](Shared-Stations)
+- [Shared Stations (sign in by phone or ID card)](Shared-Stations)
 - [Hours Board](Module-Hours-Board)
 - [Member ID Card — troubleshooting](Troubleshooting#member-id-card-issues)
 - [Apparatus](Module-Apparatus)

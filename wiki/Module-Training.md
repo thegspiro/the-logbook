@@ -1956,7 +1956,8 @@ in `docs/KNOWN_LIMITATIONS.md`, "Compliance Consistency — Defaults Taken"):
   Current Member", with real met/total and `ComplianceSummary.graded_as_of`;
   the officer member view adds `standing` / `standing_label` (null for a
   current member) and lists the requirements as of that date (`as_of`).
-  `leave` and `suspended` count as not current, as on the matrix, which with
+  `suspended` counts as not current (a member on a leave is still active, since
+  2026-12-29), as on the matrix, which with
   the dashboard still lists current members only. Period reports list a
   member who left during the period, "(former member)", counted through that
   day (`period_roster.members_during`); department figures count the members

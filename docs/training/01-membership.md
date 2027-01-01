@@ -567,11 +567,11 @@ section could not be loaded, so check its tab if you expected something.
 
 **Membership**
 
-| Section             | What it shows                                                                                                                                             | Who sees it                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **Account status**  | Active, on leave, dropped and so on, with the reason for the last change, **Preview property return** and, for someone who has left, **Anonymize member** | Officers who can manage members                 |
-| **Service History** | Credited and earlier length of service, stint by stint                                                                                                    | The member, and officers who can manage members |
-| **Reports To**      | Who the member reports to now, and who they reported to before                                                                                            | The member, and officers who can manage members |
+| Section             | What it shows                                                                                                                                              | Who sees it                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| **Account status**  | Active, suspended, dropped and so on, with the reason for the last change, **Preview property return** and, for someone who has left, **Anonymize member** | Officers who can manage members                 |
+| **Service History** | Credited and earlier length of service, stint by stint                                                                                                     | The member, and officers who can manage members |
+| **Reports To**      | Who the member reports to now, and who they reported to before                                                                                             | The member, and officers who can manage members |
 
 **Voting**
 
@@ -4550,7 +4550,8 @@ name, nickname or badge number. Narrow the list with **Decade served**,
 **Title** and **Memorials only**. Each row shows the person's years of
 service and titles, and **Line of duty** where it applies.
 
-**Members who leave are added for you.** Dropping or retiring a member starts
+**Members who leave are added for you.** Dropping a member, or recording
+one as deceased, starts
 a draft record with their name, badge number, rank, dates of service and
 _(2026-12-26)_ the offices and committees they held. Nobody outside the
 archive's keepers sees it until you publish it. Add anyone who left before
@@ -4685,7 +4686,7 @@ A detail set to **Historian only** is left off the entry.
 <!-- /video -->
 
 A title is a rank or role a person held, such as Chief or Lieutenant. You
-pick titles for each period of service under **Titles held**.
+pick one when you select **Add a position** on a person's **Positions** tab.
 
 The department keeps one list of titles. It is filled in once from your
 current ranks and positions. Every record points at an entry on that list,
@@ -4695,7 +4696,7 @@ Manage the list on **Titles and clearance**, under **Historical titles**
 (needs `history.manage`):
 
 - **Add a title.** Type it under **New title** and select **Add title**. You
-  can also add one while editing a period: type it in **Titles held** and
+  can also add one while adding a position: type it there and
   select **Add "…" to the list**.
 - **Rename a title.** Edit its name in the list. The new name shows on every
   record that uses it.
@@ -4839,8 +4840,8 @@ only)**. Members see only the links they could open themselves.
 out of service, line-of-duty deaths (only when **Date of death shown to** is
 Members or Public), and the start of a title. A title appears only when it is
 ticked **On the timeline** on **Titles and Clearance** (it is off by default)
-and the person's record gives the date they took it: under **Edit periods of
-service and titles**, each title now has **held from** and **held to** dates.
+and the person's record gives the date they took it: **Held from**, on their
+**Positions** tab.
 Titles entered before 2026-11-21 have none, and none are guessed from the
 service period. Filter with **Event type**, **Show milestones as well as
 events** and the **Milestones** boxes. A person's page now lists their

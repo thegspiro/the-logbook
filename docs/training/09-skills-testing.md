@@ -395,7 +395,8 @@ Then, on **Start Skill Test**:
    for an official test**; see [Separation of Duties](#separation-of-duties).
 
    Only current members can be tested _(2026-12-22)_. A test for a member who
-   has left, is on leave or is suspended is refused, practice included.
+   has left or is suspended is refused, practice included. A member on a leave, or
+   not cleared to staff, can be tested _(2026-12-29)_.
 4. **Counts Toward Requirement (optional)**: officers only, official tests
    only. If the template is linked to a requirement, it is used by default.
    You can point this test at a **different requirement** instead, for

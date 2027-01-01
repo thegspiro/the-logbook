@@ -13002,6 +13002,10 @@ cards **Past members**, **Photos and media**, **Documents**, **Timeline**,
 > card for each part of the archive: past members, photos, documents, the
 > timeline, and more."
 
+**[PRODUCTION NOTE — 2027-01-01. The **Past members** card and menu entry are now
+**Member records**, and include members who still serve. At the next recording, say
+"member records".]**
+
 **[0:20 — SCREEN: **Today in history**: "1931 Northside Station dedicated".
 Below it **From the archive**: Margaret Albright, Henry "Hank" Delgado,
 Walter Pruitt and Thomas Whitcombe, each with years and **Published to

@@ -776,13 +776,13 @@ The account is created **after** the conversion is saved, so a Google failure ne
 
 ### When a Member Leaves
 
-Dropping a member (voluntary or involuntary) or deleting them **suspends** their Google account; undoing the drop, a rejoin or reactivating an archived member lifts it again. On-leave and inactive members keep their account, and so do retired members unless the retirement setting below is on. The Logbook only lifts a suspension it applied itself; an account someone had already suspended in Google stays suspended. If Google cannot be reached, the departure still goes through and the member's profile offers a **Retry**.
+Dropping a member (voluntary or involuntary) or deleting them **suspends** their Google account; undoing the drop, a rejoin or reactivating an archived member lifts it again. Recording a member as **Deceased** suspends it too, and undoing that lifts it _(2026-12-29)_. Members on a leave, not cleared to staff or suspended in The Logbook keep their account, and so do Life members marked **Retired** unless the setting below is on. The Logbook only lifts a suspension it applied itself; an account someone had already suspended in Google stays suspended. If Google cannot be reached, the departure still goes through and the member's profile offers a **Retry**.
 
-**Retirement and name changes.** Retiring a member does not suspend their account
-unless the integration's **Suspend the account when a member retires** setting is
+**Retirement and name changes.** Marking a Life member **Retired** does not suspend
+their account unless the integration's **Suspend the account when a member retires** setting is
 on (off by default). It affects members who retire after it is turned on; it does
-not suspend those already retired or restore anyone when turned off. A retired
-member who returns gets the account back. When a member's first or last name
+not suspend those already retired or restore anyone when turned off. A member
+brought back from Retired gets the account back. When a member's first or last name
 changes, an account The Logbook created is renamed to match; the address is never
 changed, and linked accounts are never renamed.
 
