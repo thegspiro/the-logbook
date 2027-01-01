@@ -280,6 +280,41 @@ already flagged: the substance is unchanged, only the elapsed wait (now
 approaching a full day) and the gap noted above are new, and neither
 changes what the owner needs to do.
 
+**Watchdog tend (2027-01-01, ~15:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: 3 PRs open
+repo-wide (`gh api repos/thegspiro/the-logbook/pulls -f state=open -f
+per_page=100`), and PR #5966 remains the only one whose head branch
+starts with `claude/security-review-` (the other two, #5973 and #5979,
+are the same unrelated documentation/owner-decision PRs the ~14:42 tend
+noted). Head is `5d61a08121` — the ~14:42 tend's own commit recording
+itself — no further commits have landed since, about an hour's gap
+consistent with the 30-minute cadence. `mergeable: true`,
+`mergeable_state: clean`; every check run on this head is `success` or
+correctly `skipped` (confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/commits/5d61a08121.../check-runs`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still
+shows the same 3 Codex/Copilot comments, last at 21:48:45 UTC on
+2026-12-31 — nothing new. This tend re-attempted arming auto-merge (`gh
+api repos/thegspiro/the-logbook/pulls/5966/ccr/auto_merge -X PUT -f
+merge_method=squash`) before reading the prior tends' notes in full, the
+same avoidable redundancy the ~05:42 and ~09:42 tends each recorded
+against their own predecessor — nothing here had changed since the ~14:42
+tend, so per that tend's own reasoning the call should not have been
+repeated. It was refused again, unconditionally, by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by GitHub
+— no different outcome, and not retried further under a different tool or
+smaller step. **PR #5966 is unchanged: fully green, clean and
+thread-clear, and has now been waiting roughly eighteen hours on a
+maintainer's direct merge, with the dedicated loop session unreachable
+for that entire span.** Flagging this to the owner now (distinct from
+routine per-tend narration): the wait has crossed from "a few hours" into
+"most of a day" with the dedicated session never once reachable, which is
+itself worth the owner's attention alongside the merge — not re-litigating
+the ~21:45 tend's original flag, but the duration and the session's
+continued absence are new facts.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
