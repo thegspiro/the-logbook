@@ -2764,6 +2764,11 @@ class HistoryTermReview(Base):
     settled_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Set when a followed position is deleted, which takes its tracked row with
+    # it: since when it was followed.
+    followed_since: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

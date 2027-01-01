@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**491 tables · 7455 columns · 1631 foreign keys**
+**491 tables · 7456 columns · 1631 foreign keys**
 
 ---
 
@@ -453,7 +453,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`history_sources`](#history_sources) | `HistorySource` | 9 | One entry in a department's managed list of sources and donors. |
 | [`history_station_names`](#history_station_names) | `HistoryStationName` | 12 | One name or number a station went by for a while: "Station 3" until |
 | [`history_stations`](#history_stations) | `HistoryStation` | 31 | A station in the department's history: a firehouse, past or present. |
-| [`history_term_reviews`](#history_term_reviews) | `HistoryTermReview` | 10 | What has been said and settled about one position or rank term. |
+| [`history_term_reviews`](#history_term_reviews) | `HistoryTermReview` | 11 | What has been said and settled about one position or rank term. |
 | [`history_titles`](#history_titles) | `HistoryTitle` | 11 | One entry in a department's managed list of historical titles. |
 | [`history_tracked_positions`](#history_tracked_positions) | `HistoryTrackedPosition` | 7 | Whether the Historian is told when one position changes hands. |
 
@@ -7945,6 +7945,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `start_settled_at` | DATETIME | yes |  |  |  |
 | `end_settled_at` | DATETIME | yes |  |  |  |
 | `settled_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `followed_since` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 
 **Indexes**

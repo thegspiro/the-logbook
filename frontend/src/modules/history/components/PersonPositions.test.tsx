@@ -48,16 +48,18 @@ const Harness = ({
   periods,
   listed = titles,
   heldNow = null,
+  canEdit = true,
 }: {
   periods: unknown[];
   listed?: typeof titles;
   heldNow?: PositionHeldNow[] | null;
+  canEdit?: boolean;
 }) => {
   const [editing, setEditing] = useState<PositionBeingEdited>(null);
   const person = {
     view: 'full',
     id: 'p1',
-    can_edit: true,
+    can_edit: canEdit,
     revision_number: 4,
     publication_level: 'draft',
     service_periods: periods,
@@ -225,6 +227,12 @@ describe('a member who is still serving', () => {
     expect(within(now).getByText('Captain')).toBeInTheDocument();
     expect(within(now).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText('No earlier positions recorded yet.')).toBeInTheDocument();
+  });
+
+  it('shows a reader who cannot edit what they hold now', () => {
+    render(<Harness periods={[period('2001-01-01', null)]} heldNow={heldNow} canEdit={false} />);
+    expect(within(screen.getByRole('region', { name: 'Holds now' })).getByText('Captain')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('asks when they left a past position before it can be added', async () => {

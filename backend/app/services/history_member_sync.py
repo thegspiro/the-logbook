@@ -149,10 +149,28 @@ def _period_of(periods: list[dict[str, Any]], office: dict[str, Any]) -> int:
     return index
 
 
+def _joined(
+    periods: list[dict[str, Any]], copied: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """One entry for a position taken off somebody and given back at once,
+    which is one time in it though it was copied as several. It begins with
+    the first of them and ends, if it has, with the last."""
+    kept = max(copied, key=lambda t: t["held_to_date"] or date.max)
+    first = min(copied, key=lambda t: t["held_from_date"] or date.min)
+    kept.update({k: v for k, v in first.items() if k.startswith("held_from_")})
+    for period in periods:
+        period["titles"] = [
+            t
+            for t in period["titles"]
+            if t is kept or not any(t is other for other in copied)
+        ]
+    return kept
+
+
 def _entry_for(
     periods: list[dict[str, Any]],
     title_id: str,
-    term_ids: set[str],
+    term_ids: list[str],
     *,
     starts: bool,
     held_to: Optional[date],
@@ -165,7 +183,7 @@ def _entry_for(
     entries: list[dict[str, Any]] = [t for period in periods for t in period["titles"]]
     copied = [t for t in entries if t["position_term_id"] in term_ids]
     if copied:
-        return copied[-1]
+        return _joined(periods, copied)
     unfinished = [
         t
         for t in entries
@@ -329,7 +347,7 @@ class HistoryMemberSync:
         self,
         member: User,
         name: str,
-        term_ids: set[str],
+        term_ids: list[str],
         *,
         held_from: Optional[date],
         held_to: Optional[date],
@@ -342,6 +360,7 @@ class HistoryMemberSync:
 
         ``starts`` says the first day is one of those dates; otherwise
         ``held_from`` is used only where the record has no entry to end.
+        ``term_ids`` are the position terms it covers, the latest last.
         ``left_out`` names the rank and position terms (``rank-<id>``,
         ``position-<id>``) a record started here must not carry.
         """
@@ -365,7 +384,7 @@ class HistoryMemberSync:
         if held is None:
             held = {
                 "title_id": title_id,
-                "position_term_id": min(term_ids, default=None),
+                "position_term_id": term_ids[-1] if term_ids else None,
             }
             day = held_from or held_to
             index = len(periods) - 1

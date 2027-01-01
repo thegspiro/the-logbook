@@ -90,6 +90,8 @@ class _Term:
     ended_at: Optional[datetime]
     started_on: Optional[date]
     ended_on: Optional[date]
+    #: Only for a position since deleted: when it began to be followed.
+    followed_since: Optional[datetime] = None
 
 
 @dataclass
@@ -381,6 +383,9 @@ class HistoryPositionChanges:
         names = {f.key: f.name for f in followed}
         by_holder: dict[tuple[str, str], list[_Term]] = defaultdict(list)
         for term in await self._terms(organization_id, user_ids, lock):
+            if term.followed_since is not None:
+                since[term.followed] = term.followed_since
+                names[term.followed] = term.name
             if term.followed in since:
                 by_holder[term.user_id, term.followed].append(term)
         reviews = await self._reviews(organization_id, lock)
@@ -415,8 +420,13 @@ class HistoryPositionChanges:
         self, organization_id: str, user_ids: Optional[Sequence[str]], lock: bool
     ) -> list[_Term]:
         offices = (
-            select(MemberPositionTerm, Position)
-            .join(Position, Position.id == MemberPositionTerm.position_id)
+            select(MemberPositionTerm, Position, HistoryTermReview)
+            .select_from(MemberPositionTerm)
+            .outerjoin(Position, Position.id == MemberPositionTerm.position_id)
+            .outerjoin(
+                HistoryTermReview,
+                HistoryTermReview.position_term_id == MemberPositionTerm.id,
+            )
             .join(User, User.id == MemberPositionTerm.user_id)
             .where(
                 MemberPositionTerm.organization_id == str(organization_id),
@@ -426,6 +436,10 @@ class HistoryPositionChanges:
                     and_(
                         Position.is_system.is_(True),
                         Position.slug.in_(sorted(RANK_MIRRORING_POSITION_SLUGS)),
+                    ),
+                    and_(
+                        MemberPositionTerm.position_id.is_(None),
+                        HistoryTermReview.followed_since.is_not(None),
                     ),
                 ),
             )
@@ -454,7 +468,23 @@ class HistoryPositionChanges:
             return local_date(moment, tz) if moment else None
 
         found = []
-        for term, position in (await self.db.execute(offices)).all():
+        for term, position, review in (await self.db.execute(offices)).all():
+            if position is None:
+                found.append(
+                    _Term(
+                        ref=f"position-{term.id}",
+                        user_id=term.user_id,
+                        followed=f"deleted:{title_key(term.position_name)}",
+                        name=term.position_name,
+                        kind=term.position_kind or POSITION_KIND_OFFICE,
+                        started_at=term.started_at,
+                        ended_at=term.ended_at,
+                        started_on=day(term.started_at),
+                        ended_on=day(term.ended_at),
+                        followed_since=_utc(review.followed_since),
+                    )
+                )
+                continue
             mirrors = position_mirrors_rank(position.slug, position.is_system)
             found.append(
                 _Term(
@@ -581,11 +611,13 @@ class HistoryPositionChanges:
                 await sync.position_confirmed(
                     member,
                     change.name,
-                    {
+                    [
                         t.ref.removeprefix("position-")
-                        for t in change.terms
+                        for t in sorted(
+                            change.terms, key=lambda t: t.ended_on or date.max
+                        )
                         if t.ref.startswith("position-")
-                    },
+                    ],
                     held_from=(
                         answer.started_on if change.asks_start else change.started_on
                     ),

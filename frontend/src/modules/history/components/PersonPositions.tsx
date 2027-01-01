@@ -42,7 +42,7 @@ export const PersonPositions: React.FC<PersonPositionsProps> = ({
   const editable = person.view === 'full' && person.can_edit ? person : null;
   const heldNow = person.view === 'full' ? person.held_now : null;
   const positions = heldPositions(person.service_periods);
-  if (positions.length === 0 && !editable) return null;
+  if (positions.length === 0 && !heldNow?.length && !editable) return null;
   const locked = datesOpen || editing !== null;
 
   const remove = async (position: HeldPosition) => {

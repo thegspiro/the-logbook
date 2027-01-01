@@ -155,6 +155,7 @@ def upgrade() -> None:
             _moment("start_settled_at"),
             _moment("end_settled_at"),
             _key("settled_by"),
+            _moment("followed_since"),
             _made(),
             sa.PrimaryKeyConstraint("id", name=f"pk_{REVIEWS}"),
             _fk(REVIEWS, "organization_id", "organizations", "CASCADE"),

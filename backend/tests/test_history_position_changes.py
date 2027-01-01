@@ -327,8 +327,62 @@ class TestARecordStartedByAnAnswer:
             (back, None),
         ]
 
+    async def test_an_office_taken_away_and_given_back_is_one_time_in_it(self, dept):
+        office = await _position(dept.db, dept.org, "President")
+        await dept.service.followed(dept.org)
+        await dept.db.execute(
+            update(HistoryTrackedPosition)
+            .where(HistoryTrackedPosition.organization_id == dept.org)
+            .values(tracked_since=_noon(date(2025, 1, 1)))
+        )
+        await _hold(dept, dept.owen, office, date(2026, 1, 1), date(2026, 3, 1))
+        await _hold(dept, dept.owen, office, date(2026, 3, 2))
+        (group,) = await _waiting(dept)
+        began = date(2026, 1, 15)
+        await _confirm(dept, (group.changes[0].id, began, None))
+        assert _held(await _record(dept, dept.owen), "President") == [(began, None)]
+
+        await dept.db.execute(
+            update(MemberPositionTerm)
+            .where(
+                MemberPositionTerm.position_id == office,
+                MemberPositionTerm.ended_at.is_(None),
+            )
+            .values(ended_at=_noon(date(2026, 8, 3)))
+        )
+        (group,) = await _waiting(dept)
+        ended = date(2026, 8, 10)
+        await _confirm(dept, (group.changes[0].id, None, ended))
+        assert _held(await _record(dept, dept.owen), "President") == [(began, ended)]
+
 
 class TestWhatIsAskedAbout:
+    @pytest.mark.parametrize("tracked", [True, False])
+    async def test_a_deleted_office_is_still_asked_about(self, dept, tracked):
+        """Deleting it takes it from whoever holds it."""
+        office = await _position(dept.db, dept.org, "Quartermaster")
+        await dept.service.followed(dept.org)
+        await dept.db.execute(
+            update(HistoryTrackedPosition)
+            .where(HistoryTrackedPosition.position_id == office)
+            .values(tracked_since=_noon(date(2025, 1, 1)), is_tracked=tracked)
+        )
+        await _hold(dept, dept.owen, office, date(2020, 2, 3))
+        position = await dept.db.get(Position, office)
+        await dept.db.delete(position)
+        await dept.db.flush()
+        groups = await _waiting(dept)
+        if not tracked:
+            assert groups == []
+            return
+        ((change,),) = [g.changes for g in groups]
+        assert (groups[0].name, groups[0].kind) == ("Quartermaster", "office")
+        assert (change.asks_start, change.asks_end) == (False, True)
+        assert await _confirm(dept, (change.id, None, OFFICIAL)) == []
+        assert _held(await _record(dept, dept.owen), "Quartermaster") == [
+            (date(2020, 2, 3), OFFICIAL)
+        ]
+
     async def test_a_retired_rank_is_still_followed(self, dept):
         """Its holders keep it, so somebody will give it up one day."""
         await dept.db.execute(
