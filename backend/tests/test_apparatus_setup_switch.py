@@ -41,7 +41,9 @@ from app.models.user import Organization, User
 from app.schemas.apparatus import ApparatusCreate, ApparatusUpdate
 from app.services import apparatus_service as apparatus_service_module
 from app.services.apparatus_service import ApparatusService
+from app.services.equipment_occasion_service import is_recorded
 from app.services.scheduling_service import SchedulingService
+from app.utils.org_timezone import resolve_org_today
 from tests.test_finance_budget_owners import _position, _user
 
 pytestmark = [pytest.mark.integration]
@@ -83,15 +85,14 @@ class Dept:
 
     async def shift(self, apparatus_id, starts_in: timedelta, **extra) -> str:
         start = datetime.now(timezone.utc) + starts_in
+        times = {"shift_date": start.date(), "end_time": start + timedelta(hours=12)}
         return await self.add(
             Shift(
                 id=str(uuid.uuid4()),
                 organization_id=self.org_id,
-                shift_date=start.date(),
                 start_time=start,
-                end_time=start + timedelta(hours=12),
                 apparatus_id=apparatus_id,
-                **extra,
+                **(times | extra),
             )
         )
 
@@ -257,6 +258,38 @@ async def test_a_shift_under_way_goes_with_the_truck_and_its_stock(dept):
     check = await dept.read(ShiftEquipmentCheck, filed[under_way])
     assert check.apparatus_id == apparatus_id
     assert (await dept.read(ShiftEquipmentCheck, filed[past])).apparatus_id is None
+
+
+async def test_a_shift_with_no_end_time_runs_until_the_departments_day_does(dept):
+    setup = await dept.setup_record()
+    today = await resolve_org_today(dept.db, dept.org_id)
+    open_ended = {
+        day: await dept.shift(
+            setup, timedelta(minutes=-5), end_time=None, shift_date=day
+        )
+        for day in (today, today - timedelta(days=1))
+    }
+
+    apparatus_id, _ = await dept.create()
+
+    now_on = {
+        day: (await dept.read(Shift, shift)).apparatus_id
+        for day, shift in open_ended.items()
+    }
+    assert now_on == {today: apparatus_id, today - timedelta(days=1): setup}
+
+
+async def test_checklists_recorded_for_the_truck_stay_recorded(dept):
+    """A marker naming the old record reads as a shift moved to another truck,
+    and its checklists would be worked out again."""
+    setup = await dept.setup_record()
+    recorded = await dept.shift(setup, timedelta(hours=-1), checks_recorded_for=setup)
+    not_yet = await dept.shift(setup, timedelta(hours=5))
+
+    await dept.create()
+
+    assert is_recorded(await dept.read(Shift, recorded))
+    assert (await dept.read(Shift, not_yet)).checks_recorded_for is None
 
 
 async def test_rows_are_locked_before_they_are_chosen(dept, db_session):

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
@@ -27,6 +27,7 @@ from app.models.training import (
     TrainingModuleConfig,
 )
 from app.services.truck_stock_service import TruckStockService
+from app.utils.org_timezone import resolve_org_today
 from app.utils.positions import normalize_stored_positions
 
 
@@ -82,6 +83,7 @@ async def switch_from_setup_records(
 
     apparatus_id = str(apparatus.id)
     now = datetime.now(timezone.utc)
+    today = await resolve_org_today(db, organization_id)
     # Locking reads: a scheduler moving one of these to another vehicle while
     # this runs holds its row, and the older copy must not be written back.
     templates = list(
@@ -104,7 +106,12 @@ async def switch_from_setup_records(
                 .where(
                     Shift.organization_id == organization_id,
                     Shift.apparatus_id.in_(setup),
-                    or_(Shift.start_time > now, Shift.end_time > now),
+                    # ``equipment_occasion_service.is_under_way``, and later.
+                    or_(
+                        Shift.start_time > now,
+                        Shift.end_time > now,
+                        and_(Shift.end_time.is_(None), Shift.shift_date == today),
+                    ),
                 )
                 .with_for_update()
                 .execution_options(populate_existing=True)
@@ -116,6 +123,9 @@ async def switch_from_setup_records(
         template.apparatus_id = apparatus_id
     for shift in shifts:
         _keep_crew(shift, setup[str(shift.apparatus_id)])
+        # Same truck, so the checklists recorded for it still stand.
+        if shift.checks_recorded_for in setup:
+            shift.checks_recorded_for = apparatus_id
         shift.apparatus_id = apparatus_id
 
     if shifts:
