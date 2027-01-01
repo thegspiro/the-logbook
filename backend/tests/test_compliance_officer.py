@@ -207,12 +207,24 @@ ORG_TODAY = date(2026, 10, 5)
 
 
 @pytest.fixture(autouse=True)
-def computed_compliance():
+def computed_compliance(request):
     """The attested figure is the server's; pin it and the department's day.
 
     The department's timezone too: the report periods are bounded by its
     midnights, and resolving it is a query these queued sessions do not hold.
+
+    Module-scoped ``autouse`` reaches every class in this file, including
+    ``TestGetISOReadiness`` above, which has nothing to do with attestation
+    and wants the real clock: ``test_default_year_is_current`` compares
+    ``ISOReadinessService``'s default year against the unpatched
+    ``org_today(None)``, so a year-old ``ORG_TODAY`` silently passed all of
+    2026 and failed the moment the calendar turned over to 2027. Skip this
+    fixture for that class rather than patching a stale date the test isn't
+    asking for.
     """
+    if request.cls is TestGetISOReadiness:
+        yield None
+        return
     with (
         patch(
             "app.services.compliance_officer_service.resolve_org_today",
