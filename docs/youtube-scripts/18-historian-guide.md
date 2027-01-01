@@ -169,32 +169,26 @@ correct.]**
 
 ### WHEN THEY SERVED (1:05 – 1:45)
 
-**[SCREEN: The person's page → Edit periods of service and titles → Add a period of service. Joined: Year only, 1952, Approximate ticked. Left: 1971.]**
+**[SCREEN: The person's page, Overview → Edit dates. Joined: Year only, 1952, Approximate ticked. Left: 1971. Save dates.]**
 
-> "Now their service. On their page, choose Edit periods of service and titles, then Add a period of service. You don't need an exact date. Pick Year only, type 1952, and tick Approximate if you're not certain. It's better to say about 1952 than to make up a day in June."
+> "Now their service. On their page, choose Edit dates. You don't need an exact date. Pick Year only, type 1952, and tick Approximate if you're not certain. It's better to say about 1952 than to make up a day in June."
 
-> "If you know when they left, put that in too. And if they left and came back, add a second period."
+> "If you know when they left, put that in too. And if they left and came back, add a second set of dates."
 
-**[SCREEN: Titles held: Chief. Chief: held from 1964. Chief: held to 1969. Save service.]**
+**[SCREEN: Positions tab → Add a position. Chief. Held from 1964. Held to 1969. Save position.]**
 
-> "Then add the titles they held, and when they held each one, if you know. Someone who joined in 1952 and made chief in 1964 wasn't chief for nineteen years. These dates keep the timeline honest."
+> "Then open Positions, and add each one they held, with its own dates if you know them. Someone who joined in 1952 and made chief in 1964 wasn't chief for nineteen years. These dates keep the timeline honest."
 
 **[CALLOUT: "Year only + Approximate beats a made-up date"]**
 
-**[PRODUCTION NOTE — 2026-12-31. The person's page now has tabs, and dates and
-positions are entered apart. At the next recording: on **Overview** choose **Edit
-dates**, enter Joined and Left, and **Save dates**; **They left and came back** adds a
-second pair. Then on **Positions** choose **Add a position**, find Chief, Held from
-1964, Held to 1969, **Save position**. The button to change the biography is now
-**Edit name and biography**. Say: "Now their service. On their page, choose Edit
-dates." and, for the titles, "Then open Positions, and add each one they held, with
-its own dates."]**
+**[PRODUCTION NOTE — 2027-01-01. Filmed again for the tabs: dates of service are on
+**Overview**, positions on **Positions**, and each saves on its own.]**
 
 ### TELL THEIR STORY (1:45 – 2:00)
 
-**[SCREEN: Edit → Biography. A few plain sentences. Preview. Then How this was verified, filled in. Save changes.]**
+**[SCREEN: Edit name and biography → Biography. A few plain sentences. Preview. Then How this was verified, filled in. Save changes.]**
 
-> "Finally, choose Edit and write a few lines of biography. What did people call them? What were they known for? Then, under How this was verified, write down where you got it. The next historian will thank you."
+> "Finally, choose Edit name and biography, and write a few lines. What did people call them? What were they known for? Then, under How this was verified, write down where you got it. The next historian will thank you."
 
 **[PRODUCTION NOTE — 2026-12-30. Since #5854, Start record also copies dates of
 service, rank and the offices held, and the captured line says so. Skip adding a first period
@@ -320,7 +314,7 @@ publish again afterwards.]**
 
 **[SCREEN: Edit a person → Memorial. Tick "Died in the line of duty (listed on the Honor Roll)". Has a memorial ticks itself.]**
 
-> "Open the person's record, choose Edit, and scroll to Memorial. If they died in the line of duty, tick that box, and they're listed on the Honor Roll."
+> "Open the person's record, choose Edit name and biography, and scroll to Memorial. If they died in the line of duty, tick that box, and they're listed on the Honor Roll."
 
 > "For somebody who passed away later, after they'd retired, tick only Has a memorial. Their page can remember them, and they won't be on the Honor Roll."
 

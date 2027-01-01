@@ -87,6 +87,7 @@ interface Requirement {
   applies_to_roles: string[] | null;
   is_active: boolean;
   grace_period_days: number;
+  hard_limit_months: number | null;
   required_for_duty: boolean;
   standard_reference: string | null;
   standard_component_key: string | null;

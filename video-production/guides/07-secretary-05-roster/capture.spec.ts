@@ -150,6 +150,7 @@ interface Member {
   mobile: string | null;
   photo_url: string | null;
   status: string;
+  cleared_to_staff: boolean;
   membership_type: string;
   member_class: string;
   member_status: string;

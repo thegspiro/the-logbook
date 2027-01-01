@@ -15,6 +15,7 @@ const RAY = /^Ray Hollis/;
 historianGuide('18-historian-05-families', 'families and duplicates', '/history/people', async (on) => {
   const { page, shot, ring, beat, open, top, type, record, behind } = on;
   const main = page.getByRole('main');
+  const tab = (name: string) => main.getByRole('tab', { name, exact: true });
   const search = async () => {
     await type(main.getByRole('searchbox').first(), 'Hollis');
     await main.getByText('Lester Pruett').waitFor({ state: 'hidden' });
@@ -29,6 +30,7 @@ historianGuide('18-historian-05-families', 'families and duplicates', '/history/
     },
     async () => {
       await record('people', RAYMOND);
+      await tab('Family').click();
       await top(page.getByRole('region', { name: 'Family links' }), 260);
     }
   );
@@ -44,17 +46,18 @@ historianGuide('18-historian-05-families', 'families and duplicates', '/history/
       await tap(page, family.getByRole('button', { name: DANIEL }));
       await beat(0.5);
       await tap(page, family.getByRole('button', { name: 'Add family link' }));
-      await page.getByRole('region', { name: 'Family in the department' }).waitFor();
+      await family.getByRole('link', { name: DANIEL }).waitFor();
       await top(family, 260);
     },
     async () => {
       await record('people', DANIEL);
-      await top(page.getByRole('region', { name: 'Family in the department' }), 300);
+      await tab('Family').click();
+      await top(family, 300);
     }
   );
   await shot(
     'both',
-    () => ring(page.getByRole('region', { name: 'Family in the department' })),
+    () => ring(family),
     () => top(page.getByRole('heading', { level: 1 }))
   );
   await shot(
@@ -65,13 +68,14 @@ historianGuide('18-historian-05-families', 'families and duplicates', '/history/
     },
     async () => {
       await behind(async (call) => {
-        const ray = await call<{ id: string }>('POST', '/history/people', {
+        const ray = await call<{ id: string; revision_number: number }>('POST', '/history/people', {
           first_name: 'Ray',
           last_name: 'Hollis',
           badge_number: '14',
           research_notes: 'From the banquet list his wife kept.',
         });
         await call('PUT', `/history/people/${ray.id}/periods`, {
+          expected_revision_number: ray.revision_number,
           edit_kind: 'minor',
           periods: [
             {

@@ -17,7 +17,7 @@ historianGuide('18-historian-14-routine', 'your weekly, monthly and yearly routi
     () => beat(1),
     async () => {
       await record('people', /^Otis Finch/);
-      await main.getByRole('link', { name: 'Edit', exact: true }).click();
+      await main.getByRole('link', { name: 'Edit name and biography' }).click();
       await main.getByRole('group', { name: 'Biography' }).waitFor();
       await settle(page);
       await top(main.getByRole('group', { name: 'Biography' }), 200);
@@ -80,7 +80,7 @@ historianGuide('18-historian-14-routine', 'your weekly, monthly and yearly routi
     'open',
     async () => {
       await beat(5.5);
-      await tap(page, main.getByRole('link', { name: 'Edit', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Edit name and biography' }));
       const story = main.getByRole('group', { name: 'Biography' });
       await story.waitFor();
       await settle(page);
