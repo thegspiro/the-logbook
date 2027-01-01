@@ -148,14 +148,16 @@ Nothing is on anybody's record until they do, and no answer changes access.
   (`fire_chief`, `deputy_chief`, `assistant_chief`) and every office are on until
   the Historian says otherwise; other ranks and committees are off. The choice is
   under **Positions to track** in the module's settings. Switching one on asks
-  about changes from then on, never earlier ones.
+  about changes from then on, never earlier ones. A retired rank stays listed
+  while somebody holds it or it was followed before, since its holders keep it.
 - **What is asked.** One person leaving and one person taking a position is a
   handover, confirmed together. Anything else, such as a seat on a board, is
   asked about per person. Each date starts as the day of the change, by the
   department's calendar, and can be altered: access is often given before the
   official day. A change put back the same day is not asked about.
 - **What an answer does.** Confirming writes the position to the member's record,
-  starting a draft if they have none. **Don't record this** leaves the record
+  starting a draft if they have none. That draft leaves out the member's other
+  changes that are still waiting or were not to be recorded. **Don't record this** leaves the record
   alone. `history_term_reviews` holds both, one row per term, so a change is
   asked about once.
 - **Telling the keepers.** An hourly task (`history_position_changes`) sends

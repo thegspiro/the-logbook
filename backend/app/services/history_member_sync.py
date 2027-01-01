@@ -34,6 +34,7 @@ from app.models.history import (
     HistoryTitle,
     PublicationLevel,
 )
+from app.models.member_rank_term import MemberRankTerm
 from app.models.operational_rank import OperationalRank
 from app.models.user import MemberServicePeriod, User
 from app.services.history_service import (
@@ -149,12 +150,18 @@ def _period_of(periods: list[dict[str, Any]], office: dict[str, Any]) -> int:
 
 
 def _entry_for(
-    periods: list[dict[str, Any]], title_id: str, term_ids: set[str], *, starts: bool
+    periods: list[dict[str, Any]],
+    title_id: str,
+    term_ids: set[str],
+    *,
+    starts: bool,
+    held_to: Optional[date],
 ) -> Optional[dict[str, Any]]:
     """The entry already on the record for a position whose dates have been
     confirmed: one copied from the same term, or else the latest with no last
     day. A new term does not take over an entry that has a first day of its
-    own, which is an earlier time in the same position."""
+    own, which is an earlier time in the same position. Nor does a last day go
+    on an entry begun on or after it, which is a later time in it."""
     entries: list[dict[str, Any]] = [t for period in periods for t in period["titles"]]
     copied = [t for t in entries if t["position_term_id"] in term_ids]
     if copied:
@@ -165,6 +172,7 @@ def _entry_for(
         if str(t["title_id"]) == title_id
         and t["held_to_date"] is None
         and not (starts and t["held_from_date"])
+        and not (held_to and t["held_from_date"] and t["held_from_date"] >= held_to)
     ]
     latest: Optional[dict[str, Any]] = max(
         unfinished, key=lambda t: t["held_from_date"] or date.min, default=None
@@ -241,7 +249,12 @@ class HistoryMemberSync:
         return str(person.id)
 
     async def start_record(
-        self, organization_id: str, user_id: str, actor_id: str
+        self,
+        organization_id: str,
+        user_id: str,
+        actor_id: str,
+        *,
+        left_out: Optional[set[str]] = None,
     ) -> HistoricalMember:
         """The Historian's own start of a record from a member's account."""
         member = await self.db.scalar(
@@ -263,7 +276,7 @@ class HistoryMemberSync:
             periods.append(_stint_values(await self._current_start(member), None))
         elif not periods:
             periods = await self._estimated_service(member)
-        return await self._start(member, periods, NOTE_STARTED, actor_id)
+        return await self._start(member, periods, NOTE_STARTED, actor_id, left_out)
 
     async def member_returned(
         self, member: User, rejoin_date: date, actor_id: str
@@ -321,6 +334,7 @@ class HistoryMemberSync:
         held_from: Optional[date],
         held_to: Optional[date],
         starts: bool,
+        left_out: set[str],
         actor_id: str,
     ) -> str:
         """Put the dates the Historian confirmed for a position on the member's
@@ -328,11 +342,15 @@ class HistoryMemberSync:
 
         ``starts`` says the first day is one of those dates; otherwise
         ``held_from`` is used only where the record has no entry to end.
+        ``left_out`` names the rank and position terms (``rank-<id>``,
+        ``position-<id>``) a record started here must not carry.
         """
         organization_id = str(member.organization_id)
         person = await self._linked_person(member)
         if person is None:
-            person = await self.start_record(organization_id, str(member.id), actor_id)
+            person = await self.start_record(
+                organization_id, str(member.id), actor_id, left_out=left_out
+            )
         title_id = await self._office_title_id(organization_id, name, actor_id)
         if title_id is None:
             raise ValueError(
@@ -343,7 +361,7 @@ class HistoryMemberSync:
         if not periods:
             periods = [_stint_values(None, None)]
             periods[0]["is_ongoing"] = not is_separated(member.status)
-        held = _entry_for(periods, title_id, term_ids, starts=starts)
+        held = _entry_for(periods, title_id, term_ids, starts=starts, held_to=held_to)
         if held is None:
             held = {
                 "title_id": title_id,
@@ -430,17 +448,28 @@ class HistoryMemberSync:
         periods: list[dict[str, Any]],
         note: str,
         actor_id: str,
+        left_out: Optional[set[str]] = None,
     ) -> HistoricalMember:
-        """A draft with the member's name, service, rank and offices."""
+        """A draft with the member's name, service, rank and offices, but for
+        the terms ``left_out`` names."""
         person = await self.history.create_from_member(
             str(member.organization_id), str(member.id), actor_id
         )
         if not periods:
             return person
-        title_id = await self._rank_title_id(member)
-        if title_id:
-            periods[-1]["titles"] = [{"title_id": title_id}]
-        await self._add_offices(member, periods, actor_id)
+        left_out = left_out or set()
+        rank_term = await self.db.scalar(
+            select(MemberRankTerm.id).where(
+                MemberRankTerm.organization_id == str(member.organization_id),
+                MemberRankTerm.user_id == str(member.id),
+                MemberRankTerm.ended_at.is_(None),
+            )
+        )
+        if f"rank-{rank_term}" not in left_out:
+            title_id = await self._rank_title_id(member)
+            if title_id:
+                periods[-1]["titles"] = [{"title_id": title_id}]
+        await self._add_offices(member, periods, actor_id, left_out)
         return await self.history.replace_periods(
             person, periods, edit_kind="minor", edit_note=note, actor_id=actor_id
         )
@@ -560,7 +589,11 @@ class HistoryMemberSync:
         return started or member.hire_date
 
     async def _add_offices(
-        self, member: User, periods: list[dict[str, Any]], actor_id: str
+        self,
+        member: User,
+        periods: list[dict[str, Any]],
+        actor_id: str,
+        left_out: set[str],
     ) -> None:
         """Put each office and committee held on the period it began in.
 
@@ -578,6 +611,8 @@ class HistoryMemberSync:
         )
         asides: dict[int, list[str]] = {}
         for office in history:
+            if f"position-{office['id']}" in left_out:
+                continue
             index = _period_of(periods, office)
             period = periods[index]
             title_id = await self._office_title_id(

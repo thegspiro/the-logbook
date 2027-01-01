@@ -272,7 +272,89 @@ class TestAHandover:
         assert len(await _waiting(dept)) == 1
 
 
+class TestARecordStartedByAnAnswer:
+    """A first answer starts the member's record. It carries what nobody has
+    asked about, and none of the other changes still waiting or turned down."""
+
+    async def test_other_changes_are_not_written_with_it(self, dept):
+        president = await _position(dept.db, dept.org, "President")
+        secretary = await _position(dept.db, dept.org, "Secretary")
+        treasurer = await _position(dept.db, dept.org, "Treasurer")
+        await dept.service.followed(dept.org)
+        await dept.db.execute(
+            update(HistoryTrackedPosition)
+            .where(HistoryTrackedPosition.organization_id == dept.org)
+            .values(tracked_since=_noon(date(2025, 1, 1)))
+        )
+        # Before anything was followed, so never asked about.
+        await _hold(dept, dept.owen, treasurer, date(2012, 1, 9), date(2014, 1, 6))
+        await _hold(dept, dept.owen, secretary, date(2025, 2, 3), date(2025, 9, 1))
+        await _hold(dept, dept.owen, president, date(2026, 1, 5))
+        await _switch_chief(dept)
+        asked = {
+            g.name: c.id
+            for g in await _waiting(dept)
+            for c in g.changes
+            if c.member_name == "Owen Tester"
+        }
+        assert set(asked) == {"Chief", "President", "Secretary"}
+        await dismiss_position_changes(
+            PositionChangesDismiss(ids=[asked["Secretary"]]),
+            db=dept.db,
+            current_user=dept.historian,
+        )
+        remaining = await _confirm(dept, (asked["President"], OFFICIAL, None))
+        owen = await _record(dept, dept.owen)
+        assert _held(owen, "President") == [(OFFICIAL, None)]
+        assert _held(owen, "Treasurer") == [(date(2012, 1, 9), date(2014, 1, 6))]
+        assert _held(owen, "Secretary") == []
+        assert _held(owen, "Chief") == []
+        assert {g.name for g in remaining} == {"Chief"}
+
+    async def test_an_earlier_time_in_a_rank_can_be_ended_after_a_later_one_began(
+        self, dept
+    ):
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        back = date(2026, 6, 1)
+        await _set_rank(dept, dept.helen, "fire_chief", back)
+        changes = {
+            bool(c.asks_end): c.id for g in await _waiting(dept) for c in g.changes
+        }
+        await _confirm(dept, (changes[False], back, None))
+        assert await _confirm(dept, (changes[True], None, OFFICIAL)) == []
+        assert _held(await _record(dept, dept.helen), "Chief") == [
+            (date(2019, 1, 7), OFFICIAL),
+            (back, None),
+        ]
+
+
 class TestWhatIsAskedAbout:
+    async def test_a_retired_rank_is_still_followed(self, dept):
+        """Its holders keep it, so somebody will give it up one day."""
+        await dept.db.execute(
+            update(OperationalRank)
+            .where(OperationalRank.organization_id == dept.org)
+            .values(is_active=False)
+        )
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        (group,) = await _waiting(dept)
+        assert (group.name, group.changes[0].ended_on) == ("Chief", SWITCHED)
+        listed = await list_tracked_positions(db=dept.db, current_user=dept.historian)
+        assert ("Chief", True) in {(p.name, p.is_tracked) for p in listed}
+
+    async def test_a_rank_retired_unused_is_not_offered(self, dept):
+        dept.db.add(
+            OperationalRank(
+                organization_id=dept.org,
+                rank_code="deputy_chief",
+                display_name="Deputy Chief",
+                is_active=False,
+            )
+        )
+        await dept.db.flush()
+        listed = await list_tracked_positions(db=dept.db, current_user=dept.historian)
+        assert "Deputy Chief" not in {p.name for p in listed}
+
     async def test_the_first_look_reports_nobody_already_in_post(self, db_session):
         org_id = await _org(db_session)
         db_session.add(

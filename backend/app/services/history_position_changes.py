@@ -205,6 +205,9 @@ class HistoryPositionChanges:
     async def followed(self, organization_id: str) -> list[FollowedPosition]:
         """Every rank, office and committee, and whether it is followed.
 
+        A retired rank stays while somebody holds it or it was listed before:
+        its holders keep it, so their last day is still to come.
+
         A position seen for the first time gets its row here. On a department's
         first look that is every one of them, followed from now on, so the
         officers it already has are not reported as news. One added later is
@@ -254,7 +257,23 @@ class HistoryPositionChanges:
             select(OperationalRank)
             .where(
                 OperationalRank.organization_id == str(organization_id),
-                OperationalRank.is_active.is_(True),
+                or_(
+                    OperationalRank.is_active.is_(True),
+                    OperationalRank.rank_code.in_(
+                        select(HistoryTrackedPosition.rank_code).where(
+                            HistoryTrackedPosition.organization_id
+                            == str(organization_id),
+                            HistoryTrackedPosition.rank_code.is_not(None),
+                        )
+                    ),
+                    OperationalRank.rank_code.in_(
+                        select(User.rank).where(
+                            User.organization_id == str(organization_id),
+                            User.deleted_at.is_(None),
+                            User.rank.is_not(None),
+                        )
+                    ),
+                ),
             )
             .order_by(OperationalRank.sort_order, OperationalRank.display_name)
         )
@@ -548,6 +567,7 @@ class HistoryPositionChanges:
         changes = await self._to_settle(organization_id, [d.id for d in dates])
         given = {d.id: d for d in dates}
         sync = HistoryMemberSync(self.db)
+        left_out = await self._left_out(organization_id, changes)
         written = []
         for change in changes:
             answer = given[change.id]
@@ -571,11 +591,41 @@ class HistoryPositionChanges:
                     ),
                     held_to=answer.ended_on if change.asks_end else None,
                     starts=change.asks_start,
+                    left_out=left_out.get(change.user_id, set()),
                     actor_id=actor_id,
                 )
             )
         await self._settle(organization_id, changes, actor_id)
         return written
+
+    async def _left_out(
+        self, organization_id: str, confirmed: list[PositionChange]
+    ) -> dict[str, set[str]]:
+        """What a record started by these answers must not carry, by member: the
+        terms still waiting for an answer and those answered "don't record"."""
+        user_ids = sorted({c.user_id for c in confirmed})
+        answering = {c.id for c in confirmed}
+        waiting = {
+            c.id
+            for c in await self._waiting(organization_id, user_ids=user_ids, lock=True)
+        }
+        answered = {
+            ref
+            for ref, review in (await self._reviews(organization_id, lock=True)).items()
+            if review.start_settled_at or review.end_settled_at
+        }
+        by_holder: dict[tuple[str, str], list[_Term]] = defaultdict(list)
+        for term in await self._terms(organization_id, user_ids, lock=True):
+            by_holder[term.user_id, term.followed].append(term)
+        left_out: dict[str, set[str]] = defaultdict(set)
+        for (user_id, _), terms in by_holder.items():
+            for run in _runs(terms):
+                refs = {t.ref for t in run}
+                if run[0].ref in answering:
+                    continue
+                if run[0].ref in waiting or refs & answered:
+                    left_out[user_id] |= refs
+        return left_out
 
     async def dismiss(
         self, organization_id: str, change_ids: Sequence[str], actor_id: str
