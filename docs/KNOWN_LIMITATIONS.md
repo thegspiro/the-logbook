@@ -2,6 +2,36 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## CI — A Finance Integration Test Can Flip Between Runs With No Code Change (Found 2027-01-01)
+
+`backend/tests/test_finance_quickbooks_import_confirmation.py::TestSentInMoreThanOneFile::test_a_payment_in_two_imported_files_counts_once`
+failed in CI (`Backend Integration Tests (MySQL 8.0 1/3)` on PR #5966,
+`assert 4 == 3`) on a commit whose diff from the previous commit touched only
+`docs/security-review/PROGRESS.md` — the previous commit, with an otherwise
+identical code diff, had run that same job fully green minutes earlier. The
+test passes standalone and against `main` (`pytest
+tests/test_finance_quickbooks_import_confirmation.py`, 19 passed).
+`backend/requirements.txt` pins `pytest-randomly==5.1.0`, which reshuffles
+test order every run (no fixed seed in `pytest.ini`), so the most likely
+explanation is a test-order dependency — something earlier in the shard
+leaves state (DB or otherwise) that this test's dedup count then picks up —
+rather than a regression in the diff that triggered the run.
+
+Re-running the failed job (`gh api -X POST
+repos/thegspiro/the-logbook/actions/runs/<id>/rerun-failed-jobs`) passed
+cleanly, so the PR this surfaced on was not blocked by it, but the
+underlying order-dependency was not root-caused under the watchdog tend's
+30-minute budget and remains open. The failing CI run used
+`--randomly-seed=3649058674`; reproducing it needs `cd backend && pytest
+tests/ -m "integration and not docker and not slow" --shard=1/3 -p randomly
+--randomly-seed=3649058674` (this did not finish within 30 minutes in this
+session's environment — budget more time, or bisect with `-k`/`--lf` against
+a narrower slice of the shard's collected order). Whoever next touches
+`test_finance_quickbooks_import_confirmation.py`, its shared fixtures in
+`test_finance_quickbooks_export.py` / `test_finance_quickbooks_export_tracking.py`,
+or this shard's flakiness should finish that reproduction and fix the
+isolation gap per Pitfall #28/#37, rather than relying on a rerun again.
+
 ## Dependencies — Pillow Advisory Accepted Until 2027-01-21 (Owner Decision, 2026-12-22)
 
 On 2026-12-22, `pip-audit` began reporting **CVE-2026-137940** against
