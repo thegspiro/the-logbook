@@ -250,6 +250,36 @@ three-quarter hours on a maintainer's direct merge.** Not re-notifying the
 owner beyond what the ~21:45 tend already flagged: the substance is
 unchanged, only the elapsed wait has grown.
 
+**Watchdog tend (2027-01-01, ~14:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: 3 PRs open
+repo-wide (`gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=50`),
+and PR #5966 remains the only one whose head branch starts with
+`claude/security-review-` (the other two, #5973 and #5979, are unrelated
+documentation/owner-decision PRs, outside this rotation's scope). Head is
+still `d84ba5068534` — the ~11:42 tend's own commit recording itself — no
+further commits have landed since. **Unlike every prior tend in this run,
+this one follows a roughly three-hour gap with no tend commit in
+between** (the last landed at 11:46:34 UTC; this one is the first since).
+Whether that gap is a missed trigger firing or a separate session's tend
+that never got pushed could not be determined from this branch alone;
+recorded here rather than guessed at. `mergeable: true`, `mergeable_state:
+clean`; every check run on this head is `success` or correctly `skipped`
+(confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/commits/d84ba5068534.../check-runs`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still
+shows the same 3 Codex/Copilot comments, last at 21:48:45 UTC on
+2026-12-31 — nothing new. Nothing here differs in substance from the
+~11:42 tend, so per that tend's own reasoning auto-merge was not
+re-attempted — the denial on record stands until something changes.
+**PR #5966 is unchanged: fully green, clean and thread-clear, and has now
+been waiting roughly twenty and three-quarter hours on a maintainer's
+direct merge.** Not re-notifying the owner beyond what the ~21:45 tend
+already flagged: the substance is unchanged, only the elapsed wait (now
+approaching a full day) and the gap noted above are new, and neither
+changes what the owner needs to do.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
