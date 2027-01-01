@@ -2785,6 +2785,64 @@ class SchedulingService:
         user: Optional[User] = result.scalar_one_or_none()
         return user
 
+    @staticmethod
+    def _auto_generation_window(
+        today: date,
+        horizon_weeks: Any,
+        first_day: Optional[date],
+        last_day: Optional[date],
+    ) -> Optional[Tuple[date, date]]:
+        """The dates automatic generation covers for one pattern, or None.
+
+        From today to the horizon, clamped to the pattern's own start and end.
+        """
+        try:
+            weeks = max(int(horizon_weeks), 1)
+        except (TypeError, ValueError):
+            weeks = 4
+        start = max(today, first_day) if first_day else today
+        end = today + timedelta(weeks=weeks)
+        if last_day and last_day < end:
+            end = last_day
+        return None if start > end else (start, end)
+
+    async def auto_generate_new_pattern(
+        self,
+        pattern: ShiftPattern,
+        organization_id: UUID | str,
+        created_by: UUID | str,
+        reference_date: Optional[date] = None,
+    ) -> Optional[Tuple[List[Shift], Optional[str]]]:
+        """Fill a just-created pattern as the daily run would, without the wait.
+
+        Owner decision (2026-12-31): with automatic generation on, saving a
+        pattern puts its shifts on the calendar instead of leaving them for the
+        next morning's run. None when the setting is off or the pattern has no
+        dates inside the horizon yet; otherwise the shifts and any error.
+        """
+        settings = (
+            await self.db.execute(
+                select(Organization.settings).where(
+                    Organization.id == str(organization_id)
+                )
+            )
+        ).scalar_one_or_none()
+        scheduling = (settings or {}).get("scheduling") or {}
+        if not scheduling.get("auto_generate_enabled"):
+            return None
+        today = reference_date or await resolve_org_today(self.db, organization_id)
+        window = self._auto_generation_window(
+            today,
+            scheduling.get("auto_generate_weeks", 4),
+            pattern.start_date,
+            pattern.end_date,
+        )
+        if window is None:
+            return None
+        return await self.generate_shifts_from_pattern(
+            pattern.id, organization_id, window[0], window[1], created_by
+        )
+
     async def auto_generate_shifts_for_org(
         self,
         organization_id: UUID,
@@ -2799,11 +2857,6 @@ class SchedulingService:
         number of shifts created this run.
         """
         today = reference_date or await resolve_org_today(self.db, organization_id)
-        try:
-            weeks = max(int(horizon_weeks), 1)
-        except (TypeError, ValueError):
-            weeks = 4
-        horizon_end = today + timedelta(weeks=weeks)
 
         patterns = (
             (
@@ -2840,14 +2893,12 @@ class SchedulingService:
                     ", ".join(held[pattern_id]),
                 )
                 continue
-            start = today
-            if first_day and first_day > start:
-                start = first_day
-            end = horizon_end
-            if last_day and last_day < end:
-                end = last_day
-            if start > end:
+            window = self._auto_generation_window(
+                today, horizon_weeks, first_day, last_day
+            )
+            if window is None:
                 continue
+            start, end = window
             try:
                 created, err = await self.generate_shifts_from_pattern(
                     pattern_id,

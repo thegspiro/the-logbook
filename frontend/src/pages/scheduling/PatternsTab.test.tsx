@@ -10,6 +10,7 @@ const mockGenerate = vi.fn();
 const mockCreatePattern = vi.fn();
 const mockUpdatePattern = vi.fn();
 const mockPlatoonsEnabled = vi.fn((): boolean => false);
+const mockAutoGenerateWeeks = vi.fn((): number | null => null);
 vi.mock('../../modules/scheduling/services/api', () => ({
   schedulingService: {
     getPatterns: (...a: unknown[]) => mockGetPatterns(...a) as unknown,
@@ -25,6 +26,7 @@ vi.mock('../../modules/scheduling/store/schedulingStore', () => ({
     members: [],
     loadMembers: vi.fn(),
     platoonsEnabled: mockPlatoonsEnabled(),
+    autoGenerateWeeks: mockAutoGenerateWeeks(),
     loadSettings: vi.fn(),
   }),
 }));
@@ -67,6 +69,8 @@ const TEMPLATE = {
 beforeEach(() => {
   mockPlatoonsEnabled.mockReset();
   mockPlatoonsEnabled.mockReturnValue(false);
+  mockAutoGenerateWeeks.mockReset();
+  mockAutoGenerateWeeks.mockReturnValue(null);
   mockGetPatterns.mockReset();
   mockGetPatterns.mockResolvedValue([PATTERN]);
   mockGetTemplates.mockReset();
@@ -695,5 +699,72 @@ describe('the pattern list', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('A-Shift 24/48')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('with automatic generation', () => {
+  const NOTE = /Shifts are added automatically every day/;
+
+  const createPattern = async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<PatternsTab />);
+    await user.click(await screen.findByRole('button', { name: 'New Pattern' }));
+    await user.click(screen.getByRole('button', { name: /Manual Setup/ }));
+    await user.type(screen.getByLabelText('Pattern Name *'), 'Weekdays');
+    await user.selectOptions(screen.getByLabelText('Shift Template *'), 'tpl-1');
+    await user.type(screen.getByLabelText('Start Date *'), '2026-10-09');
+    await user.click(screen.getByRole('button', { name: 'Create Pattern' }));
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Pattern created'));
+  };
+
+  it('says a pattern fills itself, and how far ahead', async () => {
+    mockAutoGenerateWeeks.mockReturnValue(12);
+    renderWithRouter(<PatternsTab />);
+    expect(await screen.findByText('Shifts are added automatically every day, 12 weeks ahead.')).toBeInTheDocument();
+  });
+
+  it('says nothing when the setting is off', async () => {
+    renderWithRouter(<PatternsTab />);
+    await screen.findByText('A-Shift 24/48');
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['paused', { is_active: false }],
+    ['held by an inactive template', { inactive_templates: ['Day Shift A'] }],
+    ['past its end date', { end_date: '2020-01-01' }],
+  ])('does not claim it for a pattern that is %s', async (_why, change) => {
+    mockAutoGenerateWeeks.mockReturnValue(12);
+    mockGetPatterns.mockResolvedValue([{ ...PATTERN, ...change }]);
+    renderWithRouter(<PatternsTab />);
+    await screen.findByText('A-Shift 24/48');
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it('reports the shifts made as the pattern was saved, and the seats left empty', async () => {
+    mockCreatePattern.mockResolvedValue({
+      ...PATTERN,
+      auto_generated: { shifts_created: 48, driver_warnings: [], seat_warnings: ['2026-10-09: Jo not seated'] },
+    });
+    await createPattern();
+    expect(mockToastSuccess).toHaveBeenCalledWith('Generated 48 shifts');
+    expect(mockToastError).toHaveBeenCalledWith('One member was not seated: 2026-10-09: Jo not seated');
+  });
+
+  it('says why no shifts were made', async () => {
+    mockCreatePattern.mockResolvedValue({
+      ...PATTERN,
+      auto_generated: { shifts_created: 0, error: 'Unable to generate shifts. No template.' },
+    });
+    await createPattern();
+    expect(mockToastError).toHaveBeenCalledWith('Unable to generate shifts. No template.');
+    expect(mockToastSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports only the pattern when nothing was generated with it', async () => {
+    mockCreatePattern.mockResolvedValue({ ...PATTERN, auto_generated: null });
+    await createPattern();
+    expect(mockToastSuccess).toHaveBeenCalledTimes(1);
+    expect(mockToastError).not.toHaveBeenCalled();
   });
 });

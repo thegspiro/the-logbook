@@ -478,7 +478,7 @@ GET    /templates/{id}                  # Get (scheduling.view)
 PATCH  /templates/{id}                  # Edit (scheduling.manage)
 DELETE /templates/{id}                  # Delete (scheduling.manage)
 GET    /patterns                        # List patterns (scheduling.view)
-POST   /patterns                        # Create (scheduling.manage); days_on / days_off must be >= 0
+POST   /patterns                        # Create (scheduling.manage); days_on / days_off must be >= 0; generates its shifts too when auto-generation is on (auto_generated)
 GET    /patterns/{id}                   # Get (scheduling.view)
 PATCH  /patterns/{id}                   # Edit (scheduling.manage)
 DELETE /patterns/{id}                   # Delete (scheduling.manage)

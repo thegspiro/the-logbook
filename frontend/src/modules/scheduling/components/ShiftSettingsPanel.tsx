@@ -203,6 +203,7 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
     // finalize the shift with none recorded.
     useSchedulingStore.setState({
       platoonsEnabled: updated.platoons_enabled,
+      autoGenerateWeeks: updated.auto_generate_enabled ? updated.auto_generate_weeks : null,
       requireEndOfShiftChecks: updated.require_end_of_shift_checks,
       callTrackingMode: updated.call_tracking?.mode || 'detailed',
       // Without this a rename shows the old label everywhere else in the
