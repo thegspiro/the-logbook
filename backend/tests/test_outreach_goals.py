@@ -243,19 +243,18 @@ class TestProgress:
     ):
         org, user = dept
         smoke, alarms = await _alarms(db_session, user)
-        await _goal(db_session, user, year=LAST_YEAR, target=100, measure_id=alarms.id)
-        await _install(db_session, user, smoke, alarms, _local(LAST_YEAR, 3, 1), 30)
-        await _install(db_session, user, smoke, alarms, _local(LAST_YEAR, 11, 20), 20)
+        # Not last year: early on 1 January the day after it is still to come,
+        # and work cannot be recorded ahead.
+        year = LAST_YEAR - 1
+        await _goal(db_session, user, year=year, target=100, measure_id=alarms.id)
+        await _install(db_session, user, smoke, alarms, _local(year, 3, 1), 30)
+        await _install(db_session, user, smoke, alarms, _local(year, 11, 20), 20)
         # 31 December, 11pm in New York, is already 1 January in UTC: it is
-        # still last year's work.
-        await _install(
-            db_session, user, smoke, alarms, _local(LAST_YEAR, 12, 31, 23), 5
-        )
-        await _install(
-            db_session, user, smoke, alarms, _local(LAST_YEAR + 1, 1, 1, 1), 7
-        )
+        # still that year's work.
+        await _install(db_session, user, smoke, alarms, _local(year, 12, 31, 23), 5)
+        await _install(db_session, user, smoke, alarms, _local(year + 1, 1, 1, 1), 7)
 
-        report = await OutreachGoalService(db_session).progress(str(org.id), LAST_YEAR)
+        report = await OutreachGoalService(db_session).progress(str(org.id), year)
 
         [goal] = report["goals"]
         assert goal["actual"] == 55
@@ -306,9 +305,9 @@ class TestProgress:
         now = datetime.now(timezone.utc)
         this_year = now.astimezone(NEW_YORK).year
         # Stored as UTC, as the app writes it: the column keeps no zone.
-        year_start = datetime(this_year, 1, 1, 0, 30, tzinfo=NEW_YORK).astimezone(
-            timezone.utc
-        )
+        midnight = datetime(this_year, 1, 1, tzinfo=NEW_YORK).astimezone(timezone.utc)
+        # Within the year gone so far, which may be minutes.
+        year_start = midnight + min(timedelta(minutes=30), (now - midnight) / 4)
         for title, start, event_type in (
             ("New year talk", year_start, EventType.PUBLIC_EDUCATION),
             ("Safety day", now - (now - year_start) / 2, EventType.PUBLIC_EDUCATION),
@@ -320,7 +319,7 @@ class TestProgress:
                     title=title,
                     event_type=event_type,
                     start_datetime=start,
-                    end_datetime=start + timedelta(hours=1),
+                    end_datetime=min(start + timedelta(hours=1), now),
                 )
             )
         await db_session.flush()
