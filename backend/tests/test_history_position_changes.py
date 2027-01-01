@@ -134,6 +134,18 @@ async def _hold(d, member, position_id: str, start: date, end: date | None = Non
     await d.db.flush()
 
 
+async def _followed_office(d, name: str) -> str:
+    """An office followed since before the changes these tests date."""
+    office = await _position(d.db, d.org, name)
+    await d.service.followed(d.org)
+    await d.db.execute(
+        update(HistoryTrackedPosition)
+        .where(HistoryTrackedPosition.organization_id == d.org)
+        .values(tracked_since=_noon(date(2025, 1, 1)))
+    )
+    return office
+
+
 async def _waiting(d):
     return await list_position_changes(db=d.db, current_user=d.historian)
 
@@ -355,8 +367,71 @@ class TestARecordStartedByAnAnswer:
         await _confirm(dept, (group.changes[0].id, None, ended))
         assert _held(await _record(dept, dept.owen), "President") == [(began, ended)]
 
+    @pytest.mark.parametrize("rank", [True, False])
+    async def test_one_given_back_after_its_end_was_confirmed_is_a_new_time(
+        self, dept, rank
+    ):
+        """The Historian has said they left, so being back is news."""
+        office = await _followed_office(dept, "President")
+        again, ended = SWITCHED + timedelta(days=1), date(2026, 8, 3)
+        if rank:
+            await _set_rank(dept, dept.helen, None, SWITCHED)
+        else:
+            await _hold(dept, dept.helen, office, date(2019, 1, 7), SWITCHED)
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, None, SWITCHED))
+        if rank:
+            await _set_rank(dept, dept.helen, "fire_chief", again)
+            await _set_rank(dept, dept.helen, None, ended)
+        else:
+            await _hold(dept, dept.helen, office, again, ended)
+        (group,) = await _waiting(dept)
+        (change,) = group.changes
+        assert (change.asks_start, change.asks_end) == (True, True)
+        assert await _confirm(dept, (change.id, again, ended)) == []
+        name = "Chief" if rank else "President"
+        assert _held(await _record(dept, dept.helen), name) == [
+            (date(2019, 1, 7), SWITCHED),
+            (again, ended),
+        ]
+
+    async def test_a_rank_can_end_on_its_confirmed_first_day(self, dept):
+        await _set_rank(dept, dept.owen, "fire_chief", SWITCHED)
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, OFFICIAL, None))
+        await _set_rank(dept, dept.owen, "captain", date(2026, 3, 20))
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, None, OFFICIAL))
+        assert _held(await _record(dept, dept.owen), "Chief") == [(OFFICIAL, OFFICIAL)]
+
+    async def test_a_last_day_is_not_put_on_a_later_time_begun_that_day(self, dept):
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        await _set_rank(dept, dept.helen, "fire_chief", date(2026, 6, 1))
+        changes = {
+            bool(c.asks_end): c.id for g in await _waiting(dept) for c in g.changes
+        }
+        await _confirm(dept, (changes[False], OFFICIAL, None))
+        await _confirm(dept, (changes[True], None, OFFICIAL))
+        assert _held(await _record(dept, dept.helen), "Chief") == [
+            (date(2019, 1, 7), OFFICIAL),
+            (OFFICIAL, None),
+        ]
+
 
 class TestWhatIsAskedAbout:
+    async def test_a_deleted_rank_is_still_asked_about(self, dept):
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        rank = await dept.db.scalar(
+            select(OperationalRank).where(
+                OperationalRank.organization_id == dept.org,
+                OperationalRank.rank_code == "fire_chief",
+            )
+        )
+        await OperationalRankService(dept.db).delete_rank(rank.id, dept.org)
+        (group,) = await _waiting(dept)
+        assert (group.name, group.kind) == ("Chief", "rank")
+        assert await _confirm(dept, (group.changes[0].id, None, OFFICIAL)) == []
+
     @pytest.mark.parametrize("tracked", [True, False])
     async def test_a_deleted_office_is_still_asked_about(self, dept, tracked):
         """Deleting it takes it from whoever holds it."""
@@ -597,6 +672,24 @@ class TestSomebodyStillServing:
         assert [
             (t.name, t.is_current) for p in view.service_periods for t in p.titles
         ] == [("Chief", True)]
+
+    async def test_a_title_renamed_in_history_is_still_what_they_hold(self, dept):
+        office = await _followed_office(dept, "President")
+        await _hold(dept, dept.owen, office, SWITCHED)
+        await dept.db.refresh(dept.owen, ["positions"])
+        dept.owen.positions.append(await dept.db.get(Position, office))
+        await dept.db.flush()
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, OFFICIAL, None))
+        title = await HistoryService(dept.db)._title_by_key(dept.org, "president")
+        title.name, title.name_key = "Board President", "board president"
+        await dept.db.flush()
+        person = await _record(dept, dept.owen)
+        view = await get_person(person.id, db=dept.db, current_user=dept.historian)
+        assert ("President", OFFICIAL) in [(h.name, h.since) for h in view.held_now]
+        assert ("Board President", True) in [
+            (t.name, t.is_current) for p in view.service_periods for t in p.titles
+        ]
 
     @pytest.mark.parametrize(
         ("ended", "accepted"), [(None, False), ("2015-01-01", True)]

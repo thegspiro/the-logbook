@@ -150,7 +150,11 @@ Nothing is on anybody's record until they do, and no answer changes access.
   under **Positions to track** in the module's settings. Switching one on asks
   about changes from then on, never earlier ones. A retired rank stays listed
   while somebody holds it or it was followed before, since its holders keep it.
-  Deleting a followed office ends it for its holders, and that is asked about too.
+  Deleting a followed office ends it for its holders, and that is asked about too;
+  a change already waiting on a rank or office outlasts it.
+- **One time or two.** A position taken off somebody and given back within a day
+  is one time in it, unless the Historian has already confirmed the day they
+  left: then it is a new one, and its first day is asked.
 - **What is asked.** One person leaving and one person taking a position is a
   handover, confirmed together. Anything else, such as a seat on a board, is
   asked about per person. Each date starts as the day of the change, by the

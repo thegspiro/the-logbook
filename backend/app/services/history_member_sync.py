@@ -174,12 +174,14 @@ def _entry_for(
     *,
     starts: bool,
     held_to: Optional[date],
+    taken_up_again: bool,
 ) -> Optional[dict[str, Any]]:
     """The entry already on the record for a position whose dates have been
     confirmed: one copied from the same term, or else the latest with no last
     day. A new term does not take over an entry that has a first day of its
     own, which is an earlier time in the same position. Nor does a last day go
-    on an entry begun on or after it, which is a later time in it."""
+    on an entry begun after it, or on that day by somebody who has since taken
+    it up again, which is a later time in it."""
     entries: list[dict[str, Any]] = [t for period in periods for t in period["titles"]]
     copied = [t for t in entries if t["position_term_id"] in term_ids]
     if copied:
@@ -190,7 +192,8 @@ def _entry_for(
         if str(t["title_id"]) == title_id
         and t["held_to_date"] is None
         and not (starts and t["held_from_date"])
-        and not (held_to and t["held_from_date"] and t["held_from_date"] >= held_to)
+        and not (held_to and t["held_from_date"] and t["held_from_date"] > held_to)
+        and not (taken_up_again and held_to and t["held_from_date"] == held_to)
     ]
     latest: Optional[dict[str, Any]] = max(
         unfinished, key=lambda t: t["held_from_date"] or date.min, default=None
@@ -352,6 +355,7 @@ class HistoryMemberSync:
         held_from: Optional[date],
         held_to: Optional[date],
         starts: bool,
+        taken_up_again: bool,
         left_out: set[str],
         actor_id: str,
     ) -> str:
@@ -361,6 +365,7 @@ class HistoryMemberSync:
         ``starts`` says the first day is one of those dates; otherwise
         ``held_from`` is used only where the record has no entry to end.
         ``term_ids`` are the position terms it covers, the latest last.
+        ``taken_up_again`` says a later time in the position is on the record.
         ``left_out`` names the rank and position terms (``rank-<id>``,
         ``position-<id>``) a record started here must not carry.
         """
@@ -380,7 +385,14 @@ class HistoryMemberSync:
         if not periods:
             periods = [_stint_values(None, None)]
             periods[0]["is_ongoing"] = not is_separated(member.status)
-        held = _entry_for(periods, title_id, term_ids, starts=starts, held_to=held_to)
+        held = _entry_for(
+            periods,
+            title_id,
+            term_ids,
+            starts=starts,
+            held_to=held_to,
+            taken_up_again=taken_up_again,
+        )
         if held is None:
             held = {
                 "title_id": title_id,

@@ -105,6 +105,8 @@ class PositionChange:
     person_id: Optional[str] = None
     asks_start: bool = False
     asks_end: bool = False
+    #: They took it up again after this, and that first day is answered.
+    taken_up_again: bool = False
 
     @property
     def first(self) -> _Term:
@@ -176,24 +178,33 @@ def _rank_key(code: str) -> str:
     return f"rank:{code.strip().lower()}"
 
 
-def _runs(terms: Iterable[_Term]) -> list[list[_Term]]:
+def _runs(terms: Iterable[_Term], ended: set[str]) -> list[list[_Term]]:
     """One member's terms in one position, joined where they touch.
 
     A position taken off and put back within a day was never given up, and the
-    rank and the position that mirrors it are held at once.
+    rank and the position that mirrors it are held at once. ``ended`` names the
+    terms whose end is settled: what was given after one is a new time in it.
     """
     runs: list[list[_Term]] = []
     reaches = date.min
     for term in sorted(terms, key=lambda t: t.started_on or date.min):
         began = term.started_on or date.min
         ends = term.ended_on or date.max
-        if runs and (reaches == date.max or began <= reaches + timedelta(days=1)):
+        over = began >= reaches and any(
+            t.ref in ended and t.ended_on == reaches for t in (runs or [[]])[-1]
+        )
+        touches = reaches == date.max or began <= reaches + timedelta(days=1)
+        if runs and touches and not over:
             runs[-1].append(term)
             reaches = max(reaches, ends)
         else:
             runs.append([term])
             reaches = ends
     return runs
+
+
+def _end_settled(reviews: dict[str, HistoryTermReview]) -> set[str]:
+    return {ref for ref, review in reviews.items() if review.end_settled_at}
 
 
 class HistoryPositionChanges:
@@ -378,23 +389,29 @@ class HistoryPositionChanges:
         user_ids: Optional[Sequence[str]] = None,
         lock: bool = False,
     ) -> list[PositionChange]:
-        followed = [f for f in await self.followed(organization_id) if f.is_tracked]
-        since = {f.key: f.tracked_since for f in followed}
-        names = {f.key: f.name for f in followed}
+        names = {f.key: f.name for f in await self.followed(organization_id)}
+        # A rank deleted since is not listed, but its row and terms remain.
+        since = {
+            key: _utc(row.tracked_since)
+            for key, row in (await self._followed_rows(organization_id)).items()
+            if row.is_tracked and (key in names or row.rank_code)
+        }
         by_holder: dict[tuple[str, str], list[_Term]] = defaultdict(list)
         for term in await self._terms(organization_id, user_ids, lock):
             if term.followed_since is not None:
                 since[term.followed] = term.followed_since
-                names[term.followed] = term.name
             if term.followed in since:
                 by_holder[term.user_id, term.followed].append(term)
         reviews = await self._reviews(organization_id, lock)
         ended_on_record = await self._ended_on_record(organization_id)
+        ended = ended_on_record | _end_settled(reviews)
 
         waiting = []
         for (_, key), terms in by_holder.items():
-            for run in _runs(terms):
-                change = PositionChange(run, names[key])
+            taken_up_again = False
+            for run in reversed(_runs(terms, ended)):
+                change = PositionChange(run, names.get(key) or run[-1].name)
+                change.taken_up_again = taken_up_again
                 first, last = change.first, change.last
                 if last.ended_on is not None and last.ended_on == first.started_on:
                     # Given and taken back in a day: a slip, not a term.
@@ -409,8 +426,12 @@ class HistoryPositionChanges:
                     last.ended_at is not None
                     and _utc(last.ended_at) >= since[key]
                     and not (closed and closed.end_settled_at)
-                    and not any(t.ref in ended_on_record for t in run)
+                    and not any(
+                        t.ref in ended_on_record and t.ended_on == last.ended_on
+                        for t in run
+                    )
                 )
+                taken_up_again = taken_up_again or not change.asks_start
                 if change.asks_start or change.asks_end:
                     waiting.append(change)
         await self._name_members(organization_id, waiting)
@@ -536,6 +557,12 @@ class HistoryPositionChanges:
             for row in (await self.db.scalars(query)).all()
         }
 
+    async def _ended(self, organization_id: str, lock: bool = False) -> set[str]:
+        """The terms whose end the Historian has answered or the record has."""
+        return await self._ended_on_record(organization_id) | _end_settled(
+            await self._reviews(organization_id, lock)
+        )
+
     async def _ended_on_record(self, organization_id: str) -> set[str]:
         """Offices whose end is on the record already: a member leaving the
         department has theirs written with the rest of their service."""
@@ -623,6 +650,7 @@ class HistoryPositionChanges:
                     ),
                     held_to=answer.ended_on if change.asks_end else None,
                     starts=change.asks_start,
+                    taken_up_again=change.taken_up_again,
                     left_out=left_out.get(change.user_id, set()),
                     actor_id=actor_id,
                 )
@@ -649,9 +677,10 @@ class HistoryPositionChanges:
         by_holder: dict[tuple[str, str], list[_Term]] = defaultdict(list)
         for term in await self._terms(organization_id, user_ids, lock=True):
             by_holder[term.user_id, term.followed].append(term)
+        ended = await self._ended(organization_id, lock=True)
         left_out: dict[str, set[str]] = defaultdict(set)
         for (user_id, _), terms in by_holder.items():
-            for run in _runs(terms):
+            for run in _runs(terms, ended):
                 refs = {t.ref for t in run}
                 if run[0].ref in answering:
                     continue
@@ -863,16 +892,19 @@ class HistoryPositionChanges:
                 held[f"position:{position.id}"] = position.name
         return held
 
-    async def held_now(self, person: HistoricalMember) -> Optional[list[dict]]:
+    async def held_now(
+        self, person: HistoricalMember
+    ) -> tuple[Optional[list[dict[str, Any]]], set[str]]:
         """What the person's own account holds today; None for somebody who is
-        not serving, or whose record is not linked to an account.
+        not serving, or whose record is not linked to an account. With it, the
+        entries on the record that are those positions.
 
         ``since`` is the day on the record where it gives one, since the
         Historian may have corrected it, and otherwise the day the application
         recorded.
         """
         if person.user_id is None:
-            return None
+            return None, set()
         organization_id = str(person.organization_id)
         member = await self.db.scalar(
             select(User)
@@ -885,29 +917,47 @@ class HistoryPositionChanges:
             )
         )
         if member is None:
-            return None
-        starts: dict[str, Optional[date]] = {}
+            return None, set()
+        by_position: dict[str, list[_Term]] = defaultdict(list)
         for term in await self._terms(organization_id, [member.id], lock=False):
-            if term.ended_at is None:
-                starts.setdefault(term.followed, term.started_on)
-        on_record = {
-            title_key(t.title.name): t
-            for period in person.service_periods
-            for t in period.titles
-            if t.held_to_date is None and t.held_from_date is not None
+            by_position[term.followed].append(term)
+        ended = await self._ended(organization_id)
+        open_runs = {
+            key: run
+            for key, terms in by_position.items()
+            for run in _runs(terms, ended)
+            if any(t.ended_at is None for t in run)
         }
+        unfinished = [
+            t
+            for period in person.service_periods
+            if period.end_date is None
+            for t in period.titles
+            if t.held_to_date is None
+        ]
+        current: set[str] = set()
         held = []
         ranks = await self._rank_names(organization_id)
         for key, name in self._held(member, ranks).items():
-            recorded = on_record.get(title_key(name))
+            run = open_runs.get(key, [])
+            # By the term it was copied from: the Historian may have renamed
+            # the title since.
+            entries = [
+                t
+                for t in unfinished
+                if f"position-{t.position_term_id}" in {term.ref for term in run}
+            ] + [t for t in unfinished if title_key(t.title.name) == title_key(name)]
+            current |= {str(t.id) for t in entries}
+            recorded = next((t for t in entries if t.held_from_date), None)
+            began = run[0].started_on if run else None
             held.append(
                 {
                     "name": name,
-                    "since": (recorded.held_from_date if recorded else starts.get(key)),
+                    "since": recorded.held_from_date if recorded else began,
                     "since_precision": (
                         recorded.held_from_precision if recorded else DatePrecision.DAY
                     ),
                     "since_circa": bool(recorded and recorded.held_from_circa),
                 }
             )
-        return held
+        return held, current

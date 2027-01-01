@@ -117,7 +117,6 @@ from app.services.history_service import (
     Viewer,
     display_name,
     service_years,
-    title_key,
 )
 from app.services.history_station_service import (
     RECORD_STATION,
@@ -196,15 +195,10 @@ async def _person_view(
         clearance_required=required,
         cleared_for_public=cleared,
     )
-    view["held_now"] = held = await HistoryPositionChanges(db).held_now(person)
-    names = {title_key(h["name"]) for h in held or []}
+    view["held_now"], current = await HistoryPositionChanges(db).held_now(person)
     for period in view["service_periods"]:
         for title in period["titles"]:
-            title["is_current"] = (
-                period["end_date"] is None
-                and title["held_to_date"] is None
-                and title_key(title["name"]) in names
-            )
+            title["is_current"] = title["held_id"] in current
     return HistoricalMemberFullView(**view)
 
 
