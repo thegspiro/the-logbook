@@ -199,6 +199,9 @@ test('capture 17-treasurer-13-close', async ({ page }) => {
         await main.locator('#register-start').fill('2026-01-01');
         await main.locator('#register-end').fill('2026-12-31');
         await expect(main.getByText('CR-2026-0090')).toBeVisible();
+        // The recorder's picture runs a few frames behind the page, so without
+        // this the red message is on screen for an instant at the cut.
+        await page.waitForTimeout(500);
       }
     );
 

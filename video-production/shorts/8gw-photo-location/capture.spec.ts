@@ -201,6 +201,13 @@ async function mock(page: Page, photos: Photos, stamp: string) {
           documents_this_month: 2 + documents.length,
         });
       }
+      // The Folder list in Upload Document.
+      if (path === 'folders/upload-targets') {
+        return json(
+          route,
+          folders.map((f, i) => ({ id: f.id, path: f.name, visibility: 'organization', is_default: i === 0 }))
+        );
+      }
       if (path === 'folders') {
         const level = url.searchParams.get('parent_id') ? [] : folders;
         const skip = Number(url.searchParams.get('skip') ?? 0);

@@ -1,7 +1,7 @@
 import { expect, type Locator } from '@playwright/test';
 
 import { centre, choose, settle, tap } from '../../lib/recorder';
-import { OFFICER, RECRUIT, agreeToRules, pickAnswer, step, testingGuide } from '../../lib/testing';
+import { OFFICER, RECRUIT, agreeToRules, echoSaves, pickAnswer, step, testingGuide } from '../../lib/testing';
 
 /**
  * Knowledge and Skills Tests, Episode 5 — "Test Day".
@@ -16,7 +16,7 @@ testingGuide(
   'test day',
   RECRUIT,
   '/training/my-training',
-  async ({ page, shot, open, top, ring, beat, type, mark, runTo, program, signInAs }) => {
+  async ({ page, shot, open, top, ring, beat, type, mark, runTo, program, signInAs, changed }) => {
     const press = (name: string | RegExp) => tap(page, page.getByRole('button', { name }).first());
     const question = (words: string): Locator => page.locator('fieldset').filter({ hasText: words });
     const phaseTwo = async () => {
@@ -25,6 +25,7 @@ testingGuide(
     };
     const row = (name: string) => page.getByText(name, { exact: true }).first().locator('xpath=../..');
 
+    await echoSaves(page, changed);
     await shot('hook', () => beat(3), phaseTwo);
     await shot(
       'phase',
