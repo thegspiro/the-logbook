@@ -37,8 +37,12 @@ vi.mock('../services/api', () => ({
 }));
 
 const toastError = vi.fn();
+const toastSuccess = vi.fn();
 vi.mock('react-hot-toast', () => ({
-  default: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args) as unknown },
+  default: {
+    success: (...args: unknown[]) => toastSuccess(...args) as unknown,
+    error: (...args: unknown[]) => toastError(...args) as unknown,
+  },
 }));
 
 import ApparatusFormPage from './ApparatusFormPage';
@@ -84,6 +88,7 @@ describe('ApparatusFormPage (batch 23)', () => {
     createApparatus.mockReset();
     updateApparatus.mockReset();
     toastError.mockReset();
+    toastSuccess.mockReset();
     createApparatus.mockResolvedValue({ id: 'new' });
     updateApparatus.mockResolvedValue(existing);
   });
@@ -129,6 +134,34 @@ describe('ApparatusFormPage (batch 23)', () => {
       'String should have at most 17 characters.'
     );
     expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('says what moved over from the setup list when adding a vehicle already on it', async () => {
+    createApparatus.mockResolvedValue({ id: 'new', setupSwitch: { templates: 1, shifts: 12, standingShifts: 0 } });
+    const user = userEvent.setup();
+    renderAt('/apparatus/new');
+    await user.type(await screen.findByRole('textbox', { name: /^Unit Number/ }), 'A106E');
+    await user.selectOptions(screen.getByRole('combobox', { name: /^Apparatus Type/ }), 'type-1');
+    await user.selectOptions(screen.getByRole('combobox', { name: /^Status/ }), 'st-in');
+    await user.click(screen.getByRole('button', { name: 'Add Apparatus' }));
+    await screen.findByText('Apparatus list');
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Apparatus added. 1 shift template and 12 upcoming shifts now use this record instead of the one from setup.'
+    );
+  });
+
+  it('says the same when saving one that was already there', async () => {
+    store.currentApparatus = existing;
+    updateApparatus.mockResolvedValue({
+      ...existing,
+      setupSwitch: { templates: 0, shifts: 0, standingShifts: 0 },
+    });
+    const user = userEvent.setup();
+    renderAt('/apparatus/app-1/edit');
+    await user.type(await screen.findByRole('textbox', { name: 'Name/Nickname' }), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await screen.findByText('Apparatus list');
+    expect(toastSuccess).toHaveBeenCalledWith('Apparatus updated. Its record from setup is retired.');
   });
 
   it('saves the rest of an edit and keeps a refused field flagged', async () => {

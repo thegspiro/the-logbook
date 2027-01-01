@@ -568,6 +568,16 @@ class ApparatusUpdate(BaseModel):
     notes: Optional[str] = None
 
 
+class ApparatusSetupSwitch(BaseModel):
+    """What moved here from this vehicle's record on the setup list."""
+
+    templates: int
+    shifts: int
+    standing_shifts: int
+
+    model_config = _response_config
+
+
 class ApparatusResponse(ApparatusBase):
     """Schema for apparatus response"""
 
@@ -611,6 +621,9 @@ class ApparatusResponse(ApparatusBase):
     apparatus_type: Optional[ApparatusTypeListItem] = None
     status_record: Optional[ApparatusStatusListItem] = None
     required_evoc_level: Optional[EvocLevelListItem] = None
+
+    # Set only on the create or update that made the switch.
+    setup_switch: Optional[ApparatusSetupSwitch] = None
 
     model_config = _response_config
 

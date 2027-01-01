@@ -1,0 +1,389 @@
+"""Adding an apparatus takes over from its record on the setup list.
+
+First-time setup keeps its own short vehicle list. A template built on it, and
+every shift made from that template, went on naming the setup record after the
+same vehicle was added to the Apparatus module, so its seating, status and
+driving rules were never read (owner decision, 2027-01-01).
+"""
+
+import uuid
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
+
+from app.api.dependencies import get_current_user
+from app.api.v1.endpoints import apparatus as apparatus_endpoint
+from app.core.database import get_db
+from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
+from app.models.audit import AuditLog
+from app.models.training import (
+    BasicApparatus,
+    Shift,
+    ShiftPreWorkSession,
+    ShiftTemplate,
+    StandingShiftClaim,
+)
+from app.models.user import Organization, User
+from app.schemas.apparatus import ApparatusCreate, ApparatusUpdate
+from app.services import apparatus_service as apparatus_service_module
+from app.services.apparatus_service import ApparatusService
+from tests.test_finance_budget_owners import _position, _user
+
+pytestmark = [pytest.mark.integration]
+
+SEATS = [
+    {"position": "officer", "required": True},
+    {"position": "driver", "required": True},
+    {"position": "ems", "required": True},
+    {"position": "ems", "required": False},
+]
+
+
+class Dept:
+    def __init__(self, db, org_id, user_id, type_id, status_id):
+        self.db = db
+        self.org_id = org_id
+        self.user_id = user_id
+        self.type_id = type_id
+        self.status_id = status_id
+
+    async def add(self, row):
+        self.db.add(row)
+        await self.db.flush()
+        return str(row.id)
+
+    async def setup_record(self, unit="A106E", **extra) -> str:
+        return await self.add(
+            BasicApparatus(
+                id=str(uuid.uuid4()),
+                organization_id=self.org_id,
+                unit_number=unit,
+                name=f"Ambulance {unit}",
+                apparatus_type="ambulance",
+                min_staffing=3,
+                positions=SEATS,
+                **extra,
+            )
+        )
+
+    async def shift(self, apparatus_id, starts_in: timedelta, **extra) -> str:
+        start = datetime.now(timezone.utc) + starts_in
+        return await self.add(
+            Shift(
+                id=str(uuid.uuid4()),
+                organization_id=self.org_id,
+                shift_date=start.date(),
+                start_time=start,
+                end_time=start + timedelta(hours=12),
+                apparatus_id=apparatus_id,
+                **extra,
+            )
+        )
+
+    async def template(self, apparatus_id, **extra) -> str:
+        return await self.add(
+            ShiftTemplate(
+                id=str(uuid.uuid4()),
+                organization_id=self.org_id,
+                name="Dayside",
+                start_time_of_day="07:00",
+                end_time_of_day="19:00",
+                duration_hours=12,
+                apparatus_id=apparatus_id,
+                **extra,
+            )
+        )
+
+    async def create(self, unit="A106E", **extra):
+        service = ApparatusService(self.db)
+        created = await service.create_apparatus(
+            ApparatusCreate(
+                unit_number=unit,
+                apparatus_type_id=self.type_id,
+                status_id=extra.pop("status_id", self.status_id),
+                **extra,
+            ),
+            self.org_id,
+            self.user_id,
+        )
+        return str(created.id), service.setup_switch
+
+    async def read(self, model, row_id):
+        return (
+            await self.db.execute(
+                select(model)
+                .where(model.id == row_id)
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+
+
+async def _dept(db) -> Dept:
+    org = Organization(
+        id=str(uuid.uuid4()), name="Switch VFD", slug=f"sw-{uuid.uuid4().hex[:8]}"
+    )
+    db.add(org)
+    await db.flush()
+    suffix = uuid.uuid4().hex[:8]
+    user = User(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        username=f"actor-{suffix}",
+        email=f"actor-{suffix}@example.org",
+    )
+    kind = ApparatusType(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        name="Ambulance",
+        code=f"AMB{suffix[:4]}",
+    )
+    status = ApparatusStatus(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        name="In Service",
+        code=f"IS{suffix[:4]}",
+    )
+    db.add_all([user, kind, status])
+    await db.flush()
+    return Dept(db, org.id, user.id, kind.id, status.id)
+
+
+@pytest.fixture
+async def dept(db_session) -> Dept:
+    return await _dept(db_session)
+
+
+async def test_templates_and_upcoming_shifts_move_and_the_setup_record_retires(dept):
+    setup = await dept.setup_record()
+    template = await dept.template(setup, positions=SEATS, min_staffing=4)
+    upcoming = await dept.shift(setup, timedelta(days=2), positions=SEATS)
+
+    apparatus_id, switched = await dept.create()
+
+    assert (await dept.read(ShiftTemplate, template)).apparatus_id == apparatus_id
+    assert (await dept.read(Shift, upcoming)).apparatus_id == apparatus_id
+    assert (await dept.read(BasicApparatus, setup)).is_active is False
+    assert (switched.templates, switched.shifts) == (1, 1)
+
+
+async def test_a_shift_that_has_started_keeps_the_record_it_ran_on(dept):
+    setup = await dept.setup_record()
+    under_way = await dept.shift(setup, timedelta(hours=-1))
+    past = await dept.shift(setup, timedelta(days=-9))
+
+    await dept.create()
+
+    assert (await dept.read(Shift, under_way)).apparatus_id == setup
+    assert (await dept.read(Shift, past)).apparatus_id == setup
+
+
+async def test_a_shift_leaning_on_the_setup_record_keeps_its_seats_and_minimum(dept):
+    setup = await dept.setup_record()
+    shift_id = await dept.shift(setup, timedelta(days=2))
+    template_id = await dept.template(setup)
+
+    await dept.create()
+
+    shift = await dept.read(Shift, shift_id)
+    template = await dept.read(ShiftTemplate, template_id)
+    assert shift.min_staffing == 3
+    for row in (shift, template):
+        seats = [{k: p[k] for k in ("position", "required")} for p in row.positions]
+        assert seats == SEATS
+
+
+async def test_a_standing_shift_and_prep_work_follow_the_vehicle(dept):
+    setup = await dept.setup_record()
+    shift = await dept.shift(setup, timedelta(hours=3))
+    claim = await dept.add(
+        StandingShiftClaim(
+            id=str(uuid.uuid4()),
+            organization_id=dept.org_id,
+            user_id=dept.user_id,
+            weekday=0,
+            position="ems",
+            apparatus_id=setup,
+            start_date=date(2026, 1, 1),
+            end_date=date(2099, 1, 1),
+        )
+    )
+    prep = await dept.add(
+        ShiftPreWorkSession(
+            id=str(uuid.uuid4()),
+            organization_id=dept.org_id,
+            user_id=dept.user_id,
+            shift_id=shift,
+            apparatus_id=setup,
+            started_at=datetime.now(timezone.utc),
+        )
+    )
+
+    apparatus_id, _ = await dept.create()
+
+    assert (await dept.read(StandingShiftClaim, claim)).apparatus_id == apparatus_id
+    assert (await dept.read(ShiftPreWorkSession, prep)).apparatus_id == apparatus_id
+
+
+async def test_the_unit_number_matches_whatever_its_case_or_spacing(dept):
+    setup = await dept.setup_record(unit="a106e ")
+    template = await dept.template(setup)
+
+    apparatus_id, _ = await dept.create(unit="A106E")
+
+    assert (await dept.read(ShiftTemplate, template)).apparatus_id == apparatus_id
+
+
+async def test_another_vehicle_is_left_alone(dept):
+    setup = await dept.setup_record(unit="E7")
+    template = await dept.template(setup)
+
+    _, switched = await dept.create(unit="A106E")
+
+    assert (await dept.read(ShiftTemplate, template)).apparatus_id == setup
+    assert (await dept.read(BasicApparatus, setup)).is_active is True
+    assert switched is None
+
+
+async def test_another_department_is_left_alone(dept, db_session):
+    other = await _dept(db_session)
+    setup = await other.setup_record()
+    shift = await other.shift(setup, timedelta(days=2))
+
+    await dept.create()
+
+    assert (await other.read(Shift, shift)).apparatus_id == setup
+    assert (await other.read(BasicApparatus, setup)).is_active is True
+
+
+async def test_saving_an_apparatus_that_was_already_there_switches_too(dept):
+    """A department holding both records since before this existed."""
+    apparatus_id, _ = await dept.create()
+    setup = await dept.setup_record()
+    shift = await dept.shift(setup, timedelta(days=2))
+
+    service = ApparatusService(dept.db)
+    await service.update_apparatus(
+        apparatus_id, ApparatusUpdate(seating_capacity=4), dept.org_id, dept.user_id
+    )
+
+    assert (await dept.read(Shift, shift)).apparatus_id == apparatus_id
+    assert service.setup_switch.shifts == 1
+
+
+async def test_saving_it_again_changes_nothing_more(dept):
+    await dept.setup_record()
+    apparatus_id, _ = await dept.create()
+
+    service = ApparatusService(dept.db)
+    await service.update_apparatus(
+        apparatus_id, ApparatusUpdate(seating_capacity=4), dept.org_id, dept.user_id
+    )
+
+    assert service.setup_switch is None
+
+
+async def test_an_archived_apparatus_takes_nothing_over(dept):
+    apparatus_id, _ = await dept.create()
+    (await dept.read(Apparatus, apparatus_id)).is_archived = True
+    setup = await dept.setup_record()
+    shift = await dept.shift(setup, timedelta(days=2))
+
+    await ApparatusService(dept.db).update_apparatus(
+        apparatus_id, ApparatusUpdate(name="Retired"), dept.org_id, dept.user_id
+    )
+
+    assert (await dept.read(Shift, shift)).apparatus_id == setup
+
+
+async def test_the_switch_is_audited(dept):
+    setup = await dept.setup_record()
+    await dept.shift(setup, timedelta(days=2))
+
+    apparatus_id, _ = await dept.create()
+
+    rows = (
+        await dept.db.execute(
+            select(AuditLog).where(
+                AuditLog.event_type == "apparatus_setup_record_switched"
+            )
+        )
+    ).scalars()
+    found = [r.event_data for r in rows if r.event_data["apparatus_id"] == apparatus_id]
+    assert found == [
+        {
+            "apparatus_id": apparatus_id,
+            "setup_record_ids": [setup],
+            "templates": 0,
+            "shifts": 1,
+            "standing_shifts": 0,
+        }
+    ]
+
+
+async def test_schedulers_hear_when_the_shifts_land_on_a_rig_out_of_service(
+    dept, monkeypatch
+):
+    told = []
+
+    async def notice(db, organization_id, apparatus, status):
+        told.append((apparatus.unit_number, status.name))
+        return 1
+
+    monkeypatch.setattr(
+        apparatus_service_module, "notify_schedulers_rig_unavailable", notice
+    )
+    down = ApparatusStatus(
+        id=str(uuid.uuid4()),
+        organization_id=dept.org_id,
+        name="In the Shop",
+        code=f"SH{uuid.uuid4().hex[:4]}",
+        is_available=False,
+    )
+    down_id = await dept.add(down)
+    setup = await dept.setup_record()
+    await dept.shift(setup, timedelta(hours=6))
+
+    await dept.create(status_id=down_id)
+
+    assert told == [("A106E", "In the Shop")]
+
+
+async def test_the_save_answers_with_what_moved(dept):
+    """The form says so, rather than changing the schedule silently."""
+    position = await _position(
+        dept.db, dept.org_id, "Fleet", ["apparatus.view", "apparatus.manage"]
+    )
+    user = await _user(dept.db, dept.org_id, "fleet", [position])
+    app = FastAPI()
+    app.include_router(apparatus_endpoint.router, prefix="/apparatus")
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_db] = lambda: dept.db
+    setup = await dept.setup_record()
+    await dept.shift(setup, timedelta(days=2))
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        created = await client.post(
+            "/apparatus",
+            json={
+                "unitNumber": "A106E",
+                "apparatusTypeId": dept.type_id,
+                "statusId": dept.status_id,
+            },
+        )
+        saved = await client.patch(
+            f"/apparatus/{created.json()['id']}", json={"seatingCapacity": 4}
+        )
+
+    assert created.status_code == 201, created.text
+    assert created.json()["setupSwitch"] == {
+        "templates": 0,
+        "shifts": 1,
+        "standingShifts": 0,
+    }
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["setupSwitch"] is None
