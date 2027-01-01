@@ -71,6 +71,19 @@ describe('PersonEvents', () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
+  it('looks past the matches they are already on for one to offer', async () => {
+    const theirs = Array.from({ length: 50 }, (_, i) => event(`mine${i}`, `Mill fire ${i}`));
+    mockPersonEvents.mockResolvedValue(theirs);
+    mockListEvents.mockImplementation(({ offset = 0, limit }: { offset?: number; limit: number }) =>
+      Promise.resolve({ items: [...theirs, event('e2', 'Mill flood')].slice(offset, offset + limit), total: 51 })
+    );
+    renderEvents();
+    await screen.findByRole('link', { name: 'Mill fire 0' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add to an event' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find the event' }), 'mill');
+    expect(await screen.findByRole('button', { name: 'Mill flood (1911)' })).toBeInTheDocument();
+  });
+
   it('offers to create an event that is not listed, with the person on it', async () => {
     renderEvents();
     await userEvent.click(await screen.findByRole('button', { name: 'Add to an event' }));

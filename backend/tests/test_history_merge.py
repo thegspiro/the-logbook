@@ -297,6 +297,34 @@ class TestMerge:
             1964,
         ]
 
+    async def test_an_undated_title_does_not_absorb_dated_terms(self, db_session, dept):
+        service = HistoryService(db_session)
+        title = await service.create_title(dept.org_id, "Captain", dept.actor)
+
+        async def record(*years):
+            held = [
+                {
+                    "title_id": title.id,
+                    "held_from_date": date(began, 1, 1) if began else None,
+                }
+                for began in years
+            ]
+            return await service.replace_periods(
+                await _person(db_session, dept),
+                [{"start_date": date(1950, 1, 1), "titles": held}],
+                edit_kind="minor",
+                edit_note=None,
+                actor_id=dept.actor,
+            )
+
+        merged = await _merge(
+            db_session, dept, await record(None), await record(1952, 1958)
+        )
+        (period,) = merged.service_periods
+        assert sorted(
+            t.held_from_date.year if t.held_from_date else 0 for t in period.titles
+        ) == [0, 1952, 1958]
+
     async def test_family_links_move_and_self_or_duplicate_links_drop(
         self, db_session, dept
     ):

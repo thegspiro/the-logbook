@@ -14,6 +14,7 @@ import { historyEventService } from '../services/api';
 import type { EventSummary, PersonEvent } from '../types';
 import { formatDateSpan } from '../utils/historyFormat';
 import { keepEnterFromSaving, useArchiveSearch } from '../utils/useArchiveSearch';
+import { useMarkUnsaved } from '../utils/unsavedForms';
 import { PublicationBadge } from './PublicationBadge';
 import { SearchOutcome } from './SearchOutcome';
 
@@ -34,19 +35,41 @@ interface FormProps {
   onCancel: () => void;
 }
 
+const OFFERED = 10;
+const PAGE = 50;
+
+/**
+ * Matching events, read on until there are enough to offer. Those the person
+ * is already on are not offered, and the first matches may all be theirs.
+ */
+const findEvents = async (search: string, alreadyOn: string[]): Promise<EventSummary[]> => {
+  const found: EventSummary[] = [];
+  let more = true;
+  while (more) {
+    const page = await historyEventService.listEvents({ search, limit: PAGE, offset: found.length });
+    found.push(...page.items);
+    more =
+      page.items.length > 0 &&
+      found.length < page.total &&
+      found.filter((e) => !alreadyOn.includes(e.id)).length < OFFERED;
+  }
+  return found;
+};
+
 const PersonEventForm: React.FC<FormProps> = ({ personId, event, alreadyOn, onSaved, onCancel }) => {
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<EventSummary | null>(event ?? null);
   const [role, setRole] = useState(event?.role ?? '');
   const [saving, setSaving] = useState(false);
-  const { results, status } = useArchiveSearch(chosen ? '' : query, (search) =>
-    historyEventService.listEvents({ search, limit: 10 }).then((list) => list.items)
-  );
-  const offered = results.filter((e) => !alreadyOn.includes(e.id));
+  const { results, status } = useArchiveSearch(chosen ? '' : query, (search) => findEvents(search, alreadyOn));
+  const offered = results.filter((e) => !alreadyOn.includes(e.id)).slice(0, OFFERED);
   const cancel = useDiscardGuard({
     isDirty: role !== (event?.role ?? '') || (!event && (chosen !== null || query !== '')),
     onClose: onCancel,
   });
+  // A search alone is not counted: "Create it" is the way on from one that
+  // found nothing.
+  useMarkUnsaved(role !== (event?.role ?? '') || (!event && chosen !== null));
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();

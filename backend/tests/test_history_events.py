@@ -994,6 +994,68 @@ class TestHeldTitleDates:
         assert len(before) == 4
         assert after == before
 
+    async def test_a_second_undated_term_is_added_beside_the_first(
+        self, db_session, dept
+    ):
+        captain = await _title(db_session, dept)
+        service = HistoryService(db_session)
+
+        async def save(person, titles):
+            return await service.replace_periods(
+                person,
+                [{"start_date": date(2004, 1, 1), "titles": titles}],
+                edit_kind="minor",
+                edit_note=None,
+                actor_id=dept.actor,
+            )
+
+        person = await save(await _person(db_session, dept), [{"title_id": captain.id}])
+        (first,) = person.service_periods[0].titles
+        saved = await save(
+            person,
+            [
+                {"title_id": captain.id, "held_id": first.id},
+                {"title_id": captain.id},
+            ],
+        )
+        assert len(saved.service_periods[0].titles) == 2
+
+    async def test_terms_sent_from_two_offices_both_stay(self, db_session, dept):
+        captain = await _title(db_session, dept)
+        offices = [
+            MemberPositionTerm(
+                organization_id=dept.org_id,
+                user_id=dept.actor,
+                position_name="Captain",
+                started_at=datetime(2008, 1, day, tzinfo=timezone.utc),
+            )
+            for day in (1, 2)
+        ]
+        db_session.add_all(offices)
+        await db_session.flush()
+        saved = await HistoryService(db_session).replace_periods(
+            await _person(db_session, dept),
+            [
+                {
+                    "start_date": date(2004, 1, 1),
+                    "titles": [
+                        {
+                            "title_id": captain.id,
+                            "held_from_date": date(2008, 1, 1),
+                            "position_term_id": office.id,
+                        }
+                        for office in offices
+                    ],
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dept.actor,
+        )
+        assert {t.position_term_id for t in saved.service_periods[0].titles} == {
+            office.id for office in offices
+        }
+
     async def test_title_ids_alone_still_work_with_no_dates(self, db_session, dept):
         chief = await _title(db_session, dept)
         person = await HistoryService(db_session).replace_periods(

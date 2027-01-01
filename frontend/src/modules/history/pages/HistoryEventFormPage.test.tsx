@@ -6,10 +6,16 @@ import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 
 const mockGetPerson = vi.fn();
 const mockCreateEvent = vi.fn();
+const mockGetEvent = vi.fn();
+const mockUpdateEvent = vi.fn();
 
 vi.mock('../services/api', () => ({
   historyService: { getPerson: (...args: unknown[]) => mockGetPerson(...args) as unknown },
-  historyEventService: { createEvent: (...args: unknown[]) => mockCreateEvent(...args) as unknown },
+  historyEventService: {
+    createEvent: (...args: unknown[]) => mockCreateEvent(...args) as unknown,
+    getEvent: (...args: unknown[]) => mockGetEvent(...args) as unknown,
+    updateEvent: (...args: unknown[]) => mockUpdateEvent(...args) as unknown,
+  },
   historyListService: { list: () => Promise.resolve([]) },
   historyMediaService: { listSources: () => Promise.resolve([]) },
 }));
@@ -28,6 +34,7 @@ const renderAt = (path: string) =>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/history/events/new" element={<HistoryEventFormPage />} />
+          <Route path="/history/events/:eventId/edit" element={<HistoryEventFormPage />} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -59,5 +66,35 @@ describe('HistoryEventFormPage opened from a person’s record', () => {
     renderAt('/history/events/new?person=p1');
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(await screen.findByText('At /history/people/p1?tab=events')).toBeInTheDocument();
+  });
+});
+
+describe('HistoryEventFormPage editing an event', () => {
+  beforeEach(() => {
+    mockGetEvent.mockReset();
+    mockGetEvent.mockResolvedValue({
+      view: 'full',
+      id: 'e1',
+      title: 'Mill fire',
+      start_date: '1911-01-01',
+      start_precision: 'year',
+      start_circa: false,
+      end_date: null,
+      end_precision: 'year',
+      end_circa: false,
+      members: [],
+      apparatus: [],
+      media: [],
+      documents: [],
+      revision_number: 4,
+    });
+    mockUpdateEvent.mockReset();
+    mockUpdateEvent.mockResolvedValue({ id: 'e1' });
+  });
+
+  it('says which revision the form was opened on', async () => {
+    renderAt('/history/events/e1/edit');
+    await userEvent.click(await screen.findByRole('button', { name: /^Save/ }));
+    expect(mockUpdateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ expected_revision_number: 4 }));
   });
 });

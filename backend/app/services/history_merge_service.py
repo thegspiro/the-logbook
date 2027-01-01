@@ -50,7 +50,7 @@ from app.services.history_service import (
     RECORD_MEMBER,
     HistoryService,
     display_name,
-    same_term,
+    repeated_terms,
     service_years,
     title_dates,
 )
@@ -411,16 +411,16 @@ class HistoryMergeService:
                 continue
             # Only what the kept record held before this: two terms in one
             # office on the other record both move.
-            held = list(twin.titles)
-            for link in period.titles:
-                kept = next(
-                    (
-                        t
-                        for t in held
-                        if t.title_id == link.title_id and same_term(t, link)
-                    ),
-                    None,
+            repeats: dict[str, HistoricalMemberPeriodTitle] = {}
+            for title_id in {link.title_id for link in period.titles}:
+                repeats.update(
+                    repeated_terms(
+                        [t for t in twin.titles if t.title_id == title_id],
+                        [t for t in period.titles if t.title_id == title_id],
+                    )
                 )
+            for link in period.titles:
+                kept = repeats.get(link.id)
                 if kept is not None:
                     # Still the member's office, whichever row is kept.
                     if (

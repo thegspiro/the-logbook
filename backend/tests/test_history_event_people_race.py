@@ -13,14 +13,15 @@ import asyncio
 from datetime import date
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import selectinload
 
-from app.api.v1.endpoints.history_events import set_person_event
+from app.api.v1.endpoints.history_events import set_person_event, update_event
 from app.core.database import database_manager
 from app.models.history import HistoryEvent, HistoryRevision
 from app.models.user import User
-from app.schemas.history import PersonEventWrite
+from app.schemas.history import EventUpdate, PersonEventWrite
 from app.services.history_event_service import HistoryEventService
 from app.services.history_service import HistoryService
 from tests.test_history_module import _org, _user
@@ -132,3 +133,53 @@ async def test_both_are_recorded_under_their_own_revision(mill_fire):
         }
     finally:
         await reader.close()
+
+
+async def test_a_form_opened_before_an_addition_does_not_undo_it(mill_fire):
+    ids = mill_fire
+    earlier = database_manager.session_factory()
+    later = database_manager.session_factory()
+    try:
+        historian = await later.scalar(
+            select(User)
+            .options(selectinload(User.positions))
+            .where(User.id == ids["historian"])
+        )
+        service = HistoryEventService(earlier)
+        person = await HistoryService(earlier).get_person(ids["org"], ids["first"])
+        await service.link_person(
+            ids["org"], ids["event"], person, "Drove", ids["historian"]
+        )
+
+        def save(revision):
+            return update_event(
+                ids["event"],
+                EventUpdate(
+                    title="Mill fire of 1911",
+                    members=[],
+                    expected_revision_number=revision,
+                ),
+                later,
+                historian,
+            )
+
+        # Sent while the addition is still being saved, from a form that
+        # opened on revision 1.
+        waiting = asyncio.create_task(save(1))
+        await asyncio.sleep(0.5)
+        assert not waiting.done()
+        await earlier.commit()
+        with pytest.raises(HTTPException) as refused:
+            await waiting
+        assert refused.value.status_code == 409
+        # A rollback would expire the signed-in user; this only frees the lock.
+        await later.commit()
+
+        reopened = await HistoryEventService(later).get_event(ids["org"], ids["event"])
+        assert [m.member_id for m in reopened.members] == [ids["first"]]
+        assert reopened.title == "Mill fire"
+        saved = await save(reopened.revision_number)
+        assert saved.members == []
+    finally:
+        await earlier.close()
+        await later.close()

@@ -201,6 +201,66 @@ describe('HistoryPersonPage', () => {
     expect(mockPersonTimeline).toHaveBeenCalledWith('p1');
   });
 
+  it('asks before a family link discards dates not saved yet', async () => {
+    mockGetPerson.mockImplementation((id: string) =>
+      Promise.resolve(
+        fullView(
+          id === 'p2'
+            ? { id, display_name: 'Ada Smith' }
+            : {
+                relations: [
+                  {
+                    id: 'r1',
+                    other_member_id: 'p2',
+                    other_display_name: 'Ada Smith',
+                    relation_type: 'parent_of',
+                    relationship: 'Child',
+                    label: null,
+                  } as unknown as HistoricalMemberFullView['relations'][number],
+                ],
+              }
+        )
+      )
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+    await userEvent.click(screen.getByRole('button', { name: 'They left and came back' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Family' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Ada Smith' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay here' }));
+    expect(screen.getByRole('heading', { name: 'John Smith' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Ada Smith' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByRole('heading', { name: 'Ada Smith' })).toBeInTheDocument();
+  });
+
+  it('follows a family link at once when nothing was changed', async () => {
+    mockGetPerson.mockImplementation((id: string) =>
+      Promise.resolve(
+        fullView(
+          id === 'p2'
+            ? { id, display_name: 'Ada Smith' }
+            : {
+                relations: [
+                  {
+                    id: 'r1',
+                    other_member_id: 'p2',
+                    other_display_name: 'Ada Smith',
+                    relationship: 'Child',
+                  },
+                ],
+              }
+        )
+      )
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Family' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Ada Smith' }));
+    expect(await screen.findByRole('heading', { name: 'Ada Smith' })).toBeInTheDocument();
+  });
+
   it('shows a member the published record and nothing of the Historian’s', async () => {
     mockGetPerson.mockResolvedValue(memberView());
     renderPage();

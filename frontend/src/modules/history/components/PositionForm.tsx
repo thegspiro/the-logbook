@@ -9,6 +9,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import type { EditKind, HeldTitleWrite, HistoricalMemberFullView, HistoryTitle } from '../types';
 import { formatPeriod } from '../utils/historyFormat';
+import { useMarkUnsaved } from '../utils/unsavedForms';
 import {
   blankPeriod,
   periodDrafts,
@@ -61,10 +62,9 @@ export const PositionForm: React.FC<PositionFormProps> = ({
   const [editKind, setEditKind] = useState<EditKind>('substantial');
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
-  const cancel = useDiscardGuard({
-    isDirty: held !== initial.held || chosenPeriod !== initial.chosenPeriod,
-    onClose: onCancel,
-  });
+  const isDirty = held !== initial.held || chosenPeriod !== initial.chosenPeriod;
+  const cancel = useDiscardGuard({ isDirty, onClose: onCancel });
+  useMarkUnsaved(isDirty);
 
   // The list may have failed to load, or the title been retired since, but
   // the record names what it holds.

@@ -108,8 +108,11 @@ position: an officer can only assign what they hold (owner decision,
   `id`; before, the period and title were its key. A position is placed in the
   period its dates fall in, and the Historian is asked only when they do not
   settle it. Each entry is sent back with its `held_id`, so an unchanged one keeps
-  its row and the office it was copied from. Merging two titles, or two people, treats overlapping terms in one
-  title as the same term and keeps the rest apart (`same_term`).
+  its row and the office it was copied from. Merging two titles, or two people,
+  treats overlapping terms in one title as the same term and keeps the rest apart
+  (`same_term`). Each kept entry answers for one other at most, and where an
+  undated entry could be any of several terms all of them are kept
+  (`repeated_terms`).
 - **Events from a person's record** _(2026-12-31)_:
   `PUT /people/{id}/events/{event_id}` adds the person to an event or changes
   their role, and `DELETE` takes them off, without touching anyone else on it.
@@ -418,7 +421,10 @@ Historian's words ("commanded", "injured"), **apparatus**, and existing
 **photos and documents**; a write that sends a link set replaces it, one that
 omits it leaves it. A member's view lists only the links they could open: a
 draft person, truck, photo or document linked to a published event is left
-out, not shown as a name. Changing a link is substantial. A person merge moves
+out, not shown as a name. Changing a link is substantial. `PATCH /events/{id}`
+requires `expected_revision_number`, as saving service periods does: a form
+opened before somebody was added to the event is refused with a 409 rather than
+taking them off again. A person merge moves
 event links; on an event with both people, the kept person's link and role
 stay.
 

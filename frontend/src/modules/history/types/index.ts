@@ -1176,6 +1176,8 @@ export interface EventCreate extends EventFields, EventLinks {
 }
 
 export interface EventUpdate extends EventFields, EventLinks {
+  /** The revision the form was opened on; a later change is not overwritten. */
+  expected_revision_number: number;
   edit_kind?: EditKind | undefined;
   edit_note?: string | undefined;
 }

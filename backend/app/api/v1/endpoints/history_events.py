@@ -988,17 +988,29 @@ async def update_event(
     """
     Edit the event, and replace any link set that is sent. A change to
     anything a reader sees, its links included, is recorded as substantial
-    whatever was chosen.
+    whatever was chosen. An event changed since the revision the form was
+    opened on is answered 409 rather than overwritten.
 
     **Requires permission: history.manage**
     """
-    item = await _managed_event(db, current_user, event_id)
+    service = HistoryEventService(db)
+    item = ensure_found(
+        await service.lock_event(str(current_user.organization_id), event_id), _EVENT
+    )
     values = payload.model_dump(exclude_unset=True)
+    if values.pop("expected_revision_number") != item.revision_number:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This event was changed after you opened it. Reload to see "
+                "the changes, then make yours again."
+            ),
+        )
     edit_kind = values.pop("edit_kind", "minor")
     edit_note = values.pop("edit_note", None)
     values, links = _split_event_payload(values)
     async with handle_service_errors("Could not save this event"):
-        await HistoryEventService(db).update(
+        await service.update(
             item,
             values,
             links,

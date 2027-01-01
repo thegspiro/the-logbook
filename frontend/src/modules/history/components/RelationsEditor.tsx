@@ -11,6 +11,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import { RELATION_TYPE_LABELS, type HistoricalMemberFullView, type RelationType } from '../types';
 import { useArchiveSearch } from '../utils/useArchiveSearch';
+import { useMarkUnsaved } from '../utils/unsavedForms';
 import { SearchOutcome } from './SearchOutcome';
 
 interface RelationsEditorProps {
@@ -25,6 +26,7 @@ export const RelationsEditor: React.FC<RelationsEditorProps> = ({ person, onChan
   const [relationType, setRelationType] = useState<RelationType>('parent_of');
   const [label, setLabel] = useState('');
   const [saving, setSaving] = useState(false);
+  useMarkUnsaved(otherId !== '' || label !== '');
 
   // A chosen person's name fills the box; that is not another search.
   const { results, status } = useArchiveSearch(otherId ? '' : query, (search) =>

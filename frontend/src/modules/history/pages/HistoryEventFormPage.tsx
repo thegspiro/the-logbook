@@ -141,6 +141,7 @@ export const HistoryEventFormPage: React.FC = () => {
       if (item) {
         saved = await historyEventService.updateEvent(item.id, {
           ...eventForUpdate(form),
+          expected_revision_number: item.revision_number,
           edit_kind: editKind,
           edit_note: editNote.trim() || undefined,
         });

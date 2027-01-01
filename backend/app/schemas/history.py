@@ -1480,6 +1480,9 @@ class EventCreate(_EventFields, _EventLinks):
 
 
 class EventUpdate(_EventFields, _EventLinks):
+    #: The event's revision_number when the form was opened. Each link list sent
+    #: is replaced whole, so a form opened before a later change would undo it.
+    expected_revision_number: int = Field(ge=1, le=INT32_MAX)
     #: Forced to substantial when anything a reader sees changes, its links
     #: included.
     edit_kind: EditKind = "minor"

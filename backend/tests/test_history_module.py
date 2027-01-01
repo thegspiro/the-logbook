@@ -451,6 +451,41 @@ class TestTitles:
             ("Captain", 1960),
         ]
 
+    async def test_merging_keeps_terms_an_undated_one_cannot_settle(
+        self, db_session, dept
+    ):
+        service = HistoryService(db_session)
+        actor = str(dept.historian.id)
+        typo = await service.create_title(dept.org_id, "Capt", actor)
+        right = await service.create_title(dept.org_id, "Captain", actor)
+        person = await _person(db_session, dept)
+        dated = [
+            {"title_id": typo.id, "held_from_date": date(began, 1, 1)}
+            for began in (1952, 1960)
+        ]
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": date(1950, 1, 1),
+                    "titles": [{"title_id": right.id}, *dated],
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=actor,
+        )
+
+        await service.merge_title(typo, right)
+
+        reloaded = await service.get_person(dept.org_id, person.id)
+        view = service.period_view(reloaded.service_periods[0])
+        assert sorted(str(t["held_from_date"]) for t in view["titles"]) == [
+            "1952-01-01",
+            "1960-01-01",
+            "None",
+        ]
+
     async def test_a_title_from_another_department_is_refused(self, db_session, dept):
         other_org = await _org(db_session)
         service = HistoryService(db_session)

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from app.models.history import HistoricalMemberPeriodTitle
-from app.services.history_service import same_term
+from app.services.history_service import repeated_terms, same_term
 
 pytestmark = pytest.mark.unit
 
@@ -35,3 +35,33 @@ def _term(began: int | None, ended: int | None) -> HistoricalMemberPeriodTitle:
 def test_known_dates_tell_terms_apart(one, other, same):
     assert same_term(_term(*one), _term(*other)) is same
     assert same_term(_term(*other), _term(*one)) is same
+
+
+def test_terms_from_different_offices_are_never_one():
+    one, other = _term(1952, None), _term(1952, None)
+    one.position_term_id, other.position_term_id = "office-1", "office-2"
+    assert same_term(one, other) is False
+    other.position_term_id = None
+    assert same_term(one, other) is True
+
+
+@pytest.mark.parametrize(
+    ("held", "incoming", "repeats"),
+    [
+        # One undated entry could be either term, so both stay.
+        ([(None, None)], [(1950, 1953), (1960, 1963)], {}),
+        ([(1950, 1953), (1960, 1963)], [(None, None)], {}),
+        # Alone, it is that term.
+        ([(None, None)], [(1950, 1953)], {0: 0}),
+        # An exact repeat is settled first and answers for one entry only.
+        ([(1950, 1953)], [(1950, 1953), (1950, 1953)], {0: 0}),
+        ([(None, None), (1950, 1953)], [(1950, 1953), (1960, 1963)], {0: 1, 1: 0}),
+    ],
+)
+def test_a_held_term_answers_for_one_incoming_term(held, incoming, repeats):
+    kept = [_term(*years) for years in held]
+    links = [_term(*years) for years in incoming]
+    for index, link in enumerate(links):
+        link.id = str(index)
+    found = repeated_terms(kept, links)
+    assert {int(key): kept.index(value) for key, value in found.items()} == repeats

@@ -22,7 +22,7 @@ import copy
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -286,8 +286,15 @@ def same_term(
 
     They do where they start together, where their dates overlap, and where
     no date known for both tells them apart. A term that ends in the year the
-    next begins does not overlap it.
+    next begins does not overlap it. Two copied from different offices are two
+    terms whatever their dates.
     """
+    if (
+        one.position_term_id
+        and other.position_term_id
+        and one.position_term_id != other.position_term_id
+    ):
+        return False
     if one.held_from_date is None and other.held_from_date is None:
         return (
             one.held_to_date is None
@@ -299,6 +306,43 @@ def same_term(
     return (one.held_from_date or date.min) < (other.held_to_date or date.max) and (
         other.held_from_date or date.min
     ) < (one.held_to_date or date.max)
+
+
+def repeated_terms(
+    held: Sequence[HistoricalMemberPeriodTitle],
+    incoming: Sequence[HistoricalMemberPeriodTitle],
+) -> dict[str, HistoricalMemberPeriodTitle]:
+    """Which *incoming* entries for a title repeat one already *held*, by id.
+
+    Each held entry answers for one incoming entry at most. Identical dates
+    pair first. After that a pair counts only where each is the other's sole
+    match: one undated entry could be any of several dated terms, so all of
+    them are kept rather than guessing which.
+    """
+    repeats: dict[str, HistoricalMemberPeriodTitle] = {}
+    left = list(held)
+    unpaired = []
+    for link in incoming:
+        twin = next(
+            (
+                t
+                for t in left
+                if title_dates(t) == title_dates(link) and same_term(t, link)
+            ),
+            None,
+        )
+        if twin is None:
+            unpaired.append(link)
+        else:
+            repeats[link.id] = twin
+            left.remove(twin)
+    for link in unpaired:
+        matches = [t for t in left if same_term(t, link)]
+        if len(matches) == 1 and not any(
+            same_term(matches[0], other) for other in unpaired if other is not link
+        ):
+            repeats[link.id] = matches[0]
+    return repeats
 
 
 def _held_title_values(values: dict[str, Any]) -> dict[str, Any]:
@@ -518,20 +562,20 @@ class HistoryService:
             )
         ):
             held.setdefault(link.period_id, []).append(link)
-        repeats = (
-            [
-                link.id
-                for link in await self.db.scalars(
-                    select(HistoricalMemberPeriodTitle).where(
-                        HistoricalMemberPeriodTitle.title_id == source.id,
-                        HistoricalMemberPeriodTitle.period_id.in_(list(held)),
-                    )
+        moving: dict[str, list[HistoricalMemberPeriodTitle]] = {}
+        if held:
+            for link in await self.db.scalars(
+                select(HistoricalMemberPeriodTitle).where(
+                    HistoricalMemberPeriodTitle.title_id == source.id,
+                    HistoricalMemberPeriodTitle.period_id.in_(list(held)),
                 )
-                if any(same_term(link, kept) for kept in held[link.period_id])
-            ]
-            if held
-            else []
-        )
+            ):
+                moving.setdefault(link.period_id, []).append(link)
+        repeats = [
+            link_id
+            for period_id, links in moving.items()
+            for link_id in repeated_terms(held[period_id], links)
+        ]
         if repeats:
             await self.db.execute(
                 delete(HistoricalMemberPeriodTitle)
@@ -1435,9 +1479,10 @@ class HistoryService:
             # sends only ``title_ids`` — the import, an older client — still
             # works, and those titles simply have no dates.
             # One title may appear more than once, for terms with a gap between
-            # them; the same term sent twice is stored once, unless each names
-            # a row of its own.
+            # them; the same term sent twice is stored once, unless either names
+            # a row of its own or the two come from different offices.
             held: list[dict[str, Any]] = []
+            unnamed: list[dict[str, Any]] = []
             if values.get("titles") is not None:
                 for entry in values["titles"]:
                     dates = _held_title_values(entry)
@@ -1448,14 +1493,14 @@ class HistoryService:
                     )
                     term: dict[str, Any] = {"title_id": began[0], **dates}
                     row = before.pop(entry.get("held_id") or "", None)
+                    office = entry.get("position_term_id")
                     if row is not None:
                         term["id"] = row.id
-                    elif any(
-                        all(kept.get(key) == value for key, value in term.items())
-                        for kept in held
-                    ):
-                        continue
-                    office = entry.get("position_term_id")
+                    else:
+                        sent = {**term, "position_term_id": office}
+                        if sent in unnamed and (office or not copied_from.get(began)):
+                            continue
+                        unnamed.append(sent)
                     if office is None and row is not None:
                         if began == (
                             row.title_id,

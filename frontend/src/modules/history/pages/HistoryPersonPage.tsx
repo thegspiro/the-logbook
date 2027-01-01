@@ -12,6 +12,8 @@ import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
+import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
@@ -40,6 +42,7 @@ import {
   type HistoryTitle,
 } from '../types';
 import { formatPartialDate } from '../utils/historyFormat';
+import { UnsavedFormsContext } from '../utils/unsavedForms';
 
 /**
  * Another record gets a page of its own: a family link must not carry an open
@@ -67,6 +70,9 @@ const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
   const [editingPosition, setEditingPosition] = useState<PositionBeingEdited>(null);
   const [busy, setBusy] = useState(false);
   const [revisionKey, setRevisionKey] = useState(0);
+  const [unsavedForms, setUnsavedForms] = useState(0);
+  const guardLinks = useLeaveGuard(unsavedForms > 0);
+  useUnsavedChanges({ hasChanges: unsavedForms > 0 });
 
   const loadTitles = useCallback(async () => {
     try {
@@ -287,7 +293,7 @@ const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
   ];
 
   return (
-    <div className={`mx-auto p-4 sm:p-6 ${full ? 'max-w-6xl' : 'max-w-4xl'}`}>
+    <div className={`mx-auto p-4 sm:p-6 ${full ? 'max-w-6xl' : 'max-w-4xl'}`} onClickCapture={guardLinks}>
       <Breadcrumbs
         items={[
           { label: 'History', path: '/history' },
@@ -346,7 +352,9 @@ const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="card min-w-0 p-4">
-          <EventDetailTabs tabs={tabs} label="Record sections" idPrefix="person" />
+          <UnsavedFormsContext.Provider value={setUnsavedForms}>
+            <EventDetailTabs tabs={tabs} label="Record sections" idPrefix="person" />
+          </UnsavedFormsContext.Provider>
         </div>
 
         {full && (

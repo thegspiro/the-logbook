@@ -12,6 +12,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import type { EditKind, HistoricalMemberFullView } from '../types';
 import { blankPeriod, periodDrafts, type PeriodDraft } from '../utils/servicePeriods';
+import { useMarkUnsaved } from '../utils/unsavedForms';
 import { EditKindChoice } from './EditKindChoice';
 import { PartialDateInput } from './PartialDateInput';
 
@@ -41,6 +42,7 @@ export const ServiceDatesEditor: React.FC<ServiceDatesEditorProps> = ({ person, 
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const cancel = useDiscardGuard({ isDirty: rows !== initial, onClose: onCancel });
+  useMarkUnsaved(rows !== initial);
 
   const update = (key: number, change: Partial<PeriodDraft>) =>
     setRows((current) => current.map((r) => (r.key === key ? { ...r, period: { ...r.period, ...change } } : r)));

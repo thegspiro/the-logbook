@@ -687,7 +687,7 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
         roles = {link.event_id: link.role for link in links}
         return [{**self.summary(item), "role": roles.get(item.id)} for item in items]
 
-    async def _lock_event(
+    async def lock_event(
         self, organization_id: str, event_id: str
     ) -> Optional[HistoryEvent]:
         # The lock is taken before anything about the event is read, and the
@@ -720,7 +720,7 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
     ) -> Optional[HistoryEvent]:
         """Put one person on an event, or change what they did there, and
         leave everyone else on it alone. None where there is no such event."""
-        item = await self._lock_event(organization_id, event_id)
+        item = await self.lock_event(organization_id, event_id)
         if item is None:
             return None
         wanted = (role or "").strip()[:ROLE_MAX] or None
@@ -748,7 +748,7 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
         actor_id: str,
     ) -> Optional[HistoryEvent]:
         """Take one person off an event. None where they are not on it."""
-        item = await self._lock_event(organization_id, event_id)
+        item = await self.lock_event(organization_id, event_id)
         link = await self._link(item.id, person.id) if item is not None else None
         if item is None or link is None:
             return None
