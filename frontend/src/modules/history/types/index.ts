@@ -108,6 +108,8 @@ export const REVISION_KIND_LABELS: Record<RevisionKind, string> = {
 export interface TitleRef {
   id: string;
   name: string;
+  /** This holding of the title; ``id`` is the title itself. */
+  held_id?: string | null;
   held_from_date?: string | null;
   held_from_precision?: DatePrecision;
   held_from_circa?: boolean;
@@ -131,6 +133,8 @@ export interface HistoryTitle {
 /** A held title as a service period saves it. */
 export interface HeldTitleWrite {
   title_id: string;
+  /** The holding being sent back; none for a new one. */
+  held_id?: string | null;
   held_from_date: string | null;
   held_from_precision: DatePrecision;
   held_from_circa: boolean;
@@ -1083,6 +1087,11 @@ export interface EventSummary {
   publication_level: PublicationLevel;
 }
 
+/** An event on a person's record, with what they did there. */
+export interface PersonEvent extends EventSummary {
+  role: string | null;
+}
+
 export interface EventList {
   items: EventSummary[];
   total: number;
@@ -1167,6 +1176,8 @@ export interface EventCreate extends EventFields, EventLinks {
 }
 
 export interface EventUpdate extends EventFields, EventLinks {
+  /** The revision the form was opened on; a later change is not overwritten. */
+  expected_revision_number: number;
   edit_kind?: EditKind | undefined;
   edit_note?: string | undefined;
 }

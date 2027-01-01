@@ -1374,7 +1374,7 @@ class HistoryPublicService:
             if not people_on:
                 continue
             for index, period in enumerate(snap.get("service_periods") or []):
-                for held in (period or {}).get("titles") or []:
+                for number, held in enumerate((period or {}).get("titles") or []):
                     title = title_names.get(str((held or {}).get("title_id")))
                     if title is None:
                         continue
@@ -1386,7 +1386,7 @@ class HistoryPublicService:
                         held.get("held_from_precision"),
                         held.get("held_from_circa"),
                         f"{name} became {title}",
-                        key_suffix=f":{index}:{held.get('title_id')}",
+                        key_suffix=f":{index}:{number}:{held.get('title_id')}",
                     )
         return order_timeline(entries)
 

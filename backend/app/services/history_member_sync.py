@@ -75,6 +75,7 @@ def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
         "titles": [
             {
                 "title_id": t.title_id,
+                "held_id": t.id,
                 "position_term_id": t.position_term_id,
                 **title_dates(t),
             }
@@ -430,9 +431,9 @@ class HistoryMemberSync:
     ) -> None:
         """Put each office and committee held on the period it began in.
 
-        A period carries a title once, so the latest term is the title and an
-        earlier spell in the same office goes in the period's notes. So does
-        an office whose title the Historian has retired.
+        Each term is an entry of its own, so an earlier spell in the same
+        office sits beside the later one. An office whose title the Historian
+        has retired goes in the period's notes.
 
         An office still held ends with the last period, whichever period it
         began in: a member who came back may have kept it all along.
@@ -468,10 +469,16 @@ class HistoryMemberSync:
             ):
                 # Assigned after a leaving date the officer set in the past.
                 held["held_to_date"] = None
+            # The member's rank, put there with no dates.
             on_file = next(
-                (t for t in period["titles"] if t["title_id"] == title_id), None
+                (
+                    t
+                    for t in period["titles"]
+                    if t["title_id"] == title_id and "held_from_date" not in t
+                ),
+                None,
             )
-            if title_id is None or (on_file and "held_from_date" in on_file):
+            if title_id is None:
                 asides.setdefault(index, []).append(_office_note(office["name"], held))
             elif on_file:
                 on_file.update(held)

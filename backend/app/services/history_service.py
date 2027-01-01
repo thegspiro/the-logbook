@@ -22,7 +22,7 @@ import copy
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -279,6 +279,77 @@ def title_dates(link: HistoricalMemberPeriodTitle) -> dict[str, Any]:
     return {field: getattr(link, field) for field in TITLE_DATE_FIELDS}
 
 
+def same_term(
+    one: HistoricalMemberPeriodTitle, other: HistoricalMemberPeriodTitle
+) -> bool:
+    """Whether two entries for one title describe the same time in it.
+
+    They do where they start together, where their known dates overlap, and
+    where one has no start to tell them apart by. A term that ends in the year the
+    next begins does not overlap it. Two copied from different offices are two
+    terms whatever their dates.
+    """
+    if (
+        one.position_term_id
+        and other.position_term_id
+        and one.position_term_id != other.position_term_id
+    ):
+        return False
+    if one.held_from_date is None and other.held_from_date is None:
+        return (
+            one.held_to_date is None
+            or other.held_to_date is None
+            or one.held_to_date == other.held_to_date
+        )
+    if one.held_from_date == other.held_from_date:
+        return True
+    if one.held_from_date and other.held_from_date:
+        later_start = max(one.held_from_date, other.held_from_date)
+        earlier = one if one.held_from_date < other.held_from_date else other
+        # With no end known, nothing says the earlier term lasted that long.
+        return earlier.held_to_date is not None and later_start < earlier.held_to_date
+    return (one.held_from_date or date.min) < (other.held_to_date or date.max) and (
+        other.held_from_date or date.min
+    ) < (one.held_to_date or date.max)
+
+
+def repeated_terms(
+    held: Sequence[HistoricalMemberPeriodTitle],
+    incoming: Sequence[HistoricalMemberPeriodTitle],
+) -> dict[str, HistoricalMemberPeriodTitle]:
+    """Which *incoming* entries for a title repeat one already *held*, by id.
+
+    Each held entry answers for one incoming entry at most. Identical dates
+    pair first. After that a pair counts only where each is the other's sole
+    match: one undated entry could be any of several dated terms, so all of
+    them are kept rather than guessing which.
+    """
+    repeats: dict[str, HistoricalMemberPeriodTitle] = {}
+    left = list(held)
+    unpaired = []
+    for link in incoming:
+        twin = next(
+            (
+                t
+                for t in left
+                if title_dates(t) == title_dates(link) and same_term(t, link)
+            ),
+            None,
+        )
+        if twin is None:
+            unpaired.append(link)
+        else:
+            repeats[link.id] = twin
+            left.remove(twin)
+    for link in unpaired:
+        matches = [t for t in left if same_term(t, link)]
+        if len(matches) == 1 and not any(
+            same_term(matches[0], other) for other in unpaired if other is not link
+        ):
+            repeats[link.id] = matches[0]
+    return repeats
+
+
 def _held_title_values(values: dict[str, Any]) -> dict[str, Any]:
     """The dates a client sent for one held title, settled to their stored
     form. A blank date is stored as none, never guessed."""
@@ -484,25 +555,37 @@ class HistoryService:
             raise ValueError("Choose a different title to merge into")
         if source.organization_id != target.organization_id:
             raise ValueError("Title not found")
-        # A period carrying both keeps the one row it already has for target.
+        # A period carrying both keeps the row it already has for target,
+        # unless the two were held at different times: those are two terms.
         # The ids are read first rather than used as a subquery: MySQL refuses
         # a DELETE whose WHERE selects from the table being deleted from
         # (error 1093), though MariaDB accepts it.
-        already = list(
-            (
-                await self.db.execute(
-                    select(HistoricalMemberPeriodTitle.period_id).where(
-                        HistoricalMemberPeriodTitle.title_id == target.id
-                    )
-                )
-            ).scalars()
-        )
-        if already:
-            await self.db.execute(
-                delete(HistoricalMemberPeriodTitle).where(
+        held: dict[str, list[HistoricalMemberPeriodTitle]] = {}
+        for link in await self.db.scalars(
+            select(HistoricalMemberPeriodTitle).where(
+                HistoricalMemberPeriodTitle.title_id == target.id
+            )
+        ):
+            held.setdefault(link.period_id, []).append(link)
+        moving: dict[str, list[HistoricalMemberPeriodTitle]] = {}
+        if held:
+            for link in await self.db.scalars(
+                select(HistoricalMemberPeriodTitle).where(
                     HistoricalMemberPeriodTitle.title_id == source.id,
-                    HistoricalMemberPeriodTitle.period_id.in_(already),
+                    HistoricalMemberPeriodTitle.period_id.in_(list(held)),
                 )
+            ):
+                moving.setdefault(link.period_id, []).append(link)
+        repeats = [
+            link_id
+            for period_id, links in moving.items()
+            for link_id in repeated_terms(held[period_id], links)
+        ]
+        if repeats:
+            await self.db.execute(
+                delete(HistoricalMemberPeriodTitle)
+                .where(HistoricalMemberPeriodTitle.id.in_(repeats))
+                .execution_options(synchronize_session=False)
             )
         await self.db.execute(
             update(HistoricalMemberPeriodTitle)
@@ -958,10 +1041,15 @@ class HistoryService:
             "notes": period.notes,
             "titles": sorted(
                 (
-                    {"id": t.title.id, "name": t.title.name, **title_dates(t)}
+                    {
+                        "id": t.title.id,
+                        "name": t.title.name,
+                        "held_id": t.id,
+                        **title_dates(t),
+                    }
                     for t in period.titles
                 ),
-                key=lambda t: t["name"],
+                key=lambda t: (t["name"], t["held_from_date"] or date.min),
             ),
         }
 
@@ -1160,7 +1248,7 @@ class HistoryService:
                 "end_circa": p.end_circa,
                 "is_ongoing": p.is_ongoing,
                 "notes": p.notes,
-                "title_ids": sorted(t.title_id for t in p.titles),
+                "title_ids": sorted({t.title_id for t in p.titles}),
                 "titles": [
                     {
                         "title_id": t.title_id,
@@ -1173,7 +1261,10 @@ class HistoryService:
                             for key, value in title_dates(t).items()
                         },
                     }
-                    for t in sorted(p.titles, key=lambda t: t.title_id)
+                    for t in sorted(
+                        p.titles,
+                        key=lambda t: (t.title_id, t.held_from_date or date.min),
+                    )
                 ],
             }
             for p in person.service_periods
@@ -1351,20 +1442,32 @@ class HistoryService:
         edit_note: Optional[str],
         actor_id: str,
     ) -> HistoricalMember:
-        # The editor does not send which office a title was copied from. A title
-        # keeps its link unless the editor changed the day it was taken up.
-        copied_from = {
-            (link.title_id, link.held_from_date, link.held_from_precision): (
-                link.position_term_id
-            )
-            for period in person.service_periods
-            for link in period.titles
-            if link.position_term_id
+        # The editor names the row each title came from (``held_id``) but not
+        # the office it was copied from. A title keeps its office unless the
+        # editor changed the day it was taken up. A caller that names no row is
+        # matched on the title and that day, each office to one title only.
+        before = {
+            link.id: link for period in person.service_periods for link in period.titles
         }
+        named = {
+            entry.get("held_id")
+            for values in periods
+            for entry in values.get("titles") or []
+        }
+        copied_from: dict[tuple[Any, ...], list[str]] = {}
+        for link in before.values():
+            if link.position_term_id and link.id not in named:
+                copied_from.setdefault(
+                    (link.title_id, link.held_from_date, link.held_from_precision), []
+                ).append(link.position_term_id)
         offices = await self._offices_still_on_file(
             person.organization_id,
             {
-                *copied_from.values(),
+                *(
+                    link.position_term_id
+                    for link in before.values()
+                    if link.position_term_id
+                ),
                 *(
                     str(entry["position_term_id"])
                     for values in periods
@@ -1380,23 +1483,45 @@ class HistoryService:
             # A held title may carry its own dates (phase 5). A caller that
             # sends only ``title_ids`` — the import, an older client — still
             # works, and those titles simply have no dates.
-            held: dict[str, dict[str, Any]] = {}
+            # One title may appear more than once, for terms with a gap between
+            # them; the same term sent twice is stored once, unless either names
+            # a row of its own or the two come from different offices.
+            held: list[dict[str, Any]] = []
+            unnamed: list[dict[str, Any]] = []
             if values.get("titles") is not None:
                 for entry in values["titles"]:
                     dates = _held_title_values(entry)
-                    began = (dates["held_from_date"], dates["held_from_precision"])
-                    office = entry.get("position_term_id") or copied_from.get(
-                        (str(entry["title_id"]), *began)
+                    began = (
+                        str(entry["title_id"]),
+                        dates["held_from_date"],
+                        dates["held_from_precision"],
                     )
-                    held[str(entry["title_id"])] = {
-                        **dates,
-                        "position_term_id": office if office in offices else None,
-                    }
+                    term: dict[str, Any] = {"title_id": began[0], **dates}
+                    row = before.pop(entry.get("held_id") or "", None)
+                    office = entry.get("position_term_id")
+                    if row is not None:
+                        term["id"] = row.id
+                    else:
+                        sent = {**term, "position_term_id": office}
+                        if sent in unnamed and (office or not copied_from.get(began)):
+                            continue
+                        unnamed.append(sent)
+                    if office is None and row is not None:
+                        if began == (
+                            row.title_id,
+                            row.held_from_date,
+                            row.held_from_precision,
+                        ):
+                            office = row.position_term_id
+                    elif office is None and copied_from.get(began):
+                        office = copied_from[began].pop(0)
+                    term["position_term_id"] = office if office in offices else None
+                    held.append(term)
             else:
-                for title_id in values.get("title_ids") or []:
-                    held[str(title_id)] = {}
-            title_ids = await self._validated_title_ids(
-                person.organization_id, list(held)
+                for title_id in dict.fromkeys(values.get("title_ids") or []):
+                    held.append({"title_id": str(title_id)})
+            await self._validated_title_ids(
+                person.organization_id, [term["title_id"] for term in held]
             )
             period = HistoricalMemberServicePeriod(
                 member_id=person.id,
@@ -1416,12 +1541,8 @@ class HistoryService:
             )
             self.db.add(period)
             await self.db.flush()
-            for title_id in title_ids:
-                self.db.add(
-                    HistoricalMemberPeriodTitle(
-                        period_id=period.id, title_id=title_id, **held[title_id]
-                    )
-                )
+            for term in held:
+                self.db.add(HistoricalMemberPeriodTitle(period_id=period.id, **term))
         person.updated_by = actor_id
         await self.db.flush()
         # A locking read: a plain one would put back the revision number of the

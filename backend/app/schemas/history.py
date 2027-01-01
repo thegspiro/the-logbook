@@ -80,6 +80,9 @@ class HeldTitleWrite(BaseModel):
     dates, never by the period's."""
 
     title_id: str = Field(max_length=36)
+    #: The row being sent back, as read (``TitleRef.held_id``); none for a new
+    #: one. It tells two terms in one title apart when their dates do not.
+    held_id: Optional[str] = Field(default=None, max_length=36)
     held_from_date: Optional[date] = None
     held_from_precision: DatePrecision = DatePrecision.YEAR
     held_from_circa: bool = False
@@ -137,6 +140,8 @@ class ServicePeriodsReplace(BaseModel):
 class TitleRef(BaseModel):
     id: str
     name: str
+    #: This holding of the title, where ``id`` is the title itself.
+    held_id: Optional[str] = None
     held_from_date: Optional[date] = None
     held_from_precision: DatePrecision = DatePrecision.YEAR
     held_from_circa: bool = False
@@ -643,6 +648,16 @@ class EventSummary(BaseModel):
     station_name: Optional[str]
     event_type_name: Optional[str]
     publication_level: PublicationLevel
+
+
+class PersonEvent(EventSummary):
+    """An event on a person's record, with what they did there."""
+
+    role: Optional[str]
+
+
+class PersonEventWrite(BaseModel):
+    role: Optional[str] = Field(default=None, max_length=100)
 
 
 class ApparatusTagsReplace(BaseModel):
@@ -1465,6 +1480,9 @@ class EventCreate(_EventFields, _EventLinks):
 
 
 class EventUpdate(_EventFields, _EventLinks):
+    #: The event's revision_number when the form was opened. Each link list sent
+    #: is replaced whole, so a form opened before a later change would undo it.
+    expected_revision_number: int = Field(ge=1, le=INT32_MAX)
     #: Forced to substantial when anything a reader sees changes, its links
     #: included.
     edit_kind: EditKind = "minor"

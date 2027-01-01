@@ -87,7 +87,7 @@ export const eventForCreate = (form: EventForm): EventCreate | null => {
   };
 };
 
-export const eventForUpdate = (form: EventForm): EventUpdate => ({
+export const eventForUpdate = (form: EventForm): Omit<EventUpdate, 'expected_revision_number'> => ({
   title: form.title.trim(),
   start_date: form.start_date ?? undefined,
   start_precision: form.start_precision,

@@ -9,10 +9,11 @@ const mockGetPerson = vi.fn();
 const mockListTitles = vi.fn();
 const mockListRevisions = vi.fn();
 const mockUnpublish = vi.fn();
+const mockReplacePeriods = vi.fn();
 
 const mockPersonMedia = vi.fn();
 const mockPersonDocuments = vi.fn();
-const mockRelatedEvents = vi.fn();
+const mockPersonEvents = vi.fn();
 const mockPersonTimeline = vi.fn();
 
 const mockRelatedArticles = vi.fn((..._args: unknown[]) => Promise.resolve([] as unknown[]));
@@ -21,6 +22,7 @@ vi.mock('../services/api', () => ({
   historyArticleService: { relatedTo: (...args: unknown[]) => mockRelatedArticles(...args) as unknown },
   historyService: {
     getPerson: (...args: unknown[]) => mockGetPerson(...args) as unknown,
+    replacePeriods: (...args: unknown[]) => mockReplacePeriods(...args) as unknown,
     listTitles: (...args: unknown[]) => mockListTitles(...args) as unknown,
     unpublish: (...args: unknown[]) => mockUnpublish(...args) as unknown,
     listRevisions: (...args: unknown[]) => mockListRevisions(...args) as unknown,
@@ -32,7 +34,7 @@ vi.mock('../services/api', () => ({
     personDocuments: (...args: unknown[]) => mockPersonDocuments(...args) as unknown,
   },
   historyEventService: {
-    relatedTo: (...args: unknown[]) => mockRelatedEvents(...args) as unknown,
+    personEvents: (...args: unknown[]) => mockPersonEvents(...args) as unknown,
   },
   historyTimelineService: {
     personTimeline: (...args: unknown[]) => mockPersonTimeline(...args) as unknown,
@@ -120,10 +122,10 @@ const fullView = (overrides: Partial<HistoricalMemberFullView> = {}): Historical
   ...overrides,
 });
 
-const renderPage = () =>
+const renderPage = (tab?: string) =>
   render(
     <ConfirmProvider>
-      <MemoryRouter initialEntries={['/history/people/p1']}>
+      <MemoryRouter initialEntries={[`/history/people/p1${tab ? `?tab=${tab}` : ''}`]}>
         <Routes>
           <Route path="/history/people/:personId" element={<HistoryPersonPage />} />
         </Routes>
@@ -142,15 +144,15 @@ describe('HistoryPersonPage', () => {
     mockPersonMedia.mockResolvedValue([]);
     mockPersonDocuments.mockReset();
     mockPersonDocuments.mockResolvedValue([]);
-    mockRelatedEvents.mockReset();
-    mockRelatedEvents.mockResolvedValue([]);
+    mockPersonEvents.mockReset();
+    mockPersonEvents.mockResolvedValue([]);
     mockPersonTimeline.mockReset();
     mockPersonTimeline.mockResolvedValue([]);
   });
 
   it('shows the events the person took part in and their own timeline', async () => {
     mockGetPerson.mockResolvedValue(memberView());
-    mockRelatedEvents.mockResolvedValue([
+    mockPersonEvents.mockResolvedValue([
       {
         id: 'e1',
         title: 'Mill fire',
@@ -164,6 +166,7 @@ describe('HistoryPersonPage', () => {
         station_name: null,
         event_type_name: 'Fire or incident',
         publication_level: 'members',
+        role: 'Commanded',
       },
     ]);
     mockPersonTimeline.mockResolvedValue([
@@ -185,9 +188,11 @@ describe('HistoryPersonPage', () => {
         publication_level: 'members',
       },
     ]);
-    renderPage();
+    renderPage('events');
     expect(await screen.findByRole('link', { name: 'Mill fire' })).toHaveAttribute('href', '/history/events/e1');
-    expect(mockRelatedEvents).toHaveBeenCalledWith({ member_id: 'p1' });
+    expect(screen.getByText('Commanded')).toBeInTheDocument();
+    expect(mockPersonEvents).toHaveBeenCalledWith('p1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Timeline' }));
     expect(await screen.findByRole('heading', { name: 'Timeline' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'John Smith became Foreman' })).toHaveAttribute(
       'href',
@@ -196,13 +201,73 @@ describe('HistoryPersonPage', () => {
     expect(mockPersonTimeline).toHaveBeenCalledWith('p1');
   });
 
+  it('asks before a family link discards dates not saved yet', async () => {
+    mockGetPerson.mockImplementation((id: string) =>
+      Promise.resolve(
+        fullView(
+          id === 'p2'
+            ? { id, display_name: 'Ada Smith' }
+            : {
+                relations: [
+                  {
+                    id: 'r1',
+                    other_member_id: 'p2',
+                    other_display_name: 'Ada Smith',
+                    relation_type: 'parent_of',
+                    relationship: 'Child',
+                    label: null,
+                  } as unknown as HistoricalMemberFullView['relations'][number],
+                ],
+              }
+        )
+      )
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+    await userEvent.click(screen.getByRole('button', { name: 'They left and came back' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Family' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Ada Smith' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay here' }));
+    expect(screen.getByRole('heading', { name: 'John Smith' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Ada Smith' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByRole('heading', { name: 'Ada Smith' })).toBeInTheDocument();
+  });
+
+  it('follows a family link at once when nothing was changed', async () => {
+    mockGetPerson.mockImplementation((id: string) =>
+      Promise.resolve(
+        fullView(
+          id === 'p2'
+            ? { id, display_name: 'Ada Smith' }
+            : {
+                relations: [
+                  {
+                    id: 'r1',
+                    other_member_id: 'p2',
+                    other_display_name: 'Ada Smith',
+                    relationship: 'Child',
+                  },
+                ],
+              }
+        )
+      )
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Family' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Ada Smith' }));
+    expect(await screen.findByRole('heading', { name: 'Ada Smith' })).toBeInTheDocument();
+  });
+
   it('shows a member the published record and nothing of the Historian’s', async () => {
     mockGetPerson.mockResolvedValue(memberView());
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'John Smith' })).toBeInTheDocument();
     expect(screen.getByText('Died in the line of duty')).toBeInTheDocument();
-    expect(screen.getByText('Foreman', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('· Foreman')).toBeInTheDocument();
     expect(screen.queryByText('Historian only')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Edit/ })).not.toBeInTheDocument();
     expect(mockListTitles).not.toHaveBeenCalled();
@@ -334,7 +399,7 @@ describe('HistoryPersonPage', () => {
         publication_level: 'members',
       },
     ]);
-    renderPage();
+    renderPage('media');
     expect(await screen.findByRole('link', { name: /Engine 3, 1962/ })).toHaveAttribute('href', '/history/media/m1');
     expect(mockPersonMedia).toHaveBeenCalledWith('p1');
   });
@@ -355,13 +420,38 @@ describe('HistoryPersonPage', () => {
         publication_level: 'members',
       },
     ]);
-    renderPage();
+    renderPage('media');
     expect(await screen.findByRole('link', { name: /Letter of thanks, 1962/ })).toHaveAttribute(
       'href',
       '/history/documents/d1'
     );
     expect(screen.getByRole('heading', { name: 'Documents' })).toBeInTheDocument();
     expect(mockPersonDocuments).toHaveBeenCalledWith('p1');
+  });
+
+  it('drops an open form when a family link leads to another record', async () => {
+    // Both at the same revision, so the server could not tell a save apart.
+    mockGetPerson.mockImplementation((id: string) =>
+      Promise.resolve(
+        fullView(
+          id === 'p1'
+            ? {
+                relations: [
+                  { id: 'r1', other_member_id: 'p2', other_display_name: 'Ann Smith', relationship: 'Sister' },
+                ],
+              }
+            : { id, display_name: 'Ann Smith' }
+        )
+      )
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+    expect(screen.getByRole('button', { name: 'Save dates' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Family' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Ann Smith' }));
+    expect(await screen.findByRole('heading', { name: 'Ann Smith', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Edit dates' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save dates' })).not.toBeInTheDocument();
   });
 
   it('says plainly when a record cannot be read', async () => {
@@ -375,10 +465,49 @@ describe('HistoryPersonPage', () => {
     mockListTitles.mockReset();
     mockListTitles.mockRejectedValueOnce(new Error('The title list is down'));
     mockListTitles.mockResolvedValue([]);
-    renderPage();
+    renderPage('positions');
     expect(await screen.findByRole('heading', { name: 'John Smith' })).toBeInTheDocument();
     expect(await screen.findByText(/The title list is down/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText(/The title list is down/)).not.toBeInTheDocument());
+  });
+
+  describe('the tabs', () => {
+    const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+    it('gives a reader only the sections with something in them', async () => {
+      mockGetPerson.mockResolvedValue(memberView());
+      renderPage();
+      await waitFor(() => expect(tabNames()).toEqual(['Overview', 'Positions']));
+      await userEvent.click(screen.getByRole('tab', { name: 'Positions' }));
+      expect(screen.getByRole('heading', { name: 'Positions held' })).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('gives the Historian a tab for every section they can add to', async () => {
+      mockGetPerson.mockResolvedValue(fullView({ service_periods: [] }));
+      renderPage();
+      await waitFor(() => expect(tabNames()).toEqual(['Overview', 'Positions', 'Events', 'Family']));
+    });
+
+    it('edits dates and positions one at a time, since both save the same list', async () => {
+      mockGetPerson.mockResolvedValue(fullView());
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Positions' }));
+      expect(screen.getByRole('button', { name: 'Add a position' })).toBeDisabled();
+      expect(screen.getByText(/Save or cancel the dates of service/)).toBeInTheDocument();
+    });
+
+    it('closes the form and reads the record again once the dates are saved', async () => {
+      mockGetPerson.mockResolvedValue(fullView());
+      mockReplacePeriods.mockReset();
+      mockReplacePeriods.mockResolvedValue(fullView());
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save dates' }));
+      expect(await screen.findByRole('button', { name: 'Edit dates' })).toBeInTheDocument();
+      expect(mockGetPerson).toHaveBeenCalledTimes(2);
+    });
   });
 });

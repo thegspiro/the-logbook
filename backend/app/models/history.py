@@ -490,16 +490,19 @@ class HistoricalMemberPeriodTitle(Base):
 
     __tablename__ = "historical_member_period_titles"
 
+    # Its own id, not the period and title: somebody may hold one office twice
+    # in the same stint, with years in between.
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     period_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("historical_member_service_periods.id", ondelete="CASCADE"),
-        primary_key=True,
+        nullable=False,
     )
     # RESTRICT: a title in use is merged into another, never deleted.
     title_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("history_titles.id", ondelete="RESTRICT"),
-        primary_key=True,
+        nullable=False,
     )
     held_from_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     held_from_precision: Mapped[DatePrecision] = mapped_column(
@@ -537,6 +540,11 @@ class HistoricalMemberPeriodTitle(Base):
         "HistoricalMemberServicePeriod", back_populates="titles"
     )
     title: Mapped["HistoryTitle"] = relationship("HistoryTitle")
+
+    __table_args__ = (
+        Index("ix_hist_period_titles_period", "period_id"),
+        Index("ix_hist_period_titles_title", "title_id"),
+    )
 
 
 class HistoricalMemberRelation(Base):

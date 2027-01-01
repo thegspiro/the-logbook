@@ -12,12 +12,14 @@ documents; and nothing reaching across departments.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.api.v1.endpoints import history_documents as documents_endpoint
+from app.api.v1.endpoints import history_events as person_events_endpoint
 from app.api.v1.endpoints import history_media as media_endpoint
 from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
 from app.models.history import (
@@ -25,15 +27,24 @@ from app.models.history import (
     ClearancePurpose,
     DatePrecision,
     FieldVisibility,
+    HistoricalMemberPeriodTitle,
+    HistoricalMemberServicePeriod,
     HistoryApparatus,
     HistoryApparatusDesignation,
     HistoryEvent,
+    HistoryEventMember,
     HistoryRevision,
     HistoryTitle,
     PublicationLevel,
     RevisionKind,
 )
 from app.models.location import Location
+from app.models.member_position_term import MemberPositionTerm
+from app.schemas.history import (
+    PersonEventWrite,
+    ServicePeriodResponse,
+    ServicePeriodWrite,
+)
 from app.services.history_apparatus_service import HistoryApparatusService
 from app.services.history_clearance_service import HistoryClearanceService
 from app.services.history_collection_service import HistorySourceService
@@ -698,6 +709,126 @@ class TestEvents:
 # ----------------------------------------------------------------------
 
 
+class TestAPersonsEvents:
+    """Adding somebody to an event from their own record."""
+
+    async def test_a_person_is_added_with_a_role_and_nobody_else_moves(
+        self, db_session, dept
+    ):
+        already = await _person(db_session, dept, "Adams")
+        person = await _person(db_session, dept, "Baker")
+        event = await _event(
+            db_session,
+            dept,
+            links={"members": [{"member_id": already.id, "role": "Driver"}]},
+        )
+        await person_events_endpoint.set_person_event(
+            person.id,
+            event.id,
+            PersonEventWrite(role=" Commanded "),
+            db_session,
+            dept.historian,
+        )
+        # As a new request finds it: nothing about the event loaded yet.
+        event_id, person_id = event.id, person.id
+        already_id = already.id
+        for loaded in (event, person, already):
+            db_session.expunge(loaded)
+        listed = await person_events_endpoint.person_events(
+            person_id, db_session, dept.historian
+        )
+        assert [(e["id"], e["role"]) for e in listed] == [(event_id, "Commanded")]
+        saved = await HistoryEventService(db_session).get_event(dept.org_id, event_id)
+        assert {(m.member_id, m.role) for m in saved.members} == {
+            (already_id, "Driver"),
+            (person_id, "Commanded"),
+        }
+
+    async def test_only_a_real_change_is_a_revision(self, db_session, dept):
+        person = await _person(db_session, dept)
+        event = await _event(db_session, dept)
+        service = HistoryEventService(db_session)
+        for role in ("Drove", "Drove", "Commanded", None):
+            await service.link_person(dept.org_id, event.id, person, role, dept.actor)
+        await service.unlink_person(dept.org_id, event.id, person, dept.actor)
+        assert await _revision_kinds(db_session, "event", event.id) == [
+            RevisionKind.CREATED,
+            RevisionKind.SUBSTANTIAL,
+            RevisionKind.SUBSTANTIAL,
+            RevisionKind.SUBSTANTIAL,
+            RevisionKind.SUBSTANTIAL,
+        ]
+        saved = await service.get_event(dept.org_id, event.id)
+        assert saved.members == []
+
+    async def test_every_event_is_listed_however_many(self, db_session, dept):
+        person = await _person(db_session, dept)
+        events = [
+            HistoryEvent(
+                organization_id=dept.org_id,
+                title=f"Drill {n}",
+                start_date=date(1911, 1, 1),
+            )
+            for n in range(201)
+        ]
+        db_session.add_all(events)
+        await db_session.flush()
+        db_session.add_all(
+            HistoryEventMember(event_id=event.id, member_id=person.id)
+            for event in events
+        )
+        await db_session.flush()
+        listed = await person_events_endpoint.person_events(
+            person.id, db_session, dept.historian
+        )
+        assert len(listed) == 201
+
+    async def test_an_event_they_are_not_on_is_not_found(self, db_session, dept):
+        person = await _person(db_session, dept)
+        event = await _event(db_session, dept)
+        with pytest.raises(HTTPException) as refused:
+            await person_events_endpoint.remove_person_event(
+                person.id, event.id, db_session, dept.historian
+            )
+        assert refused.value.status_code == 404
+
+    async def test_another_departments_person_or_event_is_not_found(
+        self, db_session, dept, other_dept
+    ):
+        ours = await _person(db_session, dept)
+        our_event = await _event(db_session, dept)
+        theirs = await _person(db_session, other_dept)
+        their_event = await _event(db_session, other_dept)
+        for person, event in ((ours, their_event), (theirs, our_event)):
+            with pytest.raises(HTTPException) as refused:
+                await person_events_endpoint.set_person_event(
+                    person.id,
+                    event.id,
+                    PersonEventWrite(role=None),
+                    db_session,
+                    dept.historian,
+                )
+            assert refused.value.status_code == 404
+
+    async def test_a_member_sees_only_published_events(self, db_session, dept):
+        person = await _person(db_session, dept)
+        await _publish_person(db_session, dept, person)
+        event = await _event(
+            db_session, dept, links={"members": [{"member_id": person.id}]}
+        )
+        assert (
+            await person_events_endpoint.person_events(
+                person.id, db_session, dept.member
+            )
+            == []
+        )
+        await HistoryEventService(db_session).publish(event, MEMBERS, dept.actor)
+        listed = await person_events_endpoint.person_events(
+            person.id, db_session, dept.member
+        )
+        assert [e["id"] for e in listed] == [event.id]
+
+
 class TestApparatusTags:
     async def test_a_photo_tag_is_substantial_and_a_draft_truck_stays_hidden(
         self, db_session, dept
@@ -773,6 +904,157 @@ class TestHeldTitleDates:
         assert held.held_to_date == date(1980, 1, 1)
         view = HistoryService(db_session).period_view(person.service_periods[0])
         assert view["titles"][0]["held_from_date"] == date(1975, 6, 1)
+
+    async def test_one_title_can_be_held_twice_in_a_period(self, db_session, dept):
+        captain = await _title(db_session, dept)
+        person = await _person(db_session, dept)
+        terms = [
+            {
+                "title_id": captain.id,
+                "held_from_date": date(began, 1, 1),
+                "held_to_date": date(ended, 1, 1),
+            }
+            for began, ended in ((2008, 2010), (2014, 2017))
+        ]
+        saved = await HistoryService(db_session).replace_periods(
+            person,
+            # The first term twice: a doubled entry is still one term.
+            [{"start_date": date(2004, 1, 1), "titles": [*terms, terms[0]]}],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dept.actor,
+        )
+        view = HistoryService(db_session).period_view(saved.service_periods[0])
+        assert [
+            (t["held_from_date"].year, t["held_to_date"].year) for t in view["titles"]
+        ] == [(2008, 2010), (2014, 2017)]
+
+    async def test_an_unchanged_save_keeps_every_row_and_its_office(
+        self, db_session, dept
+    ):
+        captain = await _title(db_session, dept)
+        person = await _person(db_session, dept)
+        offices = [
+            MemberPositionTerm(
+                organization_id=dept.org_id,
+                user_id=dept.actor,
+                position_name="Captain",
+                started_at=datetime(2008, 1, day, tzinfo=timezone.utc),
+            )
+            for day in (1, 2)
+        ]
+        period = HistoricalMemberServicePeriod(
+            member_id=person.id, start_date=date(2004, 1, 1)
+        )
+        db_session.add_all([*offices, period])
+        await db_session.flush()
+        began = {"held_from_date": date(2008, 1, 1)}
+        db_session.add_all(
+            [
+                # Two in the same year, each from its own office, and two
+                # that nothing but the row tells apart.
+                HistoricalMemberPeriodTitle(
+                    period_id=period.id,
+                    title_id=captain.id,
+                    position_term_id=office.id,
+                    **began,
+                )
+                for office in offices
+            ]
+            + [
+                HistoricalMemberPeriodTitle(period_id=period.id, title_id=captain.id)
+                for _ in range(2)
+            ]
+        )
+        await db_session.flush()
+        service = HistoryService(db_session)
+
+        async def rows():
+            loaded = await service.get_person(dept.org_id, person.id)
+            (only,) = loaded.service_periods
+            return loaded, {t.id: t.position_term_id for t in only.titles}
+
+        loaded, before = await rows()
+        view = ServicePeriodResponse(**service.period_view(loaded.service_periods[0]))
+        sent = ServicePeriodWrite(
+            start_date=view.start_date,
+            titles=[
+                {**t.model_dump(exclude={"id", "name"}), "title_id": t.id}
+                for t in view.titles
+            ],
+        )
+        await service.replace_periods(
+            loaded,
+            [sent.model_dump()],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dept.actor,
+        )
+        _, after = await rows()
+        assert len(before) == 4
+        assert after == before
+
+    async def test_a_second_undated_term_is_added_beside_the_first(
+        self, db_session, dept
+    ):
+        captain = await _title(db_session, dept)
+        service = HistoryService(db_session)
+
+        async def save(person, titles):
+            return await service.replace_periods(
+                person,
+                [{"start_date": date(2004, 1, 1), "titles": titles}],
+                edit_kind="minor",
+                edit_note=None,
+                actor_id=dept.actor,
+            )
+
+        person = await save(await _person(db_session, dept), [{"title_id": captain.id}])
+        (first,) = person.service_periods[0].titles
+        saved = await save(
+            person,
+            [
+                {"title_id": captain.id, "held_id": first.id},
+                {"title_id": captain.id},
+            ],
+        )
+        assert len(saved.service_periods[0].titles) == 2
+
+    async def test_terms_sent_from_two_offices_both_stay(self, db_session, dept):
+        captain = await _title(db_session, dept)
+        offices = [
+            MemberPositionTerm(
+                organization_id=dept.org_id,
+                user_id=dept.actor,
+                position_name="Captain",
+                started_at=datetime(2008, 1, day, tzinfo=timezone.utc),
+            )
+            for day in (1, 2)
+        ]
+        db_session.add_all(offices)
+        await db_session.flush()
+        saved = await HistoryService(db_session).replace_periods(
+            await _person(db_session, dept),
+            [
+                {
+                    "start_date": date(2004, 1, 1),
+                    "titles": [
+                        {
+                            "title_id": captain.id,
+                            "held_from_date": date(2008, 1, 1),
+                            "position_term_id": office.id,
+                        }
+                        for office in offices
+                    ],
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dept.actor,
+        )
+        assert {t.position_term_id for t in saved.service_periods[0].titles} == {
+            office.id for office in offices
+        }
 
     async def test_title_ids_alone_still_work_with_no_dates(self, db_session, dept):
         chief = await _title(db_session, dept)

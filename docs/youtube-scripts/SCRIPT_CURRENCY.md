@@ -1,5 +1,21 @@
 # Script currency
 
+## 2026-12-31 past member record tabs
+
+The person page in History has tabs, and dates of service and positions have
+separate forms. The scripts were read; footage was not watched, and nothing was
+recorded or captured again.
+
+- **`18-historian-03-person`: re-record.** "Choose Edit periods of service and
+  titles, then Add a period of service" names two buttons that are gone. New words
+  are in the production note in `18-historian-guide.md`.
+- **`18-historian-05-families`, `18-historian-10-timeline`**: narration still
+  true. Their capture scripts reach Family links and the held dates on the page
+  as it was, and need the **Family** and **Positions** tabs opened first.
+- **`18-historian-01-job`, `-06-honor-roll`, `-12-publish`, `-14-routine`** show
+  the page or its **Edit** button, now **Edit name and biography**. Their capture
+  scripts need that name before they are run again.
+
 ## 2026-12-31 capture repairs, for the clearance changes
 
 The narration and example data in `video-production/` now match the account
