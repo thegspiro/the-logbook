@@ -17985,9 +17985,12 @@ settings as well as the new **Repair type** — and is refused on Save. The
 repair-type list is not widened to `scheduling.manage` for the same reason: it
 would let them load a choice they still could not save.
 
-**The decision:** give `scheduling.manage` a write path for the scheduling
-sections of the organization settings, or route the page at the settings
-permissions so it is not offered to an officer who cannot save it.
+**Owner decision (2027-01-01):** saving stays with `settings.manage` (or
+`organization.update_settings`). `scheduling.manage` gets no write path to the
+organization settings, so the Repair type and the other notification settings
+are set by someone holding the settings permissions. The page itself is still
+routed at `scheduling.manage`, so a scheduling-only officer can still open it
+and be refused on Save.
 
 ### A check run on demand cannot open a repair from the Findings tab
 
