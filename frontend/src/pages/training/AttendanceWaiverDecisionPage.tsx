@@ -36,11 +36,8 @@ import { SkeletonCard } from '../../components/ux/Skeleton';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useFieldErrors, type FieldSpecs } from '../../hooks/useFieldErrors';
 import { useTimezone } from '../../hooks/useTimezone';
-import {
-  ATTENDANCE_WAIVER_STATUS_COLORS,
-  ATTENDANCE_WAIVER_STATUS_LABELS,
-  AttendanceWaiverStatus,
-} from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_LABELS, AttendanceWaiverStatus } from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_COLORS } from '../../constants/statusColors';
 import type { AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';
 import { WaiverAttachmentList } from '../../components/waivers/WaiverAttachmentList';

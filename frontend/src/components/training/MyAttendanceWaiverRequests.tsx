@@ -27,7 +27,8 @@ import { attendanceWaiverService } from '../../services/attendanceWaiverService'
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
 import { useAuthStore } from '../../stores/authStore';
-import { ATTENDANCE_WAIVER_STATUS_COLORS, ATTENDANCE_WAIVER_STATUS_LABELS } from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_LABELS } from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_COLORS } from '../../constants/statusColors';
 import type { AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';

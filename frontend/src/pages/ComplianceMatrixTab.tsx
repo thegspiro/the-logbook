@@ -39,7 +39,7 @@ import { useTimezone } from '../hooks/useTimezone';
 import { formatCalendarDate, formatShortDateTime } from '../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { EmptyState } from '../components/ux/EmptyState';
-import { STANDING_TEXT_COLORS } from '../constants/enums';
+import { STANDING_TEXT_COLORS } from '../constants/statusColors';
 import { SkeletonPage } from '../components/ux/Skeleton';
 import {
   CellTone,

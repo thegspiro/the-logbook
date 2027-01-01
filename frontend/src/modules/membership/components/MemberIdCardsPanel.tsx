@@ -24,7 +24,8 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { useConnectedIntegrations } from '../../../hooks/useConnectedIntegrations';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { NfcCardStatus, NfcCredentialType, NFC_CARD_STATUS_COLORS } from '../../../constants/enums';
+import { NfcCardStatus, NfcCredentialType } from '../../../constants/enums';
+import { NFC_CARD_STATUS_COLORS } from '../../../constants/statusColors';
 import { NFC_CARD_STATUS_LABELS, NFC_ID_CARDS_INTEGRATION } from '../constants/idCards';
 import type { NfcCard } from '../types/idCard';
 

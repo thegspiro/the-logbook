@@ -36,7 +36,8 @@ import { Avatar, EmptyState, SkeletonPage, SortableHeader } from '../../../compo
 import type { SortDirection } from '../../../components/ux';
 import { userService } from '../../../services/api';
 import type { ConsentRoster, ConsentRosterMember } from '../../../types/user';
-import { ConsentStatus, CONSENT_STATUS_COLORS, CONSENT_STATUS_LABELS } from '../../../constants/enums';
+import { ConsentStatus, CONSENT_STATUS_LABELS } from '../../../constants/enums';
+import { CONSENT_STATUS_COLORS } from '../../../constants/statusColors';
 import { useRanks } from '../../../hooks/useRanks';
 import { useRegisterPullToRefresh } from '../../../hooks/useRegisterPullToRefresh';
 import { useTimezone } from '../../../hooks/useTimezone';

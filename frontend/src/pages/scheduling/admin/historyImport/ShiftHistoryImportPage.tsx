@@ -15,7 +15,7 @@ import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { EmptyState, FileDropzone, SkeletonPage } from '../../../../components/ux';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
-import { HISTORY_IMPORT_STATUS_COLORS } from '../../../../constants/enums';
+import { HISTORY_IMPORT_STATUS_COLORS } from '../../../../constants/statusColors';
 import { useTimezone } from '../../../../hooks/useTimezone';
 import { historyImportService } from '../../../../modules/scheduling/services/historyImportApi';
 import type { HistoryImportSummary } from '../../../../modules/scheduling/types/historyImport';
