@@ -124,12 +124,16 @@ def unique_ids(user_ids: Iterable[Optional[str]]) -> List[str]:
 
 async def send_history_notice(
     organization_id: str, user_ids: List[str], notice: Dict[str, str]
-) -> None:
-    """Background task: a bell entry and an email for each active member."""
+) -> bool:
+    """Background task: a bell entry and an email for each active member.
+
+    Returns whether it reached anybody, by either of the two.
+    """
     if not user_ids:
-        return
+        return False
     from app.core.database import database_manager
 
+    reached = False
     try:
         async for session in database_manager.get_session():
             org = await session.get(Organization, str(organization_id))
@@ -142,11 +146,13 @@ async def send_history_notice(
             )
             users = sorted(result.scalars().all(), key=lambda u: str(u.id))
             if not users:
-                return
-            await _record_in_app(session, str(organization_id), users, notice)
-            await _email(session, org, users, notice)
-    except Exception as exc:  # pragma: no cover - defensive
+                return False
+            reached = await _record_in_app(session, str(organization_id), users, notice)
+            return await _email(session, org, users, notice) or reached
+    except Exception as exc:
         logger.warning("History notification failed: {}", exc)
+        return reached
+    return reached
 
 
 async def _record_in_app(
@@ -154,7 +160,7 @@ async def _record_in_app(
     organization_id: str,
     users: List[User],
     notice: Dict[str, str],
-) -> None:
+) -> bool:
     from app.models.notification import NotificationChannel, NotificationLog
 
     expires_at = datetime.now(timezone.utc) + timedelta(days=NOTICE_EXPIRY_DAYS)
@@ -178,6 +184,8 @@ async def _record_in_app(
         # The email below still carries the notice.
         await session.rollback()
         logger.warning("History in-app notification failed: {}", exc)
+        return False
+    return True
 
 
 async def _email(
@@ -185,7 +193,7 @@ async def _email(
     org: Optional[Organization],
     users: List[User],
     notice: Dict[str, str],
-) -> None:
+) -> bool:
     from app.services.email_policy import (
         EmailKind,
         department_required_kinds,
@@ -196,6 +204,7 @@ async def _email(
     email_service = EmailService(organization=org)
     required = department_required_kinds(org)
     body = wrap_email_body(org, notice["subject"], notice["body_html"])
+    sent = 0
     for user in users:
         if not user.email:
             continue
@@ -205,12 +214,14 @@ async def _email(
             continue
         try:
             # One message per member, so no recipient sees another's address.
-            await email_service.send_email(
+            accepted, _ = await email_service.send_email(
                 to_emails=[user.email],
                 subject=notice["subject"],
                 html_body=body,
                 db=session,
                 template_type=EMAIL_TEMPLATE_TYPE,
             )
+            sent += accepted
         except Exception as exc:
             logger.warning("History email to a recipient failed: {}", exc)
+    return sent > 0

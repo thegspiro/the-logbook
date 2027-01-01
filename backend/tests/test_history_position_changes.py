@@ -23,8 +23,10 @@ from app.api.v1.endpoints.history import (
     replace_service_periods,
     update_tracked_position,
 )
+from app.core.database import database_manager
 from app.models.history import (
     HistoricalMember,
+    HistoryTermReview,
     HistoryTrackedPosition,
     PublicationLevel,
 )
@@ -39,7 +41,10 @@ from app.schemas.history import (
     ServicePeriodsReplace,
     TrackedPositionUpdate,
 )
+from app.schemas.operational_rank import RankUpdate
+from app.services import history_notifications as notices_module
 from app.services import history_position_changes as changes_module
+from app.services.email_service import EmailService
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.history_position_changes import HistoryPositionChanges
 from app.services.history_service import HistoryService
@@ -615,6 +620,70 @@ class TestWhatIsAskedAbout:
         (group,) = await _waiting(dept)
         assert group.name == "Chief"
 
+    @pytest.mark.parametrize("tracked", [True, False])
+    async def test_a_rank_may_take_the_code_of_one_deleted(self, dept, tracked):
+        """The deleted rank's changes stay its own, and wait as they did."""
+        ranks = OperationalRankService(dept.db)
+        for code, name in (("company", "Company"), ("station", "Station")):
+            dept.db.add(
+                OperationalRank(
+                    organization_id=dept.org, rank_code=code, display_name=name
+                )
+            )
+        await dept.db.flush()
+        await dept.service.followed(dept.org)
+        await dept.db.execute(
+            update(HistoryTrackedPosition)
+            .where(HistoryTrackedPosition.organization_id == dept.org)
+            .values(tracked_since=_noon(date(2025, 1, 1)), is_tracked=tracked)
+        )
+        # From the one straight to the other: two ranks, not one kept on.
+        await _set_rank(dept, dept.owen, "company", date(2026, 1, 5))
+        await _set_rank(dept, dept.owen, "station", SWITCHED)
+        codes = {
+            r.rank_code: r.id
+            for r in await dept.db.scalars(
+                select(OperationalRank).where(
+                    OperationalRank.organization_id == dept.org
+                )
+            )
+        }
+
+        def asked(groups):
+            return {
+                (g.name, c.started_on, c.ended_on, c.asks_start, c.asks_end)
+                for g in groups
+                for c in g.changes
+            }
+
+        before = asked(await _waiting(dept))
+        assert len(before) == (3 if tracked else 0)
+        await ranks.delete_rank(codes["company"], dept.org)
+        await ranks.update_rank(
+            codes["station"], RankUpdate(rank_code="company"), dept.org
+        )
+        assert asked(await _waiting(dept)) == before
+
+    async def test_a_rank_code_may_change_only_its_capitals(self, dept):
+        rank = OperationalRank(
+            organization_id=dept.org, rank_code="Station", display_name="Station"
+        )
+        dept.db.add(rank)
+        await dept.db.flush()
+        await dept.service.followed(dept.org)
+        await _set_rank(dept, dept.owen, "Station", SWITCHED)
+        await _set_rank(dept, dept.owen, "captain", SWITCHED + timedelta(days=9))
+        await OperationalRankService(dept.db).update_rank(
+            rank.id, RankUpdate(rank_code="station"), dept.org
+        )
+        codes = await dept.db.scalars(
+            select(MemberRankTerm.rank_code).where(
+                MemberRankTerm.user_id == dept.owen.id,
+                MemberRankTerm.rank_name == "Station",
+            )
+        )
+        assert codes.all() == ["station"]
+
 
 class TestTellingTheHistorian:
     async def test_one_notice_however_often_it_runs(self, dept, monkeypatch):
@@ -622,6 +691,7 @@ class TestTellingTheHistorian:
 
         async def send(org_id, user_ids, notice):
             sent.append((org_id, user_ids, notice))
+            return True
 
         monkeypatch.setattr(changes_module, "send_history_notice", send)
         assert await dept.service.tell_historians(dept.org) == 0
@@ -638,6 +708,65 @@ class TestTellingTheHistorian:
         assert "Chief" in notice["subject"]
         assert "Owen" not in notice["body_html"] + notice["message"]
         assert len(await _waiting(dept)) == 1
+
+    async def test_a_notice_nobody_received_is_sent_again(self, dept, monkeypatch):
+        reached = [False, True]
+
+        async def send(*_):
+            return reached.pop(0)
+
+        monkeypatch.setattr(changes_module, "send_history_notice", send)
+        await _switch_chief(dept)
+        assert await dept.service.tell_historians(dept.org) == 0
+        assert await dept.service.tell_historians(dept.org) == 2
+        assert await dept.service.tell_historians(dept.org) == 0
+
+    async def test_a_notice_with_nobody_to_send_it_to_waits(self, dept):
+        # Nobody holds the duty until a Historian is appointed.
+        dept.historian.status = UserStatus.DROPPED_VOLUNTARY
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        assert await dept.service.tell_historians(dept.org) == 0
+        assert (
+            await dept.db.scalar(
+                select(HistoryTermReview.id).where(
+                    HistoryTermReview.organization_id == dept.org,
+                    HistoryTermReview.end_notified_at.is_not(None),
+                )
+            )
+            is None
+        )
+
+    @pytest.mark.parametrize(
+        ("bell", "email", "reached"),
+        [
+            (True, (0, 1), True),
+            (False, (1, 0), True),
+            (False, (0, 1), False),
+            (RuntimeError("database away"), (1, 0), False),
+        ],
+    )
+    async def test_the_sender_says_whether_it_reached_anybody(
+        self, dept, monkeypatch, bell, email, reached
+    ):
+        async def session():
+            yield dept.db
+
+        async def record(*_):
+            if isinstance(bell, Exception):
+                raise bell
+            return bell
+
+        async def send_email(*_, **__):
+            return email
+
+        monkeypatch.setattr(database_manager, "get_session", session)
+        monkeypatch.setattr(notices_module, "_record_in_app", record)
+        monkeypatch.setattr(EmailService, "send_email", send_email)
+        notice = notices_module.position_changes_notice(["Chief"])
+        told = await notices_module.send_history_notice(
+            dept.org, [dept.historian.id], notice
+        )
+        assert told is reached
 
     async def test_silent_while_the_module_is_off(self, dept, monkeypatch):
         async def send(*_):

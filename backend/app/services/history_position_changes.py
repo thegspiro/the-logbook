@@ -768,7 +768,8 @@ class HistoryPositionChanges:
         """One notice for every change they have not been told of.
 
         Sent, then stamped: a crash between the two sends the notice again,
-        which is better than a change nobody hears of (pitfall #36).
+        which is better than a change nobody hears of (pitfall #36). One that
+        reached nobody is not stamped, so a later run sends it again.
         """
         enabled = await OrganizationService(self.db).get_enabled_modules(
             organization_id
@@ -786,11 +787,13 @@ class HistoryPositionChanges:
         ]
         if untold:
             names = sorted({change.name for change, _, _ in untold})
-            await send_history_notice(
+            told = await send_history_notice(
                 str(organization_id),
                 await self._historians(organization_id),
                 position_changes_notice(names),
             )
+            if not told:
+                return 0
             now = datetime.now(timezone.utc)
             for _, ref, side in untold:
                 review = self._review(organization_id, reviews, ref)
