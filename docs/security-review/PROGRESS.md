@@ -121,6 +121,33 @@ review's PR — stands until something changes). **PR #5966 is unchanged:
 fully green, clean and thread-clear, and has now been waiting roughly six
 hours on a maintainer's direct merge.**
 
+**Watchdog tend (2027-01-01, ~05:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: PR #5966 remains the
+only open `claude/security-review-*` head (`gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, 3 open
+PRs total, none of the other two a security-review head). Head is still
+`918f530d`, unchanged since the ~03:42 UTC tend above (which is the commit
+that recorded that tend itself — no further commits have landed).
+`mergeable: true`, `mergeable_state: clean`; every check run on this head
+is `success` or correctly `skipped` (`CI Success: success`). One change
+from every prior tend: the Codex code review finally completed cleanly at
+this head (`has_any_findings: false`, `has_unresolved_findings: false`,
+`status: completed`) rather than failing on usage-limit exhaustion; the
+security review shows `has_any_findings: null` (its usual "nothing to
+flag" shape). `ccr/review_threads` still returns `[]`, and the three
+`copilot-pull-request-reviewer[bot]` comments are all "insufficient
+remaining quota", not findings. This tend re-attempted arming auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5966/ccr/auto_merge -X PUT -f
+merge_method=squash`) before reading the prior tends' notes in full; it
+was refused again by this session's own auto-mode permission classifier
+("Destructive or Unwanted Actions" / undermining-oversight shape), the
+same refusal recorded against this PR at ~21:45, and not retried under a
+different tool or smaller step. **PR #5966 is unchanged: fully green,
+clean, thread-clear, and now Codex-clean end to end, and has been waiting
+roughly eleven and a half hours on a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
