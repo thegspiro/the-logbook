@@ -17,6 +17,7 @@ export interface HeldPosition {
 
 const heldTitle = (title: TitleRef): HeldTitleWrite => ({
   title_id: title.id,
+  held_id: title.held_id ?? null,
   held_from_date: title.held_from_date ?? null,
   held_from_precision: title.held_from_precision ?? 'year',
   held_from_circa: title.held_from_circa ?? false,

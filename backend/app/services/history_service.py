@@ -285,15 +285,20 @@ def same_term(
     """Whether two entries for one title describe the same time in it.
 
     They do where they start together, where their dates overlap, and where
-    either has no start to tell them apart by. A term that ends in the year
-    the next begins does not overlap it.
+    no date known for both tells them apart. A term that ends in the year the
+    next begins does not overlap it.
     """
-    if one.held_from_date is None or other.held_from_date is None:
+    if one.held_from_date is None and other.held_from_date is None:
+        return (
+            one.held_to_date is None
+            or other.held_to_date is None
+            or one.held_to_date == other.held_to_date
+        )
+    if one.held_from_date == other.held_from_date:
         return True
-    return one.held_from_date == other.held_from_date or (
-        one.held_from_date < (other.held_to_date or date.max)
-        and other.held_from_date < (one.held_to_date or date.max)
-    )
+    return (one.held_from_date or date.min) < (other.held_to_date or date.max) and (
+        other.held_from_date or date.min
+    ) < (one.held_to_date or date.max)
 
 
 def _held_title_values(values: dict[str, Any]) -> dict[str, Any]:
@@ -987,7 +992,12 @@ class HistoryService:
             "notes": period.notes,
             "titles": sorted(
                 (
-                    {"id": t.title.id, "name": t.title.name, **title_dates(t)}
+                    {
+                        "id": t.title.id,
+                        "name": t.title.name,
+                        "held_id": t.id,
+                        **title_dates(t),
+                    }
                     for t in period.titles
                 ),
                 key=lambda t: (t["name"], t["held_from_date"] or date.min),
@@ -1383,20 +1393,32 @@ class HistoryService:
         edit_note: Optional[str],
         actor_id: str,
     ) -> HistoricalMember:
-        # The editor does not send which office a title was copied from. A title
-        # keeps its link unless the editor changed the day it was taken up.
-        copied_from = {
-            (link.title_id, link.held_from_date, link.held_from_precision): (
-                link.position_term_id
-            )
-            for period in person.service_periods
-            for link in period.titles
-            if link.position_term_id
+        # The editor names the row each title came from (``held_id``) but not
+        # the office it was copied from. A title keeps its office unless the
+        # editor changed the day it was taken up. A caller that names no row is
+        # matched on the title and that day, each office to one title only.
+        before = {
+            link.id: link for period in person.service_periods for link in period.titles
         }
+        named = {
+            entry.get("held_id")
+            for values in periods
+            for entry in values.get("titles") or []
+        }
+        copied_from: dict[tuple[Any, ...], list[str]] = {}
+        for link in before.values():
+            if link.position_term_id and link.id not in named:
+                copied_from.setdefault(
+                    (link.title_id, link.held_from_date, link.held_from_precision), []
+                ).append(link.position_term_id)
         offices = await self._offices_still_on_file(
             person.organization_id,
             {
-                *copied_from.values(),
+                *(
+                    link.position_term_id
+                    for link in before.values()
+                    if link.position_term_id
+                ),
                 *(
                     str(entry["position_term_id"])
                     for values in periods
@@ -1413,22 +1435,38 @@ class HistoryService:
             # sends only ``title_ids`` — the import, an older client — still
             # works, and those titles simply have no dates.
             # One title may appear more than once, for terms with a gap between
-            # them; the same term sent twice is stored once.
+            # them; the same term sent twice is stored once, unless each names
+            # a row of its own.
             held: list[dict[str, Any]] = []
             if values.get("titles") is not None:
                 for entry in values["titles"]:
                     dates = _held_title_values(entry)
-                    began = (dates["held_from_date"], dates["held_from_precision"])
-                    office = entry.get("position_term_id") or copied_from.get(
-                        (str(entry["title_id"]), *began)
+                    began = (
+                        str(entry["title_id"]),
+                        dates["held_from_date"],
+                        dates["held_from_precision"],
                     )
-                    term = {
-                        "title_id": str(entry["title_id"]),
-                        **dates,
-                        "position_term_id": office if office in offices else None,
-                    }
-                    if term not in held:
-                        held.append(term)
+                    term: dict[str, Any] = {"title_id": began[0], **dates}
+                    row = before.pop(entry.get("held_id") or "", None)
+                    if row is not None:
+                        term["id"] = row.id
+                    elif any(
+                        all(kept.get(key) == value for key, value in term.items())
+                        for kept in held
+                    ):
+                        continue
+                    office = entry.get("position_term_id")
+                    if office is None and row is not None:
+                        if began == (
+                            row.title_id,
+                            row.held_from_date,
+                            row.held_from_precision,
+                        ):
+                            office = row.position_term_id
+                    elif office is None and copied_from.get(began):
+                        office = copied_from[began].pop(0)
+                    term["position_term_id"] = office if office in offices else None
+                    held.append(term)
             else:
                 for title_id in dict.fromkeys(values.get("title_ids") or []):
                     held.append({"title_id": str(title_id)})

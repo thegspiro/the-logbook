@@ -147,7 +147,9 @@ const PersonEventForm: React.FC<FormProps> = ({ personId, event, alreadyOn, onSa
 
 export const PersonEvents: React.FC<PersonEventsProps> = ({ personId, displayName, canEdit, onChanged }) => {
   const { confirm } = useConfirm();
-  const [events, setEvents] = useState<PersonEvent[]>([]);
+  // Nothing may be added until it is known what they are already on: an event
+  // offered twice would lose the role it was given.
+  const [loaded, setLoaded] = useState<PersonEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -157,7 +159,7 @@ export const PersonEvents: React.FC<PersonEventsProps> = ({ personId, displayNam
       .personEvents(personId)
       .then((list) => {
         if (cancelled) return;
-        setEvents(list);
+        setLoaded(list);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -168,10 +170,11 @@ export const PersonEvents: React.FC<PersonEventsProps> = ({ personId, displayNam
     };
   }, [personId]);
 
+  const events = loaded ?? [];
   if (events.length === 0 && !canEdit && !error) return null;
 
   const saved = (list: PersonEvent[]) => {
-    setEvents(list);
+    setLoaded(list);
     setEditing(null);
     onChanged();
   };
@@ -203,7 +206,7 @@ export const PersonEvents: React.FC<PersonEventsProps> = ({ personId, displayNam
           <button
             type="button"
             className="btn-secondary btn-sm inline-flex items-center gap-1 rounded-md"
-            disabled={editing !== null}
+            disabled={editing !== null || loaded === null}
             onClick={() => setEditing('new')}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -219,7 +222,8 @@ export const PersonEvents: React.FC<PersonEventsProps> = ({ personId, displayNam
       {editing === 'new' && (
         <PersonEventForm personId={personId} alreadyOn={alreadyOn} onSaved={saved} onCancel={() => setEditing(null)} />
       )}
-      {events.length === 0 && !error && (
+      {loaded === null && !error && <p className="text-theme-text-secondary text-sm">Loading events…</p>}
+      {loaded?.length === 0 && (
         <p className="text-theme-text-secondary text-sm">Not on any event in the archive yet.</p>
       )}
       <ul className="divide-theme-surface-border divide-y">

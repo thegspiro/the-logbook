@@ -12,7 +12,7 @@ documents; and nothing reaching across departments.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi import HTTPException
@@ -27,16 +27,24 @@ from app.models.history import (
     ClearancePurpose,
     DatePrecision,
     FieldVisibility,
+    HistoricalMemberPeriodTitle,
+    HistoricalMemberServicePeriod,
     HistoryApparatus,
     HistoryApparatusDesignation,
     HistoryEvent,
+    HistoryEventMember,
     HistoryRevision,
     HistoryTitle,
     PublicationLevel,
     RevisionKind,
 )
 from app.models.location import Location
-from app.schemas.history import PersonEventWrite
+from app.models.member_position_term import MemberPositionTerm
+from app.schemas.history import (
+    PersonEventWrite,
+    ServicePeriodResponse,
+    ServicePeriodWrite,
+)
 from app.services.history_apparatus_service import HistoryApparatusService
 from app.services.history_clearance_service import HistoryClearanceService
 from app.services.history_collection_service import HistorySourceService
@@ -753,6 +761,28 @@ class TestAPersonsEvents:
         saved = await service.get_event(dept.org_id, event.id)
         assert saved.members == []
 
+    async def test_every_event_is_listed_however_many(self, db_session, dept):
+        person = await _person(db_session, dept)
+        events = [
+            HistoryEvent(
+                organization_id=dept.org_id,
+                title=f"Drill {n}",
+                start_date=date(1911, 1, 1),
+            )
+            for n in range(201)
+        ]
+        db_session.add_all(events)
+        await db_session.flush()
+        db_session.add_all(
+            HistoryEventMember(event_id=event.id, member_id=person.id)
+            for event in events
+        )
+        await db_session.flush()
+        listed = await person_events_endpoint.person_events(
+            person.id, db_session, dept.historian
+        )
+        assert len(listed) == 201
+
     async def test_an_event_they_are_not_on_is_not_found(self, db_session, dept):
         person = await _person(db_session, dept)
         event = await _event(db_session, dept)
@@ -898,6 +928,71 @@ class TestHeldTitleDates:
         assert [
             (t["held_from_date"].year, t["held_to_date"].year) for t in view["titles"]
         ] == [(2008, 2010), (2014, 2017)]
+
+    async def test_an_unchanged_save_keeps_every_row_and_its_office(
+        self, db_session, dept
+    ):
+        captain = await _title(db_session, dept)
+        person = await _person(db_session, dept)
+        offices = [
+            MemberPositionTerm(
+                organization_id=dept.org_id,
+                user_id=dept.actor,
+                position_name="Captain",
+                started_at=datetime(2008, 1, day, tzinfo=timezone.utc),
+            )
+            for day in (1, 2)
+        ]
+        period = HistoricalMemberServicePeriod(
+            member_id=person.id, start_date=date(2004, 1, 1)
+        )
+        db_session.add_all([*offices, period])
+        await db_session.flush()
+        began = {"held_from_date": date(2008, 1, 1)}
+        db_session.add_all(
+            [
+                # Two in the same year, each from its own office, and two
+                # that nothing but the row tells apart.
+                HistoricalMemberPeriodTitle(
+                    period_id=period.id,
+                    title_id=captain.id,
+                    position_term_id=office.id,
+                    **began,
+                )
+                for office in offices
+            ]
+            + [
+                HistoricalMemberPeriodTitle(period_id=period.id, title_id=captain.id)
+                for _ in range(2)
+            ]
+        )
+        await db_session.flush()
+        service = HistoryService(db_session)
+
+        async def rows():
+            loaded = await service.get_person(dept.org_id, person.id)
+            (only,) = loaded.service_periods
+            return loaded, {t.id: t.position_term_id for t in only.titles}
+
+        loaded, before = await rows()
+        view = ServicePeriodResponse(**service.period_view(loaded.service_periods[0]))
+        sent = ServicePeriodWrite(
+            start_date=view.start_date,
+            titles=[
+                {**t.model_dump(exclude={"id", "name"}), "title_id": t.id}
+                for t in view.titles
+            ],
+        )
+        await service.replace_periods(
+            loaded,
+            [sent.model_dump()],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dept.actor,
+        )
+        _, after = await rows()
+        assert len(before) == 4
+        assert after == before
 
     async def test_title_ids_alone_still_work_with_no_dates(self, db_session, dept):
         chief = await _title(db_session, dept)

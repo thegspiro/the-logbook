@@ -75,7 +75,8 @@ def _delete_earlier_terms() -> None:
     rows = bind.execute(
         sa.text(
             f"SELECT id, period_id, title_id FROM {TABLE} "
-            "ORDER BY period_id, title_id, held_from_date DESC, id"
+            "ORDER BY period_id, title_id, "
+            "COALESCE(held_from_date, held_to_date) DESC, held_to_date DESC, id"
         )
     ).all()
     seen: set[tuple[str, str]] = set()

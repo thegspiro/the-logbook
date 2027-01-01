@@ -118,6 +118,14 @@ describe('PersonPositions', () => {
     expect(mockReplacePeriods).toHaveBeenCalledWith('p1', expect.any(Array), 4, 'substantial', undefined);
   });
 
+  it('names the row each position came from, and none for a new one', async () => {
+    const held = { ...captain('2008-01-01', '2010-01-01'), held_id: 'row-1' };
+    render(<Harness periods={[period('2004-01-01', '2020-01-01', [held])]} />);
+    await add('Foreman', '2014', '2017');
+    await userEvent.click(screen.getByRole('button', { name: 'Save position' }));
+    expect(saved()[0]?.titles?.map((t) => t.held_id ?? null)).toEqual(['row-1', null]);
+  });
+
   it('puts a position in the time its dates fall in, without asking', async () => {
     render(<Harness periods={[period('1950-01-01', '1960-01-01'), period('1970-01-01', '1980-01-01')]} />);
     await add('Foreman', '1972', '1975');

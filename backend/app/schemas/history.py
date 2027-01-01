@@ -80,6 +80,9 @@ class HeldTitleWrite(BaseModel):
     dates, never by the period's."""
 
     title_id: str = Field(max_length=36)
+    #: The row being sent back, as read (``TitleRef.held_id``); none for a new
+    #: one. It tells two terms in one title apart when their dates do not.
+    held_id: Optional[str] = Field(default=None, max_length=36)
     held_from_date: Optional[date] = None
     held_from_precision: DatePrecision = DatePrecision.YEAR
     held_from_circa: bool = False
@@ -137,6 +140,8 @@ class ServicePeriodsReplace(BaseModel):
 class TitleRef(BaseModel):
     id: str
     name: str
+    #: This holding of the title, where ``id`` is the title itself.
+    held_id: Optional[str] = None
     held_from_date: Optional[date] = None
     held_from_precision: DatePrecision = DatePrecision.YEAR
     held_from_circa: bool = False

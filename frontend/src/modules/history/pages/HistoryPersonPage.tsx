@@ -41,8 +41,16 @@ import {
 } from '../types';
 import { formatPartialDate } from '../utils/historyFormat';
 
+/**
+ * Another record gets a page of its own: a family link must not carry an open
+ * form, filled in for one person, over to the next.
+ */
 export const HistoryPersonPage: React.FC = () => {
   const { personId = '' } = useParams();
+  return <PersonRecord key={personId} personId={personId} />;
+};
+
+const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   // The linked account's own record, its service dates included, belongs to

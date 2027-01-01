@@ -107,7 +107,8 @@ position: an officer can only assign what they hold (owner decision,
   2008–2010 and again 2014–2017. `historical_member_period_titles` has its own
   `id`; before, the period and title were its key. A position is placed in the
   period its dates fall in, and the Historian is asked only when they do not
-  settle it. Merging two titles, or two people, treats overlapping terms in one
+  settle it. Each entry is sent back with its `held_id`, so an unchanged one keeps
+  its row and the office it was copied from. Merging two titles, or two people, treats overlapping terms in one
   title as the same term and keeps the rest apart (`same_term`).
 - **Events from a person's record** _(2026-12-31)_:
   `PUT /people/{id}/events/{event_id}` adds the person to an event or changes

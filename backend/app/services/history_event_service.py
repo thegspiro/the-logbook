@@ -189,7 +189,7 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
         media_id: Optional[str] = None,
         document_id: Optional[str] = None,
         level: Optional[PublicationLevel] = None,
-        limit: int = 60,
+        limit: Optional[int] = 60,
         offset: int = 0,
     ) -> tuple[list[HistoryEvent], int]:
         conditions = [HistoryEvent.organization_id == viewer.organization_id]
@@ -268,7 +268,8 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
             apparatus_id=apparatus_id,
             media_id=media_id,
             document_id=document_id,
-            limit=200,
+            # Every one: a link left out would be offered as not yet made.
+            limit=None,
         )
         return items
 
@@ -691,7 +692,12 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
     ) -> Optional[HistoryEvent]:
         # The lock is taken before anything about the event is read, and the
         # link itself is read with a locking read, so two people added at once
-        # are both kept (pitfall #27).
+        # are both kept (pitfall #27). The request has already read something, so
+        # its snapshot is older than the edit this may wait for; ending that
+        # transaction first lets the event be read as it stands under the lock.
+        # Committed rather than rolled back: a rollback would expire the
+        # signed-in user's row.
+        await self.db.commit()
         locked = await self.db.scalar(
             select(HistoryEvent.id)
             .where(

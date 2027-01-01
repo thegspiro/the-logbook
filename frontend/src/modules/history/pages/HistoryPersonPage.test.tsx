@@ -369,6 +369,31 @@ describe('HistoryPersonPage', () => {
     expect(mockPersonDocuments).toHaveBeenCalledWith('p1');
   });
 
+  it('drops an open form when a family link leads to another record', async () => {
+    // Both at the same revision, so the server could not tell a save apart.
+    mockGetPerson.mockImplementation((id: string) =>
+      Promise.resolve(
+        fullView(
+          id === 'p1'
+            ? {
+                relations: [
+                  { id: 'r1', other_member_id: 'p2', other_display_name: 'Ann Smith', relationship: 'Sister' },
+                ],
+              }
+            : { id, display_name: 'Ann Smith' }
+        )
+      )
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dates' }));
+    expect(screen.getByRole('button', { name: 'Save dates' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Family' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Ann Smith' }));
+    expect(await screen.findByRole('heading', { name: 'Ann Smith', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Edit dates' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save dates' })).not.toBeInTheDocument();
+  });
+
   it('says plainly when a record cannot be read', async () => {
     mockGetPerson.mockRejectedValue(Object.assign(new Error('nope'), { response: { status: 404 } }));
     renderPage();

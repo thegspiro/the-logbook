@@ -75,6 +75,7 @@ def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
         "titles": [
             {
                 "title_id": t.title_id,
+                "held_id": t.id,
                 "position_term_id": t.position_term_id,
                 **title_dates(t),
             }

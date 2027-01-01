@@ -77,14 +77,15 @@ def _existing(s) -> None:
         f"CREATE TABLE {s.titles} ({key}) ENGINE=InnoDB",
         f"CREATE TABLE {s.held} (period_id VARCHAR(36) NOT NULL, "
         "title_id VARCHAR(36) NOT NULL, held_from_date DATE NULL, "
+        "held_to_date DATE NULL, "
         "PRIMARY KEY (period_id, title_id), "
         f"FOREIGN KEY (period_id) REFERENCES {s.periods} (id) ON DELETE CASCADE, "
         f"FOREIGN KEY (title_id) REFERENCES {s.titles} (id) ON DELETE RESTRICT) "
         "ENGINE=InnoDB",
         f"INSERT INTO {s.periods} VALUES ('p1'), ('p2')",
         f"INSERT INTO {s.titles} VALUES ('chief'), ('capt')",
-        f"INSERT INTO {s.held} VALUES ('p1', 'chief', '1950-01-01'), "
-        "('p1', 'capt', NULL), ('p2', 'capt', '1961-01-01')",
+        f"INSERT INTO {s.held} VALUES ('p1', 'chief', '1950-01-01', NULL), "
+        "('p1', 'capt', NULL, '1990-01-01'), ('p2', 'capt', '1961-01-01', NULL)",
     )
 
 
@@ -154,3 +155,17 @@ class TestAgainstARealDatabase:
     def test_a_database_without_the_table_is_left_alone(self, scratch):
         _run(scratch, MIGRATION.upgrade)
         _run(scratch, MIGRATION.downgrade)
+
+    def test_going_back_keeps_the_latest_when_only_the_end_is_known(self, scratch):
+        _existing(scratch)
+        _run(scratch, MIGRATION.upgrade)
+        # One id on each side of the row that ended in 1990.
+        _execute(
+            scratch,
+            f"INSERT INTO {scratch.held} (id, period_id, title_id, held_to_date) "
+            "VALUES ('~', 'p1', 'capt', '2010-01-01'), ('!', 'p1', 'capt', '1970-01-01')",
+        )
+        _run(scratch, MIGRATION.downgrade)
+        assert ("p1", "capt", "2010-01-01") in _rows(
+            scratch, "period_id, title_id, held_to_date"
+        )

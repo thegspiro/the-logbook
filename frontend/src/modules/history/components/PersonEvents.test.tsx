@@ -106,4 +106,22 @@ describe('PersonEvents', () => {
     renderEvents(false);
     expect(await screen.findByRole('alert')).toHaveTextContent('The archive is down');
   });
+
+  it('offers no event to add until it knows which they are on', async () => {
+    let answer: (list: unknown[]) => void = () => undefined;
+    mockPersonEvents.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderEvents();
+    expect(screen.getByRole('button', { name: 'Add to an event' })).toBeDisabled();
+    expect(screen.queryByText('Not on any event in the archive yet.')).not.toBeInTheDocument();
+    answer([event('e1', 'Mill fire')]);
+    expect(await screen.findByRole('link', { name: 'Mill fire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to an event' })).toBeEnabled();
+  });
+
+  it('adds nothing when the events they are on could not be loaded', async () => {
+    mockPersonEvents.mockRejectedValue(new Error('The archive is down'));
+    renderEvents();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to an event' })).toBeDisabled();
+  });
 });
