@@ -38,6 +38,7 @@ export const StationFormModal: React.FC<StationFormModalProps> = ({
   const [chosen, setChosen] = useState<string[]>(station?.areas ?? []);
   const [locationId, setLocationId] = useState(station?.location_id ?? '');
   const [cardSignIn, setCardSignIn] = useState(station?.card_sign_in ?? true);
+  const [showCheckIn, setShowCheckIn] = useState(station?.show_check_in ?? false);
   const [locations, setLocations] = useState<Location[]>([]);
   const [locationsFailed, setLocationsFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -79,6 +80,7 @@ export const StationFormModal: React.FC<StationFormModalProps> = ({
           areas: chosen,
           location_id: blankToNull(locationId),
           card_sign_in: cardSignIn,
+          show_check_in: showCheckIn && locationId !== '',
         });
         toast.success('Station saved');
       } else {
@@ -88,6 +90,7 @@ export const StationFormModal: React.FC<StationFormModalProps> = ({
           areas: chosen,
           location_id: locationId || undefined,
           card_sign_in: cardSignIn,
+          show_check_in: showCheckIn && locationId !== '',
         });
         toast.success('Station added. Its screen will show its sign-in code in a moment.');
       }
@@ -219,6 +222,26 @@ export const StationFormModal: React.FC<StationFormModalProps> = ({
               <span className="text-theme-text-primary block font-medium">Also take an ID card and PIN</span>
               <span className="text-theme-text-secondary block text-sm">
                 For members without their phone. The station needs a barcode or NFC reader.
+              </span>
+            </span>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend className="form-label">While nobody is signed in</legend>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
+            <input
+              type="checkbox"
+              className="form-checkbox mt-0.5"
+              checked={showCheckIn && locationId !== ''}
+              disabled={locationId === ''}
+              onChange={(e) => setShowCheckIn(e.target.checked)}
+            />
+            <span>
+              <span className="text-theme-text-primary block font-medium">Show the room&apos;s event check-in</span>
+              <span className="text-theme-text-secondary block text-sm">
+                {locationId === ''
+                  ? 'Choose a room first.'
+                  : 'While check-in is open for an event in the room, its code is on the screen beside the sign-in code.'}
               </span>
             </span>
           </label>

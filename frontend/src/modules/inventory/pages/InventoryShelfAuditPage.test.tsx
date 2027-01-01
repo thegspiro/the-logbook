@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentScanTarget } from '../../../hooks/useScanTarget';
 import { renderWithRouter } from '../../../test/utils';
 import { InventoryShelfAuditPage } from './InventoryShelfAuditPage';
 
@@ -156,6 +157,14 @@ describe('InventoryShelfAuditPage', () => {
     await screen.findByText(/No shelf chosen/);
     await tap('ITEM1');
     expect(await screen.findByRole('alert')).toHaveTextContent(/Tap the shelf first/);
+  });
+
+  it('takes a tag read with a shared station’s reader', async () => {
+    renderWithRouter(<InventoryShelfAuditPage />);
+    await screen.findByText(/No shelf chosen/);
+    act(() => currentScanTarget()?.('SHELFA'));
+    act(() => currentScanTarget()?.('ITEM1'));
+    expect(await screen.findByText(/1 item tapped/)).toBeInTheDocument();
   });
 
   it('submits every item tapped on the shelf, once each, without logging lookups', async () => {

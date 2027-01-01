@@ -58,6 +58,11 @@ class Station(Base):
     card_sign_in: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )
+    # Whether the waiting screen also shows the check-in code of whatever event
+    # is on in the station's room.
+    show_check_in: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),

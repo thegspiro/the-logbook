@@ -25,7 +25,9 @@ const isTextField = (target: EventTarget | null) =>
  * to that field.
  *
  * `onCode` answers whether it took the code. If it did, the reader's Enter goes
- * no further, or it would press whichever button was touched last.
+ * no further, or it would press whichever button was touched last. Keys are
+ * heard on the way down for the same reason: a control with its own key handler
+ * (a file box that opens its picker on Enter) would have acted already.
  */
 export function useCodeReader(enabled: boolean, onCode: (code: string) => boolean): void {
   const report = useRef(onCode);
@@ -37,6 +39,10 @@ export function useCodeReader(enabled: boolean, onCode: (code: string) => boolea
     if (!enabled) return;
     let typed = '';
     let lastKeyAt = 0;
+    const keep = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTextField(event.target)) {
         typed = '';
@@ -50,14 +56,14 @@ export function useCodeReader(enabled: boolean, onCode: (code: string) => boolea
       if (event.key === 'Enter') {
         const code = typed.trim();
         typed = '';
-        if (code.length >= SHORTEST_CODE && report.current(code)) event.preventDefault();
+        if (code.length >= SHORTEST_CODE && report.current(code)) keep(event);
       } else if (event.key.length === 1) {
         // A space inside a code would press the focused button too.
-        if (event.key === ' ' && typed) event.preventDefault();
+        if (event.key === ' ' && typed) keep(event);
         typed += event.key;
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [enabled]);
 }

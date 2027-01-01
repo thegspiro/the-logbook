@@ -18,7 +18,7 @@ Nothing else refers to them, so the previous release runs against the
 downgraded database; take a backup (``scripts/backup.sh``) first.
 
 Revision ID: c3a86e19f4d2
-Revises: b7f41c06d9e5
+Revises: 5b3e9c7d1f48
 Create Date: 2026-12-31 22:30:00.000000
 
 """
@@ -30,7 +30,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c3a86e19f4d2"
-down_revision: Union[str, None] = "b7f41c06d9e5"
+down_revision: Union[str, None] = "5b3e9c7d1f48"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

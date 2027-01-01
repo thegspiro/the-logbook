@@ -99,6 +99,7 @@ ALLOWLISTED_PUBLIC = {
     # station's current code from their own signed-in phone.
     ("stations.py", "get_device_status"),
     ("stations.py", "new_sign_in_code"),
+    ("stations.py", "get_room_check_in"),
     ("stations.py", "cancel_device_sign_in"),
     ("stations.py", "open_station"),
     # The device cookie again, then the member's own card and PIN: both checked

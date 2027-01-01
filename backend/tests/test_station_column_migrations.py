@@ -1,4 +1,4 @@
-"""``2d8f5a1c7e93``: member card sign-in at shared stations.
+"""``2d8f5a1c7e93`` and ``5b3e9c7d1f48``: columns added to shared stations.
 
 Run for real on uniquely named scratch tables with rows in them (CLAUDE.md
 pitfall #35), since DDL cannot ride in a rolled-back transaction.
@@ -16,16 +16,11 @@ from alembic.operations import Operations
 from app.core.config import settings
 from app.models.station import Station, StationPin
 
-_PATH = (
-    Path(__file__).resolve().parents[1]
-    / "alembic"
-    / "versions"
-    / "20261231_1100_2d8f5a1c7e93_station_card_sign_in.py"
-)
+_VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
 
 
-def _migration():
-    spec = importlib.util.spec_from_file_location("_station_card_sign_in", _PATH)
+def _migration(name: str):
+    spec = importlib.util.spec_from_file_location(f"_{name}", _VERSIONS / f"{name}.py")
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -33,7 +28,8 @@ def _migration():
     return module
 
 
-MIGRATION = _migration()
+MIGRATION = _migration("20261231_1100_2d8f5a1c7e93_station_card_sign_in")
+CHECK_IN = _migration("20261231_1300_5b3e9c7d1f48_station_room_check_in")
 
 
 def _run(engine, step) -> None:
@@ -51,6 +47,7 @@ def scratch(monkeypatch):
     } | {"PINS": prefix + "pins"}
     for name, table in names.items():
         monkeypatch.setattr(MIGRATION, name, table)
+    monkeypatch.setattr(CHECK_IN, "STATIONS", names["STATIONS"])
     engine = sa.create_engine(settings.SYNC_DATABASE_URL)
     with engine.connect() as conn:
         for name in ("STATIONS", "USERS"):
@@ -103,13 +100,30 @@ def test_the_downgrade_keeps_the_stations(scratch):
 
 
 @pytest.mark.integration
+def test_registered_stations_show_no_check_in_until_told_to(scratch):
+    _run(scratch, CHECK_IN.upgrade)
+    _run(scratch, CHECK_IN.upgrade)
+    assert CHECK_IN.COLUMN in Station.__table__.c
+    with scratch.connect() as conn:
+        shown = conn.exec_driver_sql(f"SELECT show_check_in FROM {CHECK_IN.STATIONS}")
+        assert [row[0] for row in shown] == [0, 0]
+    _run(scratch, CHECK_IN.downgrade)
+    _run(scratch, CHECK_IN.downgrade)
+    left = sa.inspect(scratch).get_columns(CHECK_IN.STATIONS)
+    assert [c["name"] for c in left] == ["id"]
+
+
+@pytest.mark.integration
 def test_missing_tables_are_a_no_op(monkeypatch):
     for name in ("STATIONS", "USERS", "PINS"):
         monkeypatch.setattr(MIGRATION, name, f"t{uuid.uuid4().hex[:6]}_absent")
+    monkeypatch.setattr(CHECK_IN, "STATIONS", MIGRATION.STATIONS)
     engine = sa.create_engine(settings.SYNC_DATABASE_URL)
     try:
         _run(engine, MIGRATION.upgrade)
         assert MIGRATION.PINS not in sa.inspect(engine).get_table_names()
         _run(engine, MIGRATION.downgrade)
+        _run(engine, CHECK_IN.upgrade)
+        _run(engine, CHECK_IN.downgrade)
     finally:
         engine.dispose()
