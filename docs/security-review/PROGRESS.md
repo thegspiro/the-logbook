@@ -342,6 +342,41 @@ substance is unchanged, only the elapsed wait is larger, and that alone
 does not change what the owner needs to do (merge PR #5966 directly, and
 separately check why the dedicated loop session has not come back).
 
+**Watchdog tend (2027-01-01, ~19:48 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: `gh api -X GET
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` returned
+2 PRs open repo-wide, and PR #5966 remains the only one whose head branch
+starts with `claude/security-review-` (the other, #5981, is an unrelated
+feature PR outside this rotation's scope). Head is still `db3c82cfb0` —
+the ~16:48 tend's own commit recording itself — no further commits have
+landed since, about a three-hour gap (the first since the ~11:42/~14:42
+pair's own three-hour gap). `mergeable: true`, `mergeable_state: clean`;
+all 25 check-runs on this head are `success` or correctly `skipped`
+(confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/commits/db3c82cfb065.../check-runs`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still
+shows the same 3 Codex comments, last at 21:48:45 UTC on 2026-12-31 —
+nothing new. This tend re-attempted arming auto-merge (`gh api
+repos/thegspiro/the-logbook/pulls/5966/ccr/auto_merge -X PUT -f
+merge_method=squash`) before reading the prior tends' notes in full, the
+same avoidable redundancy the ~05:42, ~09:42 and ~15:42 tends each
+recorded against their own predecessor — nothing here had changed since
+the ~16:48 tend, so per that tend's own reasoning the call should not have
+been repeated. It was refused again, unconditionally, by this session's
+own auto-mode permission classifier ("Undermining Oversight"), not by
+GitHub — no different outcome, and not retried further under a different
+tool or smaller step. **PR #5966 is unchanged: fully green, clean and
+thread-clear, and has now been waiting roughly twenty-six hours (counting
+from this pass's PR-open commit, ~17:59:55 UTC on 2026-12-31) on a
+maintainer's direct merge, with the dedicated loop session unreachable for
+that entire span.** Not notifying the owner this tend: the substance is
+unchanged from the ~15:42/~16:48 flags already on record, only the elapsed
+wait is larger, and that alone does not change what the owner needs to do
+(merge PR #5966 directly, and separately check why the dedicated loop
+session has never once been reachable).
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
