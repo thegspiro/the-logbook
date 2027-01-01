@@ -377,6 +377,38 @@ wait is larger, and that alone does not change what the owner needs to do
 (merge PR #5966 directly, and separately check why the dedicated loop
 session has never once been reachable).
 
+**Watchdog tend (2027-01-01, ~20:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: `gh api -X GET
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` returned
+2 PRs open repo-wide, and PR #5966 remains the only one whose head branch
+starts with `claude/security-review-` (the other, #5981, is an unrelated
+feature PR outside this rotation's scope). Head is still `e6a26352c3` —
+the ~19:48 tend's own commit recording itself — no further commits have
+landed in the roughly 53 minutes since. `mergeable: true`,
+`mergeable_state: clean`; all 25 check-runs on this head are `success` or
+correctly `skipped` (confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/commits/e6a26352c37a.../check-runs`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still shows
+the same 3 Codex comments, last at 21:48:45 UTC on 2026-12-31 — nothing new.
+**This tend did not re-attempt arming auto-merge**: the ~19:48 tend's own
+note already concluded the repeat attempt it made should not have been
+made, since nothing had changed since the ~16:48 tend that last tried it —
+that reasoning still applies here unchanged, so the call was not repeated a
+fifth time. **PR #5966 is unchanged: fully green, clean and thread-clear,
+and has now been waiting roughly twenty-seven hours (counting from this
+pass's PR-open commit, ~17:59:55 UTC on 2026-12-31) on a maintainer's
+direct merge, with the dedicated loop session unreachable for that entire
+span.** Notifying the owner this tend, departing from the last several
+tends' "nothing changed" standard: not because the substance changed, but
+because the owner was last notified at the ~21:45 UTC tend on 2026-12-31 —
+almost 23 hours before this one — and nothing since has confirmed that
+notice was seen or acted on. A second notice after that long a silence is
+judged worth the interruption; the next tend should return to the
+no-repeat-notification standard unless this one also goes unanswered for a
+similarly long span.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
