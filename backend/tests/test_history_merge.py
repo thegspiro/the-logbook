@@ -258,9 +258,12 @@ class TestMerge:
         keep = await record(began if same_start else date(1951, 1, 1), None)
         other = await record(began, term.id)
         merged = await _merge(db_session, dept, keep, other)
-        ((kept,),) = [period.titles for period in merged.service_periods]
-        await db_session.refresh(kept)
-        assert kept.position_term_id == (term.id if same_start else None)
+        (period,) = merged.service_periods
+        # Starts a year apart with no end known may be two terms: both stay,
+        # and only the one copied from the office carries it.
+        assert {t.held_from_date.year: t.position_term_id for t in period.titles} == (
+            {1950: term.id} if same_start else {1950: term.id, 1951: None}
+        )
 
     async def test_both_records_terms_in_one_office_are_kept(self, db_session, dept):
         service = HistoryService(db_session)

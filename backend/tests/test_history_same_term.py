@@ -30,6 +30,10 @@ def _term(began: int | None, ended: int | None) -> HistoricalMemberPeriodTitle:
         ((1952, 1954), (1954, 1958), False),
         ((1952, 1955), (1954, 1958), True),
         ((1952, None), (1952, 1958), True),
+        # Nothing says the earlier term lasted until the later one began.
+        ((2008, None), (2014, None), False),
+        ((2008, None), (2014, 2017), False),
+        ((2008, 2015), (2014, None), True),
     ],
 )
 def test_known_dates_tell_terms_apart(one, other, same):

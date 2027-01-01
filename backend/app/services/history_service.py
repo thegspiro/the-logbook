@@ -284,8 +284,8 @@ def same_term(
 ) -> bool:
     """Whether two entries for one title describe the same time in it.
 
-    They do where they start together, where their dates overlap, and where
-    no date known for both tells them apart. A term that ends in the year the
+    They do where they start together, where their known dates overlap, and
+    where one has no start to tell them apart by. A term that ends in the year the
     next begins does not overlap it. Two copied from different offices are two
     terms whatever their dates.
     """
@@ -303,6 +303,11 @@ def same_term(
         )
     if one.held_from_date == other.held_from_date:
         return True
+    if one.held_from_date and other.held_from_date:
+        later_start = max(one.held_from_date, other.held_from_date)
+        earlier = one if one.held_from_date < other.held_from_date else other
+        # With no end known, nothing says the earlier term lasted that long.
+        return earlier.held_to_date is not None and later_start < earlier.held_to_date
     return (one.held_from_date or date.min) < (other.held_to_date or date.max) and (
         other.held_from_date or date.min
     ) < (one.held_to_date or date.max)
