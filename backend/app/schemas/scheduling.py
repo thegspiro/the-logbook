@@ -1480,6 +1480,26 @@ class ShiftPatternResponse(UTCResponseBase):
     model_config = _response_config
 
 
+class PatternAutoGeneration(BaseModel):
+    """What automatic generation did with a pattern as it was created."""
+
+    shifts_created: int
+    driver_warnings: list[str] = Field(default_factory=list)
+    seat_warnings: list[str] = Field(default_factory=list)
+    # Why no shifts were made. The pattern itself is saved either way.
+    error: Optional[str] = None
+
+
+class ShiftPatternCreateResponse(ShiftPatternResponse):
+    """A new pattern, with the shifts automatic generation made from it.
+
+    ``auto_generated`` is null when automatic generation is off, or when the
+    pattern has no dates within the weeks it covers yet.
+    """
+
+    auto_generated: Optional[PatternAutoGeneration] = None
+
+
 class GenerateShiftsRequest(BaseModel):
     """Schema for requesting shift generation from a pattern"""
 

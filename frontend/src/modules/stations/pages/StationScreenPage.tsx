@@ -9,13 +9,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { Loader2, MonitorOff, Smartphone, WifiOff } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../../../stores/authStore';
 import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
 import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutNotice';
 import { CardSignIn } from '../components/CardSignIn';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
-import { useCardReader } from '../hooks/useCardReader';
+import { RoomCheckInPanel } from '../components/RoomCheckInPanel';
+import { StationCode } from '../components/StationCode';
+import { isPlausibleCardSerial } from '../../membership/constants/idCards';
+import { useCodeReader } from '../hooks/useCodeReader';
+import { useRoomCheckIn } from '../hooks/useRoomCheckIn';
 import { stationDeviceService } from '../services/api';
 import { setStationDevice } from '../setStationDevice';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
@@ -27,22 +30,22 @@ const OFFLINE_AFTER = 2;
 
 type Screen = DeviceStatus['state'] | 'starting' | 'offline';
 
-const Frame: React.FC<{ children: React.ReactNode; name?: string | null | undefined }> = ({ children, name }) => (
+interface FrameProps {
+  children: React.ReactNode;
+  name?: string | null | undefined;
+  /** Closer together, so two codes and their buttons fit a 7-inch screen. */
+  tight?: boolean;
+}
+
+const Frame: React.FC<FrameProps> = ({ children, name, tight }) => (
   <main
     id="main-content"
     tabIndex={-1}
-    className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6 text-center"
+    className={`flex min-h-dvh flex-col items-center justify-center text-center ${tight ? 'gap-3 p-3' : 'gap-6 p-6'}`}
   >
     {name && <p className="text-theme-text-primary text-2xl font-bold break-words sm:text-3xl">{name}</p>}
     {children}
   </main>
-);
-
-const Code: React.FC<{ value: string; label: string }> = ({ value, label }) => (
-  // White whatever the theme: a phone's camera needs the contrast.
-  <div className="rounded-xl bg-white p-4 shadow-lg">
-    <QRCodeSVG value={value} title={label} level="M" marginSize={2} className="h-[min(44vh,80vw,26rem)] w-auto" />
-  </div>
 );
 
 const StationScreenPage: React.FC = () => {
@@ -62,6 +65,8 @@ const StationScreenPage: React.FC = () => {
   const [signInCode, setSignInCode] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [takesCards, setTakesCards] = useState(false);
+  const [showsCheckIn, setShowsCheckIn] = useState(false);
+  const room = useRoomCheckIn(screen === 'waiting' && showsCheckIn);
   // Non-null while a member is using a card; `read` counts the cards shown.
   const [cardEntry, setCardEntry] = useState<{ card: string | null; read: number } | null>(null);
   const failures = useRef(0);
@@ -137,6 +142,7 @@ const StationScreenPage: React.FC = () => {
     setStationDevice(status.state !== 'unregistered');
     setName(status.station_name);
     setTakesCards(status.card_sign_in);
+    setShowsCheckIn(status.show_check_in);
     if (status.state === 'unregistered') {
       await setUp();
     } else if (status.state === 'waiting') {
@@ -197,11 +203,12 @@ const StationScreenPage: React.FC = () => {
   // somebody's phone, a card would open nothing.
   const cardsWork = screen === 'waiting' && takesCards && signInCode !== null && !visitUnknown;
   if (cardEntry && !cardsWork && !opening) setCardEntry(null);
-  const readCard = useCallback((card: string) => {
+  useCodeReader(cardsWork, (card) => {
+    if (!isPlausibleCardSerial(card)) return false;
     // A second card shown while the first is being checked is ignored.
     if (!openingRef.current) setCardEntry((entry) => ({ card, read: (entry?.read ?? 0) + 1 }));
-  }, []);
-  useCardReader(cardsWork, readCard);
+    return true;
+  });
   const closeCard = useCallback(() => setCardEntry(null), []);
 
   if (user?.station && !opening) return <Navigate to={STATION_HOME_PATH} replace />;
@@ -283,7 +290,7 @@ const StationScreenPage: React.FC = () => {
     return (
       <Frame>
         <h1 className="text-theme-text-primary text-3xl font-bold">Set up this station</h1>
-        <Code value={`${origin}/admin/stations#setup=${setupCode}`} label="Station setup code" />
+        <StationCode value={`${origin}/admin/stations#setup=${setupCode}`} label="Station setup code" />
         <p className="text-theme-text-secondary max-w-xl text-lg">
           Have your IT Manager scan this code, or enter it under Administration, Shared Stations.
         </p>
@@ -309,28 +316,53 @@ const StationScreenPage: React.FC = () => {
   }
 
   if (screen === 'waiting' && signInCode && !visitUnknown) {
+    const signInUrl = `${origin}/station-sign-in#${signInCode}`;
+    const useCard = takesCards && (
+      <button
+        type="button"
+        onClick={() => setCardEntry({ card: null, read: 0 })}
+        className={`btn-secondary font-semibold ${room?.events.length ? 'min-h-12 px-6 text-base' : 'min-h-14 px-8 text-lg'}`}
+      >
+        Use my card instead
+      </button>
+    );
+    const discardedNotice = discarded > 0 && (
+      <p role="status" className="alert-warning text-theme-alert-warning-text max-w-xl text-base">
+        {unsyncedDiscardedMessage(discarded)}
+      </p>
+    );
+    if (room?.events.length) {
+      return (
+        <Frame name={name} tight>
+          <h1 className="sr-only">Sign in at this station, or check in to the event</h1>
+          <div className="flex w-full max-w-5xl flex-col items-center gap-10 sm:flex-row sm:items-start sm:gap-6">
+            <RoomCheckInPanel room={room} />
+            <section
+              aria-labelledby="station-sign-in"
+              className="border-theme-surface-border flex min-w-0 flex-1 flex-col items-center gap-3 max-sm:border-t max-sm:pt-8 sm:border-l sm:pl-6"
+            >
+              <h2 id="station-sign-in" className="text-theme-text-primary text-2xl font-bold">
+                Use this station
+              </h2>
+              <StationCode half value={signInUrl} label="Sign-in code" />
+              <p className="text-theme-text-secondary text-base">Scan with your phone to sign in on this screen.</p>
+              {useCard}
+            </section>
+          </div>
+          {discardedNotice}
+        </Frame>
+      );
+    }
     return (
       <Frame name={name}>
         <h1 className="text-theme-text-primary text-3xl font-bold">Scan with your phone to sign in</h1>
-        <Code value={`${origin}/station-sign-in#${signInCode}`} label="Sign-in code" />
-        {takesCards && (
-          <button
-            type="button"
-            onClick={() => setCardEntry({ card: null, read: 0 })}
-            className="btn-secondary min-h-14 px-8 text-lg font-semibold"
-          >
-            Use my card instead
-          </button>
-        )}
+        <StationCode value={signInUrl} label="Sign-in code" />
+        {useCard}
         <p className="text-theme-text-secondary max-w-xl text-lg">
           Use your phone&apos;s camera. If this station signed you out for being idle, signing in within 30 minutes
           takes you back to the same page.
         </p>
-        {discarded > 0 && (
-          <p role="status" className="alert-warning text-theme-alert-warning-text max-w-xl text-base">
-            {unsyncedDiscardedMessage(discarded)}
-          </p>
-        )}
+        {discardedNotice}
       </Frame>
     );
   }

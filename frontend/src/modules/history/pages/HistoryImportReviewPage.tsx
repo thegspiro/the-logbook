@@ -213,7 +213,7 @@ export const HistoryImportReviewPage: React.FC = () => {
                 to="/history/people"
                 className="btn-secondary inline-flex items-center rounded-md px-3 py-2 text-sm"
               >
-                Go to past members
+                Go to member records
               </Link>
               <button
                 type="button"

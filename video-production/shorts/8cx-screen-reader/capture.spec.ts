@@ -1,19 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
-import {
-  SCALE,
-  SCREEN,
-  ZONE,
-  bottomMost,
-  centre,
-  prepare,
-  recordShots,
-  settle,
-  tap,
-  zoneDay,
-  zoned,
-} from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 
 /**
  * Short 8CX — "Using the App With a Screen Reader", on a phone.
@@ -333,7 +321,7 @@ test('capture 8cx-screen-reader', async ({ page }) => {
   const said = page.locator('#video-sr-said');
   const focus = page.locator('#video-sr-focus');
   const main = page.locator('#main-content');
-  const events = await bottomMost(page.getByRole('link', { name: 'Events', exact: true }));
+  const events = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Events', exact: true });
   const clear = () => page.evaluate(() => (window as unknown as { __videoSrClear: () => void }).__videoSrClear());
   const tabs = main.getByRole('tablist', { name: 'Event sections' });
 

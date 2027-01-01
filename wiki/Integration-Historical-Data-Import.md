@@ -137,6 +137,31 @@ overlap takes it.
   Nothing is written until the roster is, and the choices are kept with the
   import, so a second write honours them.
 
+## A meeting or drill in both files
+
+_(2026-12-31)_ The roster and the hours file can each hold the same business
+meeting or company drill. Whichever step runs second uses the calendar event the
+first one made, so it is on the calendar once.
+
+- A roster activity whose whole name says so ("Business Meeting", "Monthly
+  Company Meeting", "Company Drill", "Drill Night") is written as a Business
+  Meeting or Training event. Any other activity is an event of type Other. An
+  "Officers Meeting" or a "School fire drill" is an event of its own.
+- The meetings and drills steps look for an event of that type and name on the
+  same department date. For a meeting, the only business meeting at that time
+  counts too, whatever it is called. That includes one held in The Logbook or
+  brought in from an events CSV, but not a cancelled, draft or restricted event.
+- The roster puts its sign-ups on a meeting or drill event an hours import made,
+  never on one that was there before it. A meeting held in The Logbook that the
+  roster also lists gets a second event from the roster: leave that activity out,
+  or delete the extra event.
+- Undoing a step leaves an event another step still uses, or one it did not
+  make. An event the hours steps made and the roster used stays on the calendar
+  after both are undone; delete it there if it is not wanted.
+
+An activity you leave out is left out whether or not it has seats. Before, its
+events with no seats were still added to the calendar.
+
 ## Sign-ups with no recorded time
 
 _(2026-12-28)_ Signing up is not the same as being there. When the roster is
@@ -199,7 +224,8 @@ sign-ups can no longer change who attended. Reopen the event first.
 - **Is your events sheet already the attendance record?** Tick **The events
   sheet lists who attended, not who signed up** before writing the roster.
   Everyone on it is checked in and event managers are not asked about them.
-- **Business meetings** are not listed here; they have their own step.
+- **Business meetings** the hours file records are confirmed in their own step.
+  A sign-up for one on the roster is listed like any other event's.
 - **Rosters written before 2026-12-28** are compared when the roster is written
   again.
 - This covers imported history only. For new shifts and events, members check
@@ -325,11 +351,15 @@ into past meetings.
   first start to their last end; its date and times are the department's wall
   clock, as `MeetingsService.create_from_event` gives them.
 - **Which dates.** The last 24 months, counted back from today on the
-  department's calendar, and only dates at least `min_members` distinct
-  members logged (default 3, 1 to 50). A row whose member resolves to nobody
+  department's calendar, unless **How far back** says otherwise
+  (`meeting_settings.lookback_months`: 24, 36, 60, 120, or 0 for the whole
+  file, from 1900) _(2026-12-31)_. A meeting already made stays if the setting
+  is shortened later. Only dates at least `min_members` distinct
+  members logged are taken (default 3, 1 to 50). A row whose member resolves to nobody
   the department has yet is skipped and counted; run this step after the
   hours steps that create former members.
-- **What it writes.** Per date, a `business_meeting` event and a `business`
+- **What it writes.** Per date, a `business_meeting` event (or the one already
+  there, see [above](#a-meeting-or-drill-in-both-files)) and a `business`
   meeting in `draft`, linked by `event_id`. Attendance rows carry
   `recorded_via = historical_import`: present for the members on the date's
   rows, absent for every other current member whose current stint

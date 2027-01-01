@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KT",
+  "title": "Setting How Many Members Make a Quorum",
+  "callout": "Minutes → Settings → Quorum",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Twelve members came to this meeting, but quorum says No result. Nobody has set how many it needs.",
+      "caption": "Quorum: No result"
+    },
+    {
+      "id": "settings",
+      "say": "In minutes settings, open the Quorum section.",
+      "caption": "Settings → Quorum"
+    },
+    {
+      "id": "choose",
+      "say": "Under Quorum, choose a percentage of current members, or a number of members.",
+      "caption": "A percentage, or a number"
+    },
+    {
+      "id": "majority",
+      "say": "Fifty percent is met by exactly half. So for a majority, type fifty point zero one. Here, that's eleven of twenty. Then tap Save.",
+      "caption": "Majority = 50.01"
+    },
+    {
+      "id": "recount",
+      "say": "Back on the draft, tap Change the number needed, then Save and count again. Now quorum is met.",
+      "caption": "Save and count again"
+    },
+    {
+      "id": "meeting",
+      "say": "Does a vote need more, like a change to the bylaws? Give this meeting its own number. Two thirds is sixty-six point six seven.",
+      "caption": "This meeting only: 66.67"
+    },
+    {
+      "id": "result",
+      "say": "Now it needs fourteen, so quorum is not met. Every other meeting keeps the department's number.",
+      "caption": "Not Met (12 of 14 required)"
+    }
+  ]
+}

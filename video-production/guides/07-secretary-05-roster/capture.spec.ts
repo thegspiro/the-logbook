@@ -166,7 +166,7 @@ function member(
   first: string,
   last: string,
   rank: string,
-  extra: { status?: string; standing?: string; hired?: string; roles?: (typeof MEMBER_ROLE)[] } = {}
+  extra: { status?: string; cleared?: boolean; standing?: string; hired?: string; roles?: (typeof MEMBER_ROLE)[] } = {}
 ): Member {
   const standing = extra.standing ?? 'regular';
   return {
@@ -185,6 +185,7 @@ function member(
     mobile: null,
     photo_url: null,
     status: extra.status ?? 'active',
+    cleared_to_staff: extra.cleared ?? true,
     membership_type: LEGACY[standing] ?? standing,
     member_class: 'operational',
     member_status: standing,
@@ -203,14 +204,14 @@ const roster: Member[] = [
   member(3, 'Chris', 'Patel', 'lieutenant', { hired: '2012-02-20' }),
   member(4, 'Riya', 'Shah', 'firefighter', { roles: [TREASURER] }),
   member(5, 'Morgan', 'Lee', 'firefighter', { hired: '2017-05-08' }),
-  member(6, 'Sam', 'Okafor', 'firefighter', { status: 'leave' }),
+  member(6, 'Sam', 'Okafor', 'firefighter', { cleared: false }),
   member(7, 'Taylor', 'Brooks', 'probationary_firefighter', {
     status: 'probationary',
     standing: 'probationary',
     hired: dayKey(zoneDay(-150)),
   }),
-  member(8, 'Casey', 'Nguyen', 'firefighter', { status: 'inactive' }),
-  member(9, 'Avery', 'Kim', 'captain', { status: 'retired', standing: 'life', hired: '1994-01-10' }),
+  member(8, 'Casey', 'Nguyen', 'firefighter', { cleared: false }),
+  member(9, 'Avery', 'Kim', 'captain', { status: 'dropped_voluntary', standing: 'life', hired: '1994-01-10' }),
 ];
 const byId = (id: string) => roster.find((m) => m.id === id);
 const TAYLOR = 'u-brooks';
@@ -266,7 +267,7 @@ const SUMMARY = {
   metrics: [
     { key: 'active_members', label: 'Active', value: '5', context: 'across 1 membership type', fixed: false },
     { key: 'probationary_members', label: 'Probationary', value: '1', context: 'still on probation', fixed: false },
-    { key: 'inactive_members', label: 'Inactive', value: '1', context: 'on the roster, not active', fixed: false },
+    { key: 'not_cleared_members', label: 'Not cleared', value: '2', context: 'not cleared to staff', fixed: false },
   ],
   attention: [],
 };
@@ -410,6 +411,8 @@ async function mock(page: Page) {
             email: body.email ?? '',
             phone: body.phone ?? '',
             station: body.station ?? '',
+            // A new probationary member starts not cleared to staff.
+            cleared_to_staff: body.member_status !== 'probationary',
           };
           roster.push(created);
           return json(route, { ...record(created), temporary_password: null, directory_account: null }, 201);
@@ -464,7 +467,7 @@ async function mock(page: Page) {
           status: target.status,
           status_changed_at: null,
           status_change_reason: null,
-          allowed_next_statuses: ['leave', 'inactive', 'suspended', 'retired'],
+          allowed_next_statuses: ['suspended', 'dropped_voluntary', 'dropped_involuntary', 'deceased'],
         });
       }
       return route.fallback();
@@ -630,7 +633,9 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
   await recordShots(page, '07-secretary-05-roster', async (shot) => {
     await shot('hub', async () => {
       await expect(page.getByRole('heading', { name: 'Members Administration' })).toBeVisible();
-      await expect(page.getByRole('group', { name: 'Probationary' })).toContainText('still on probation');
+      await expect(
+        page.getByRole('list', { name: 'Headline metrics' }).getByRole('button', { name: 'Not cleared 2' })
+      ).toBeVisible();
       await centre(page, areas);
       for (const name of ['Roster', 'Add & Import', 'Settings']) {
         await expect(areas.getByRole('tab', { name, exact: true })).toBeVisible();
@@ -660,7 +665,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       const filter = main.getByRole('combobox', { name: 'Filter by status' });
       await expect(filter).toHaveValue('current');
       await centre(page, filter);
-      await choose(page, filter, 'leave');
+      await choose(page, filter, 'not_cleared');
       await expect(main.getByRole('link', { name: 'Sam Okafor', exact: true })).toBeVisible();
       await expect(main.getByRole('link', { name: 'Pat Morgan', exact: true })).toHaveCount(0);
       await page.waitForTimeout(1500);
@@ -724,7 +729,6 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
             { name: NEW.contact, relationship: NEW.relationship, phone: NEW.contactPhone, is_primary: true },
           ],
           send_welcome_email: true,
-          status: 'active',
           phone: NEW.phone,
           hire_date: TODAY,
           member_class: 'operational',
@@ -872,7 +876,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
     );
 
     await shot('own', async () => {
-      await expect(main.getByRole('button', { name: /^Pending Review/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(main.getByRole('tab', { name: /^Pending Review/ })).toHaveAttribute('aria-selected', 'true');
       const approve = main.getByRole('button', { name: /^Approve Alex Tester's Records and Minutes/ });
       await centre(page, approve);
       await page.waitForTimeout(600);

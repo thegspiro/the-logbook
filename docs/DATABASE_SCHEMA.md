@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**488 tables · 7429 columns · 1623 foreign keys**
+**491 tables · 7458 columns · 1632 foreign keys**
 
 ---
 
@@ -407,7 +407,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`historical_member_period_titles`](#historical_member_period_titles) | `HistoricalMemberPeriodTitle` | 9 | A title held during one service period. |
+| [`historical_member_period_titles`](#historical_member_period_titles) | `HistoricalMemberPeriodTitle` | 11 | A title held during one service period. |
 | [`historical_member_relations`](#historical_member_relations) | `HistoricalMemberRelation` | 8 | A family link between two people, stored once and read from both ends. |
 | [`historical_member_service_periods`](#historical_member_service_periods) | `HistoricalMemberServicePeriod` | 12 | One stretch of service. A person who left and rejoined has several. |
 | [`historical_members`](#historical_members) | `HistoricalMember` | 42 | A person who served the department, as the archive records them. |
@@ -453,7 +453,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`history_sources`](#history_sources) | `HistorySource` | 9 | One entry in a department's managed list of sources and donors. |
 | [`history_station_names`](#history_station_names) | `HistoryStationName` | 12 | One name or number a station went by for a while: "Station 3" until |
 | [`history_stations`](#history_stations) | `HistoryStation` | 31 | A station in the department's history: a firehouse, past or present. |
+| [`history_term_reviews`](#history_term_reviews) | `HistoryTermReview` | 11 | What has been said and settled about one position or rank term. |
 | [`history_titles`](#history_titles) | `HistoryTitle` | 11 | One entry in a department's managed list of historical titles. |
+| [`history_tracked_positions`](#history_tracked_positions) | `HistoryTrackedPosition` | 7 | Whether the Historian is told when one position changes hands. |
 
 ### IP Security
 
@@ -663,6 +665,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`member_position_terms`](#member_position_terms) | `MemberPositionTerm` | 15 | One stretch of time during which ``user_id`` held ``position_id``. |
+
+### Member_Rank_Term
+
+<sub>`app/models/member_rank_term.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`member_rank_terms`](#member_rank_terms) | `MemberRankTerm` | 8 | One stretch of time during which ``user_id`` held ``rank_code``. |
 
 ### Membership Pipeline
 
@@ -897,7 +907,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`station_codes`](#station_codes) | `StationCode` | 12 | A code on a station's screen, from being shown to being used once. |
 | [`station_pins`](#station_pins) | `StationPin` | 6 | The PIN a member enters after their ID card. It works only at stations. |
 | [`station_return_points`](#station_return_points) | `StationReturnPoint` | 5 | The page a member was on when a station signed them out for being idle. |
-| [`stations`](#stations) | `Station` | 13 |  |
+| [`stations`](#stations) | `Station` | 14 |  |
 
 ### Stored_File_Scan
 
@@ -6769,8 +6779,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
-| `period_id` | VARCHAR(36) | no | PK, FK |  | → `historical_member_service_periods.id` ON DELETE CASCADE |
-| `title_id` | VARCHAR(36) | no | PK, FK |  | → `history_titles.id` ON DELETE RESTRICT |
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `period_id` | VARCHAR(36) | no | FK, IDX |  | → `historical_member_service_periods.id` ON DELETE CASCADE |
+| `title_id` | VARCHAR(36) | no | FK, IDX |  | → `history_titles.id` ON DELETE RESTRICT |
 | `held_from_date` | DATE | yes |  |  |  |
 | `held_from_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
 | `held_from_circa` | BOOL | no |  | `0` |  |
@@ -6778,6 +6789,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `held_to_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
 | `held_to_circa` | BOOL | no |  | `0` |  |
 | `position_term_id` | VARCHAR(36) | yes | FK |  | → `member_position_terms.id` ON DELETE SET NULL |
+| `rank_term_id` | VARCHAR(36) | yes | FK |  | → `member_rank_terms.id` ON DELETE SET NULL |
+
+**Indexes**
+
+- `ix_hist_period_titles_period` (`period_id`)
+- `ix_hist_period_titles_title` (`title_id`)
 
 ### `historical_member_relations`
 
@@ -7912,6 +7929,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - UNIQUE `uq_history_station_facility` (`organization_id`, `facility_id`)
 - UNIQUE `uq_history_station_key` (`organization_id`, `name_key`)
 
+### `history_term_reviews`
+
+**HistoryTermReview** · `app/models/history.py`
+
+> What has been said and settled about one position or rank term. The change itself is read from the term; this holds only whether the Historian has been told of its start and its end, and has answered. The unique keys are what make a second notice, or a second answer, find the first (pitfall #36).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `position_term_id` | VARCHAR(36) | yes | FK |  | → `member_position_terms.id` ON DELETE CASCADE |
+| `rank_term_id` | VARCHAR(36) | yes | FK |  | → `member_rank_terms.id` ON DELETE CASCADE |
+| `start_notified_at` | DATETIME | yes |  |  |  |
+| `end_notified_at` | DATETIME | yes |  |  |  |
+| `start_settled_at` | DATETIME | yes |  |  |  |
+| `end_settled_at` | DATETIME | yes |  |  |  |
+| `settled_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `followed_since` | DATETIME | yes |  |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_term_reviews_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_history_review_position_term` (`position_term_id`)
+- UNIQUE `uq_history_review_rank_term` (`rank_term_id`)
+
 ### `history_titles`
 
 **HistoryTitle** · `app/models/history.py`
@@ -7935,6 +7981,27 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_history_title_key` (`organization_id`, `name_key`)
+
+### `history_tracked_positions`
+
+**HistoryTrackedPosition** · `app/models/history.py`
+
+> Whether the Historian is told when one position changes hands. One row for each rank, office and committee the department has, written the first time the list is needed. ``tracked_since`` is what keeps a department's existing officers from all being reported on that day, and is moved to the moment a position is switched back on.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `position_id` | VARCHAR(36) | yes | FK |  | → `positions.id` ON DELETE CASCADE |
+| `rank_code` | VARCHAR(100) | yes |  |  |  |
+| `is_tracked` | BOOL | no |  | `True` |  |
+| `tracked_since` | DATETIME | no |  |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_history_tracked_position` (`position_id`)
+- UNIQUE `uq_history_tracked_rank` (`organization_id`, `rank_code`)
 
 ## IP Security
 
@@ -10924,6 +10991,34 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - CHECK `ck_member_position_terms_date_order`: `ended_at IS NULL OR ended_at >= started_at`
 - UNIQUE `uq_member_position_terms_open` (`user_id`, `position_id`, `open_marker`)
 
+## Member_Rank_Term
+
+### `member_rank_terms`
+
+**MemberRankTerm** · `app/models/member_rank_term.py`
+
+> One stretch of time during which ``user_id`` held ``rank_code``. At most one open term per member, enforced by ``open_marker``: 1 while the term is open and NULL once it is closed, and MySQL treats NULLs in a unique key as distinct. ``rank_name`` is copied so a rank deleted later leaves its terms readable. ``user_id`` is CASCADE, as for position terms: the history is the member's.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `rank_code` | VARCHAR(100) | no |  |  |  |
+| `rank_name` | VARCHAR(200) | no |  |  |  |
+| `started_at` | DATETIME | yes |  |  |  |
+| `ended_at` | DATETIME | yes |  |  |  |
+| `open_marker` | INTEGER | yes |  | server default |  |
+
+**Indexes**
+
+- `ix_member_rank_terms_org_user` (`organization_id`, `user_id`)
+
+**Constraints**
+
+- CHECK `ck_member_rank_terms_date_order`: `ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at`
+- UNIQUE `uq_member_rank_terms_open` (`user_id`, `open_marker`)
+
 ## Membership Pipeline
 
 ### `membership_pipeline_steps`
@@ -12934,6 +13029,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `device_secret_hash` | VARCHAR(64) | yes | UQ |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `card_sign_in` | BOOL | no |  | `1` |  |
+| `show_check_in` | BOOL | no |  | `0` |  |
 | `created_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -16342,7 +16438,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (572 references)
+### → `users` (574 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16593,6 +16689,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_stations` | `created_by` | SET NULL | yes |
 | `history_stations` | `published_by` | SET NULL | yes |
 | `history_stations` | `updated_by` | SET NULL | yes |
+| `history_term_reviews` | `settled_by` | SET NULL | yes |
 | `history_titles` | `created_by` | SET NULL | yes |
 | `imported_signup_reviews` | `covered_by_user_id` | SET NULL | yes |
 | `imported_signup_reviews` | `resolved_by` | SET NULL | yes |
@@ -16693,6 +16790,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `member_position_terms` | `ended_by` | SET NULL | yes |
 | `member_position_terms` | `user_id` | CASCADE | no |
 | `member_qualifications` | `user_id` | CASCADE | no |
+| `member_rank_terms` | `user_id` | CASCADE | no |
 | `member_service_periods` | `created_by` | SET NULL | yes |
 | `member_service_periods` | `user_id` | CASCADE | no |
 | `member_size_preferences` | `user_id` | CASCADE | no |
@@ -16919,7 +17017,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (392 references)
+### → `organizations` (395 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17095,7 +17193,9 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_revisions` | `organization_id` | CASCADE | no |
 | `history_sources` | `organization_id` | CASCADE | no |
 | `history_stations` | `organization_id` | CASCADE | no |
+| `history_term_reviews` | `organization_id` | CASCADE | no |
 | `history_titles` | `organization_id` | CASCADE | no |
+| `history_tracked_positions` | `organization_id` | CASCADE | no |
 | `imported_signup_reviews` | `organization_id` | CASCADE | no |
 | `imported_source_records` | `organization_id` | CASCADE | no |
 | `instructor_qualifications` | `organization_id` | CASCADE | no |
@@ -17161,6 +17261,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `member_leaves_of_absence` | `organization_id` | CASCADE | no |
 | `member_position_terms` | `organization_id` | CASCADE | no |
 | `member_qualifications` | `organization_id` | CASCADE | no |
+| `member_rank_terms` | `organization_id` | CASCADE | no |
 | `member_service_periods` | `organization_id` | CASCADE | no |
 | `member_size_preferences` | `organization_id` | CASCADE | no |
 | `member_supervisor_assignments` | `organization_id` | CASCADE | no |
@@ -17467,7 +17568,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `storage_areas` | `location_id` | SET NULL | yes |
 | `training_records` | `location_id` | RESTRICT | yes |
 
-### → `positions` (14 references)
+### → `positions` (15 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17477,6 +17578,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `budgets` | `owner_position_id` | SET NULL | yes |
 | `event_audience_entries` | `position_id` | CASCADE | yes |
 | `history_clearance_steps` | `position_id` | SET NULL | yes |
+| `history_tracked_positions` | `position_id` | CASCADE | yes |
 | `issuance_allowances` | `role_id` | CASCADE | yes |
 | `member_position_terms` | `position_id` | SET NULL | yes |
 | `org_chart_nodes` | `position_id` | SET NULL | yes |
@@ -18386,6 +18488,20 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `leave_requests` | `extends_leave_id` | SET NULL | yes |
 | `leave_requests` | `leave_id` | SET NULL | yes |
 
+### → `member_position_terms` (2 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `historical_member_period_titles` | `position_term_id` | SET NULL | yes |
+| `history_term_reviews` | `position_term_id` | CASCADE | yes |
+
+### → `member_rank_terms` (2 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `historical_member_period_titles` | `rank_term_id` | SET NULL | yes |
+| `history_term_reviews` | `rank_term_id` | CASCADE | yes |
+
 ### → `org_chart_nodes` (2 references)
 
 | From table | Column | On delete | Nullable |
@@ -18728,12 +18844,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `minutes_closed_sessions` | `motion_id` | SET NULL | yes |
 
-### → `member_position_terms` (1 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `historical_member_period_titles` | `position_term_id` | SET NULL | yes |
-
 ### → `minutes_action_items` (1 references)
 
 | From table | Column | On delete | Nullable |
@@ -18924,7 +19034,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `grant_expenditures` | `grant_applications`, `grant_budget_items`, `users` |
 | `grant_notes` | `grant_applications`, `users` |
 | `historical_import_rows` | `historical_imports` |
-| `historical_member_period_titles` | `historical_member_service_periods`, `history_titles`, `member_position_terms` |
+| `historical_member_period_titles` | `historical_member_service_periods`, `history_titles`, `member_position_terms`, `member_rank_terms` |
 | `historical_member_service_periods` | `historical_members` |
 | `historical_staffing_rows` | `historical_staffing_files` |
 | `history_album_documents` | `history_albums`, `history_documents` |

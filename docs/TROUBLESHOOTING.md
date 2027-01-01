@@ -1472,7 +1472,7 @@ Meeting types are `business`, `special`, `committee`, `board`, `trustee`,
 For problems with the minutes themselves, see
 [Meeting Minutes Module Issues](#meeting-minutes-module-issues). For quorum,
 waivers and the attendance dashboard, see
-[Meeting: Configuring Quorum](#meeting-configuring-quorum),
+[Meeting: Quorum Shows "No result"](#meeting-quorum-shows-no-result),
 [Meeting: Granting an Attendance Waiver](#meeting-granting-an-attendance-waiver)
 and [Meeting: Secretary Attendance Dashboard](#meeting-secretary-attendance-dashboard).
 
@@ -2236,48 +2236,40 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 
 **Note**: Bulk overrides follow the same scope rules as individual overrides — they bypass tier/attendance checks only, NOT eligible_voters lists, role requirements, or double-vote prevention.
 
-#### Meeting: Configuring Quorum
+#### Meeting: Quorum Shows "No result"
 
-**Scenario**: The department wants quorum enforcement for meetings — the system should show whether enough members are present.
+**Symptoms**: The minutes list who attended, but **Quorum** reads **No result**.
 
-**Organization-Level Configuration**:
-Set `organization.settings.quorum_config`:
+**Causes and solutions**:
 
-```json
-{
-  "enabled": true,
-  "type": "percentage",
-  "threshold": 50.0
-}
-```
+1. **No quorum is set.** It starts off, and nothing is calculated until a
+   settings administrator chooses a percentage or a number of members under
+   **Minutes → Settings → Quorum**.
+2. **It was set after the roll was saved.** On the minutes page, select
+   **Change the number needed**, then **Save and count again**. Saving the roll
+   counts it again too, and so does approving the minutes.
+3. **No roll was taken.** Minutes approved with nobody on the roll have nothing
+   to count. Reopen them to add it.
 
-- `type`: `"percentage"` (of active members) or `"count"` (absolute number required)
-- `threshold`: the value (e.g., 50.0 for 50% or 10 for 10 members)
+See [Setting how many members make a quorum](./training/04-events-meetings.md#setting-how-many-members-make-a-quorum-2026-12-31).
 
-**Per-Meeting Override**:
-Use `PATCH /api/v1/minutes-records/{minutes_id}/quorum-config` to set `quorum_type` and `quorum_threshold` on a specific meeting, overriding the org default.
-
-**Checking Quorum**:
-
-- `GET /api/v1/minutes-records/{minutes_id}/quorum` returns `quorum_met`, `present_count`, `required_count`, and a description
-- Quorum recalculates automatically when attendees are marked present or removed
-
-**Common Issue**: Quorum says 0 present — ensure attendees have `present: true` in the meeting's attendee list.
-
-#### Meeting: Quorum Not Updating After Check-In
-
-**Symptoms**: Members are checking in but quorum still shows 0 present.
+#### Meeting: Quorum Count Looks Too Low
 
 **Causes**:
 
-1. Attendees are added to the meeting but not marked as `present: true`
-2. The org quorum config has `enabled: false`
+- Members are on the roll as **Excused** or **Absent**, which never count.
+- Your department does not count members who arrived late or left early, or
+  Retired Life members. See **Minutes → Settings → Quorum → Who counts**.
+- The meeting has its own number. The page then says **(this meeting only)**.
 
-**Solutions**:
+The line under the result says how the number needed was worked out, such as
+_"50.01% of 40 active members = 21 required"_.
 
-- Verify the meeting's `attendees` JSON array — each entry should have `"present": true`
-- Check `Organization Settings > quorum_config > enabled` is `true`
-- If using per-meeting override, verify both `quorum_type` and `quorum_threshold` are set on the meeting
+**For developers**: the department's figure is `settings.quorum_config`
+(`enabled`, `type` of `percentage` or `count`, `threshold`), saved through
+`PATCH /api/v1/organization/settings`. `PATCH` and `DELETE`
+`/api/v1/minutes-records/{minutes_id}/quorum-config` set and clear one meeting's
+own.
 
 #### Training: Configuring Peer Skill Evaluation Sign-Offs
 

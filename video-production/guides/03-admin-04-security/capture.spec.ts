@@ -709,6 +709,9 @@ async function mockSecurity(page: Page) {
     (url) => url.pathname === '/api/v1/auth/passkeys',
     (route) => json(route, { passkeys: [], max_passkeys: 3, available: true, allowed: true })
   );
+  await page.route('**/api/v1/station-sign-in/pin', (route) =>
+    json(route, { state: 'none', set_at: null, stations_take_cards: false })
+  );
   await page.route(`**/api/v1/users/${OWNER.id}/with-roles`, (route) => json(route, OWNER_RECORD));
   await page.route('**/api/v1/users/me/email-choices**', (route) =>
     json(route, { email_notifications: true, choices: [], always_sent: [] })

@@ -30,6 +30,21 @@ you out at five. Sign in to the same station again within 30 minutes and it open
 the page you were on. Pressing **Done** clears that, so the next sign-in starts at
 the station's home page.
 
+### Scanning an item
+
+At a station that opens Inventory, scan an item's label from any page. You do not
+have to tap a box first.
+
+- From the home screen or an item's page, the item opens at once.
+- From any other page, the station shows what you scanned, with a button to open it,
+  so nothing you were filling in is lost.
+- A page or window that takes codes, such as issuing, putting away or counting a shelf,
+  gets the scan itself. A search box you have tapped gets it too.
+- While any other window is open on the screen, scans do nothing. Close it first.
+- A shelf label names its storage area.
+
+You need to be allowed to see inventory. Scanning is off during a knowledge test.
+
 ### Without your phone: ID card and PIN
 
 You can also sign in with your ID card and a six-digit station PIN. Set the PIN
@@ -63,6 +78,24 @@ A station that loses its connection closes your page once the idle limit has pas
 
 Actions that ask you to confirm it is you, such as changing security settings,
 are not available at a station. Use your own device for those.
+
+### Checking in to an event in the room
+
+A station can also show the check-in code of an event in its room, beside the
+sign-in code, as the room's own display does. An IT Manager turns this on for
+each station: **Edit**, choose its **Room**, then tick **Show the room's event
+check-in**. It is off to begin with.
+
+- The code is there only while check-in is open for an event in that room. The
+  rest of the time the screen shows the sign-in code alone.
+- **Check in to the event** and **Use this station** are separate codes. The
+  first checks a member in on their own phone and leaves the station signed out.
+- If the event lets guests sign themselves in, **I am a guest** shows their code
+  for a minute.
+- When two events share the room, they take turns, ten seconds each.
+- Drafts, called-off events and events only some members can see never appear.
+- An ID card read here signs the member in to the station. It does not check
+  them in to the event.
 
 ## What you need
 
@@ -262,6 +295,8 @@ when its screen was last seen.
 - **Edit** changes its name, room and areas. New areas apply at once.
 - **Also take an ID card and PIN**, on the same form, is on to begin with. Untick it for
   a station that should open only by phone.
+- **Show the room's event check-in** puts an open event's code on the waiting
+  screen. See [Checking in to an event in the room](#checking-in-to-an-event-in-the-room).
 - **Switch off** signs out whoever is there and stops the station. **Switch on**
   brings it back.
 - **Replace screen** moves the station to another Pi. The old screen stops
@@ -294,18 +329,14 @@ These depend on the real screen, reader and network:
 - The on-screen keyboard appears over the full-screen browser when a box is
   touched, and does not cover the box.
 - Touch lands where the finger is, in the way the screen is mounted.
-- A USB barcode reader types into the inventory search box.
+- A USB barcode reader types into the inventory search box, and opens an item from the
+  home screen with no box selected.
 - The reader reads the code on a member's ID card from the waiting screen, and the
   station asks for the PIN.
 - **Connect to Wi-Fi** opens the network's page, and the station returns
   afterwards.
 - Buttons that print. The setup script stops files from being saved on the Pi, so
   print from another device if the station refuses.
-
-## Not included yet
-
-Scanning an item from any station screen and an event's check-in on the waiting
-screen are planned as separate changes.
 
 ## When something is wrong
 

@@ -318,7 +318,8 @@ Position]**
 
 **[SCREEN: Tap **Save Member**; the member on the roster]**
 
-> "Tap Save Member, and the new member is on the roster."
+> "Tap Save Member, and the new member is on the roster. They start not cleared
+> to staff until training or an officer clears them."
 
 **[SCREEN: The **Import** button]**
 
@@ -328,11 +329,6 @@ Position]**
 > "New member, added in a minute."
 
 **[CALLOUT: "CSV import for bulk roster upload"]**
-
-**[PRODUCTION NOTE — 2026-12-31. Since #5954 a new operational member who is
-probationary starts not cleared to staff and is emailed why. At the next recording add,
-after the save: "They start not cleared to staff until training or an officer clears
-them."]**
 
 **[PRODUCTION NOTE — 2026-11-19 PASS. Narration brought into line with the
 recorded short. The field is **Membership status** (guide 01), which starts at
@@ -5349,8 +5345,13 @@ attendance**, then **Save attendance**: "Attendance saved".]**
 `GET /minutes-records/{id}/quorum` runs `QuorumService.calculate_quorum` with
 `quorum_counting_in` from `backend/app/utils/minutes_settings.py`). Changing
 the switches needs **settings.manage**; anyone who manages minutes can read
-them. The quorum rule itself (eight members) is the department's quorum
-configuration and is not shown.
+them. The number of members needed (eight) is set on the same screen, above the
+switches; short 8KT covers it.
+
+**[PRODUCTION NOTE — 2026-12-31. The section now opens with **How many members
+a meeting needs**, set here to eight members, and the switches follow under
+**Who counts**, with one more for Retired Life members. **Save** also sends the
+number, unchanged. The narration still holds.]**
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8dg-who-counts-toward-quorum`).
 **Save** is asserted to PATCH `/organization/settings` with exactly
@@ -13757,11 +13758,11 @@ Photo Use Consent**.]**
 > "Each card shows only the name, rank, station and membership number. No
 > phone numbers, no email."
 
-**[0:37 — SCREEN: **Include inactive members** turned on; a retired captain's
-card appears, "#061 · Retired".]**
+**[0:37 — SCREEN: **Include suspended and former members** turned on; a former
+captain's card appears, "#061 · dropped voluntary".]**
 
-> "Inactive members are left out. Turn on Include inactive members to see
-> them too."
+> "Members who have left are not listed. Turn on Include suspended and former
+> members to see them too."
 
 **[0:42 — SCREEN: Back at the top: "Members set this themselves under My
 Account → Privacy → Privacy Choices; it cannot be changed on their behalf from
@@ -16608,11 +16609,11 @@ use Generate dues."]**
 > Treasurer bills the members."
 
 **[0:06 — SCREEN: Under **Dues Schedule**, tap **Annual Membership Dues
-(Annual)**: "$150.00 per member, due" the date, with **Generate dues** and
+(Annual)**: "$150.00 per member, first due" the date, with **Generate dues** and
 **Edit schedule**.]**
 
-> "Open Finance, then Dues, and tap the schedule. It shows the amount per
-> member and the due date."
+> "In Finance Administration, open Dues, and tap the schedule. It shows the
+> amount per member and the due date."
 
 **[0:12 — SCREEN: **Generate dues** opens the **Generate dues** confirmation:
 "Bill every active member $150.00 under "Annual Membership Dues", due …
@@ -16621,7 +16622,7 @@ again only adds members who joined since." Buttons **Not now** and
 **Generate dues**.]**
 
 > "Tap the Generate dues button. Every active member the schedule covers gets
-> a bill, probationary members too. Members on leave don't."
+> a bill, probationary members too. Suspended members don't."
 
 **[0:20 — SCREEN: **Generate dues**; the toast "Dues generated for 5
 members"; down the list, each member **Pending**, **Amount Due** $150.00,
@@ -22974,3 +22975,99 @@ member's list as **Draft** for good (reported, not changed). The handbook's
 station and owner can still be edited; corrected, with a dated note on how the
 request forms label each year. Narration scored 1.00 on all seven lines; the
 short runs 55 seconds with the end card.]**
+
+---
+
+## SHORT 8KT: Setting How Many Members Make a Quorum
+
+**Length:** 60 seconds
+**Extracted From:** Standalone (the handbook's "Setting how many members make a
+quorum", Events & Meetings)
+**Audience:** Secretaries who manage minutes and can change settings
+(**Manage minutes** and **Manage settings**)
+**Added:** 2026-12-31
+
+**[SCREEN: Draft minutes of a business meeting on a phone, twelve members
+present. Under the meeting times: **Quorum: No result**.]**
+
+> "Twelve members came to this meeting, but quorum says No result. Nobody has
+> set how many it needs."
+
+**[SCREEN: **Minutes Settings**; tap the **Quorum** section.]**
+
+> "In minutes settings, open the Quorum section."
+
+**[SCREEN: The **Quorum** list, on "No quorum: it is not calculated". Pick **A
+percentage of current members**.]**
+
+> "Under Quorum, choose a percentage of current members, or a number of
+> members."
+
+**[SCREEN: Type 50.01. The line beneath reads "With 20 current members today,
+11 must attend." Tap **Save**.]**
+
+> "Fifty percent is met by exactly half. So for a majority, type fifty point
+> zero one. Here, that's eleven of twenty. Then tap Save."
+
+**[SCREEN: Back on the draft, tap **Change the number needed**. **The
+department's: 50.01% of current members** is chosen. Tap **Save and count
+again**: "Met (12 of 11 required)".]**
+
+> "Back on the draft, tap Change the number needed, then Save and count again.
+> Now quorum is met."
+
+**[SCREEN: Open it again, choose **A percentage of current members**, type
+66.67, and tap **Save and count again**.]**
+
+> "Does a vote need more, like a change to the bylaws? Give this meeting its own
+> number. Two thirds is sixty-six point six seven."
+
+**[SCREEN: "Not Met (12 of 14 required)", "(this meeting only)".]**
+
+> "Now it needs fourteen, so quorum is not met. Every other meeting keeps the
+> department's number."
+
+**Production:** new footage (`8kt-set-the-quorum-number`). The screens are
+`QuorumCountingPanel` on `MinutesSettingsPage`, and `QuorumResult` with
+`MeetingQuorumDialog` on `MinutesDetailPage`. Asserted: **Save** sends
+`quorum_config: { enabled: true, type: "percentage", threshold: 50.01 }` with
+the four switches unchanged; the first **Save and count again** sends one
+`DELETE /minutes-records/{id}/quorum-config` and the second a `PATCH` of 66.67
+percent. The recount is mocked as `QuorumService.calculate_quorum` does it, with
+the requirement rounded up.
+
+---
+
+## SHORT 8KU: Why Am I Not Cleared to Staff?
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "What the Member Sees",
+Clearance to Staff)
+**Audience:** Every member
+**Added:** 2026-12-31
+
+**[SCREEN: On a phone, your own profile, at **Cleared to staff**: **Not cleared to staff**.]**
+
+> "Did an email say you're not cleared to staff? Your profile shows why."
+
+**[SCREEN: The reason, **Out of compliance**, with the officer's note.]**
+
+> "Here, the CPR card ran out. The officer's note says what to do about it."
+
+**[SCREEN: The lines beneath it.]**
+
+> "You can still sign in, take classes and vote. You just can't take a crew
+> seat."
+
+**[SCREEN: The card again.]**
+
+> "Other members can see that you're not cleared, but never why."
+
+**[SCREEN: The CPR class on the **Events** page. Tap **RSVP Now**.]**
+
+> "So fix what it lists. Find the class under Events, and tap RSVP Now."
+
+**[SCREEN: **Your RSVP** reads **Going**.]**
+
+> "You're going. When your new card is on record, the officers are told
+> automatically, and one of them confirms you're cleared."

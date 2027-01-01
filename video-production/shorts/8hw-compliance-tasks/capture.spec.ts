@@ -23,7 +23,7 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * An Awarded grant application with the two tasks the award created. On the
  * Compliance & Follow-Up tab, Add Task opens "Add Compliance Task": Task Type
  * Financial Report, a title, a due date three weeks out, priority High, and
- * Assigned To a current member (the picker leaves out a retired one, as
+ * Assigned To a current member (the picker leaves out one who has left, as
  * GrantDetailPage's isActiveAccount filter does). The POST
  * /grants/applications/{id}/compliance-tasks body is asserted exactly; the
  * stand-in server applies GrantService.create_compliance_task's rule
@@ -54,7 +54,12 @@ const TITLE = 'Six-Month Financial Report';
 
 const DANA = { id: '00000000-0000-4000-8000-000000000201', first: 'Dana', last: 'Whitfield', status: 'active' };
 const RILEY = { id: '00000000-0000-4000-8000-000000000202', first: 'Riley', last: 'Okafor', status: 'probationary' };
-const MORGAN = { id: '00000000-0000-4000-8000-000000000203', first: 'Morgan', last: 'Ellis', status: 'retired' };
+const MORGAN = {
+  id: '00000000-0000-4000-8000-000000000203',
+  first: 'Morgan',
+  last: 'Ellis',
+  status: 'dropped_voluntary',
+};
 const MEMBERS = [DANA, RILEY, MORGAN];
 const CURRENT = new Set(['active', 'probationary']);
 
@@ -356,7 +361,7 @@ test('capture 8hw-compliance-tasks', async ({ page }) => {
       await centre(page, tab);
       await tap(page, tab);
       await main.getByRole('heading', { name: 'Compliance & Follow-Up Tasks' }).waitFor();
-      await expect(main.locator('.card h4')).toHaveText(['Performance Report #1', 'Grant Closeout Report']);
+      await expect(main.locator('.card h3')).toHaveText(['Performance Report #1', 'Grant Closeout Report']);
       await page.waitForLoadState('networkidle');
       await centre(page, main.getByRole('heading', { name: 'Compliance & Follow-Up Tasks' }));
     });
@@ -395,7 +400,7 @@ test('capture 8hw-compliance-tasks', async ({ page }) => {
       await page.waitForTimeout(400);
       const assignee = dialog.getByRole('combobox', { name: /^Assigned To/ });
       await centre(page, assignee);
-      // The retired member is in the list the page reads, but not offered.
+      // The member who has left is in the list the page reads, but not offered.
       await expect(assignee.locator('option')).toHaveText(['Unassigned', ME, 'Dana Whitfield', 'Riley Okafor']);
       await choose(page, assignee, DANA.id);
       await page.waitForTimeout(400);

@@ -2444,8 +2444,9 @@ assigning a member, or a member signing up, would push them over the cap, a
 warning appears. It does not stop the assignment.
 
 **Automatic shift generation.** When on, active patterns keep creating shifts
-a chosen number of weeks ahead (up to 52). Nobody needs to select **Generate**
-each cycle.
+a chosen number of weeks ahead (up to 52). A new pattern gets its shifts when you
+save it _(2026-12-31)_, and every active pattern is topped up daily at 4:00 AM.
+Nobody needs to select **Generate** each cycle.
 
 ### Before and During the Shift
 
@@ -4525,7 +4526,16 @@ same one **New Pattern** uses, titled **Edit Pattern**.
 linked is refused: _"A shift template must be linked to the pattern before
 generating shifts"_.
 
-**To put shifts on the calendar:**
+**With automatic shift generation on, you do not have to do anything else**
+_(2026-12-31)_. Saving the pattern creates its shifts straight away, out to the
+**Weeks ahead** set in Scheduling Settings, and a run every morning at 4:00 AM
+keeps adding to them. The pattern reads _Shifts are added automatically every
+day, 12 weeks ahead_. **Generate shifts** stays as a smaller button for dates
+further out. A pattern that starts beyond the weeks ahead gets its shifts once
+its start date is within them. Turning the setting on, or resuming a paused
+pattern, takes effect at the next morning's run.
+
+**To put shifts on the calendar yourself:**
 
 1. Find the pattern and select **Generate Shifts**.
 2. Enter a **Start Date** and an **End Date**.

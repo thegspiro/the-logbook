@@ -8,7 +8,7 @@
  * the browser cannot show a question the server then ignores.
  */
 
-import { SuggestionIntakeQuestionType } from '../../../constants/enums';
+import { SuggestionIntakeQuestionType } from '../../../constants/suggestions';
 import { getVisibleFieldIds, type ConditionalField } from '../../../utils/formVisibility';
 import type { IntakeQuestion } from '../types/suggestions';
 

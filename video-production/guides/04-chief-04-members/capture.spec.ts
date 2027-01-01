@@ -640,15 +640,7 @@ function votingEligibility(p: Person) {
   };
 }
 
-const ACTIVE_NEXT = [
-  'probationary',
-  'inactive',
-  'suspended',
-  'leave',
-  'retired',
-  'dropped_voluntary',
-  'dropped_involuntary',
-];
+const ACTIVE_NEXT = ['probationary', 'suspended', 'dropped_voluntary', 'dropped_involuntary', 'deceased'];
 function statusChange(p: Person) {
   const left = p.id === LEE.id && state.dropped;
   return {
@@ -656,7 +648,7 @@ function statusChange(p: Person) {
     status: left ? 'dropped_voluntary' : 'active',
     status_changed_at: left ? iso(MORNING) : null,
     status_change_reason: left ? DROP_REASON : null,
-    allowed_next_statuses: left ? ['active', 'probationary', 'inactive', 'leave'] : ACTIVE_NEXT,
+    allowed_next_statuses: left ? ['active', 'probationary'] : ACTIVE_NEXT,
   };
 }
 
@@ -1092,9 +1084,13 @@ test('capture 04-chief-04-members', async ({ page }) => {
     scope.locator('.card').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
   await main.getByRole('heading', { name: nameOf(JORDAN), level: 1 }).waitFor({ timeout: 15_000 });
-  await heading('Compliance Summary').waitFor({ timeout: 15_000 });
-  await heading('Shift & Call History').waitFor({ timeout: 15_000 });
-  await heading('Qualifications').waitFor({ timeout: 15_000 });
+  /** Open one of the profile's tabs and wait for the card that shows it is up. */
+  const openTab = async (name: string, card: Locator) => {
+    await tap(page, main.getByRole('tab', { name, exact: true }));
+    await card.waitFor({ timeout: 15_000 });
+    await settle(page);
+  };
+  await heading('Emergency Contacts').waitFor({ timeout: 15_000 });
   await settle(page);
 
   await recordShots(page, '04-chief-04-members', async (shot) => {
@@ -1113,9 +1109,10 @@ test('capture 04-chief-04-members', async ({ page }) => {
 
     await shot('training', async () => {
       const summary = heading('Compliance Summary');
+      await openTab('Training', summary);
       await centre(page, summary);
-      await expect(main.getByText('At Risk', { exact: true })).toBeVisible();
-      await expect(main.getByText('4/5', { exact: true })).toBeVisible();
+      await expect(main.getByText('At Risk', { exact: true }).locator('visible=true').first()).toBeVisible();
+      await expect(main.getByText('4/5', { exact: true }).locator('visible=true').first()).toBeVisible();
       const certs = main.locator('li').filter({ hasText: 'EMT Certification' });
       await expect(certs).toContainText('On file');
       await expect(main.getByText('Expiring soon', { exact: true })).toBeVisible();
@@ -1126,10 +1123,10 @@ test('capture 04-chief-04-members', async ({ page }) => {
     });
 
     await shot('hours', async () => {
-      await centre(page, heading('Shift & Call History'));
+      await openTab('Shifts and hours', heading('Shift & Call History'));
       await expect(main.getByText('Year to date', { exact: true })).toBeVisible();
       await page.waitForTimeout(1800);
-      await centre(page, heading('Assigned Inventory'));
+      await openTab('Equipment', heading('Assigned Inventory'));
       await expect(main.locator('td[data-label="Item"]')).toContainText([
         'Structural Firefighting Helmet',
         'Turnout Coat',
@@ -1140,6 +1137,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
 
     await shot('private', async () => {
       const contacts = heading('Emergency Contacts');
+      await openTab('Overview', contacts);
       await centre(page, contacts);
       await expect(main.getByText('Sam Reyes', { exact: true })).toBeVisible();
       await expect(main.getByText('Primary', { exact: true })).toBeVisible();
@@ -1148,8 +1146,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
     });
 
     await shot('standing', async () => {
-      await centre(page, heading('Membership'));
-      await expect(main.getByText('Member since', { exact: true })).toBeVisible();
+      await openTab('Membership', heading('Reports To'));
       await expect(
         main.getByText(
           'You see this because you manage members. Other members see a status only when it is not Active.'
@@ -1157,11 +1154,13 @@ test('capture 04-chief-04-members', async ({ page }) => {
       ).toBeVisible();
       await page.waitForTimeout(1500);
       await centre(page, heading('Reports To'));
-      await expect(main.getByText(nameOf(PAT), { exact: true })).toBeVisible();
+      await expect(main.getByText(nameOf(PAT), { exact: true }).locator('visible=true').first()).toBeVisible();
       await page.waitForTimeout(1200);
+      await openTab('Training', heading('Qualifications'));
       await centre(page, heading('Qualifications'));
-      await expect(main.getByText('Driver / Operator')).toBeVisible();
-      await expect(heading('Voting eligibility')).toBeVisible();
+      await expect(main.getByText('Driver / Operator').locator('visible=true').first()).toBeVisible();
+      await page.waitForTimeout(1200);
+      await openTab('Voting', heading('Voting eligibility'));
       await page.waitForTimeout(1500);
     });
 
@@ -1241,7 +1240,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       async () => {
         await page.goto(`/members/${LEE.id}`);
         await main.getByRole('heading', { name: nameOf(LEE), level: 1 }).waitFor({ timeout: 15_000 });
-        await heading('Qualifications').waitFor({ timeout: 15_000 });
+        await heading('Emergency Contacts').waitFor({ timeout: 15_000 });
         await settle(page);
       }
     );
@@ -1252,7 +1251,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       await expect(statusButton('Active')).toBeVisible();
       await page.waitForTimeout(900);
       const open = main.getByRole('button', { name: 'Preview property return', exact: true });
-      await centre(page, heading('Membership'));
+      await openTab('Membership', open);
       await tap(page, open);
       await preview.waitFor();
       await expect(preview.locator('td[data-label="Item"]')).toContainText([
@@ -1310,7 +1309,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       await expect(statusButton('Dropped (voluntary)')).toBeVisible();
       await page.waitForTimeout(1200);
       const undo = main.getByTestId('undo-drop');
-      await centre(page, heading('Membership'));
+      await centre(page, heading('Account status'));
       await expect(main.getByTestId('status-change-reason')).toContainText(DROP_REASON);
       await expect(undo).toContainText('Dropped by mistake? You can undo this drop until');
       await expect(main.getByRole('button', { name: 'Preview property return' })).toHaveCount(0);

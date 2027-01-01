@@ -34,6 +34,7 @@ import { AlertTriangle, Box, Check, CloudOff, Loader2, Nfc, Package, X } from 'l
 import { inventoryService } from '../../../services/api';
 import { useNfcScanner } from '../../../hooks/useNfcScanner';
 import { useScanFeedback } from '../../../hooks/useScanFeedback';
+import { useScanTarget } from '../../../hooks/useScanTarget';
 import { ScanSuccessFlash } from '../../../components/ux/ScanSuccessFlash';
 import { parseInventoryTagCode } from '../../../constants/nfc';
 import { getErrorMessage, isNetworkError } from '../../../utils/errorHandling';
@@ -346,9 +347,8 @@ export const InventoryPutAwayPage: React.FC = () => {
   const { supported, scanning, error: scanError, unavailableReason, start, stop } = useNfcScanner({ onTag });
   useEffect(() => () => stop(), [stop]);
 
-  const handleTypedSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const serial = typedSerial.replace(/[^0-9A-Za-z]/g, '');
+  const enterSerial = (entered: string) => {
+    const serial = entered.replace(/[^0-9A-Za-z]/g, '');
     if (serial.length < 4) {
       setError('Enter the tag’s serial number (at least 4 letters or digits).');
       return;
@@ -356,6 +356,14 @@ export const InventoryPutAwayPage: React.FC = () => {
     setTypedSerial('');
     enqueue({ kind: 'tag', code: null, serial });
   };
+
+  const handleTypedSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    enterSerial(typedSerial);
+  };
+
+  const serialFormRef = useRef<HTMLFormElement>(null);
+  useScanTarget(serialFormRef, enterSerial);
 
   const areaOptions = useMemo(() => [...areas].sort((a, b) => a.name.localeCompare(b.name)), [areas]);
 
@@ -495,7 +503,7 @@ export const InventoryPutAwayPage: React.FC = () => {
               <p className="text-theme-text-muted text-xs">{unavailableReason}</p>
             )}
 
-            <form onSubmit={handleTypedSubmit} className="flex flex-col gap-2 sm:flex-row">
+            <form ref={serialFormRef} onSubmit={handleTypedSubmit} className="flex flex-col gap-2 sm:flex-row">
               <label className="sr-only" htmlFor="put-away-serial">
                 Tag serial number
               </label>

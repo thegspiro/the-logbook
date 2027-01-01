@@ -916,6 +916,11 @@ class TestAreas:
     def test_paths_outside_the_api_are_closed(self):
         assert not station_allows(["inventory"], "GET", "/inventory/items")
 
+    def test_a_scanned_item_is_looked_up_only_where_inventory_opens(self):
+        lookup = f"{V1}/inventory/lookup"
+        assert station_allows(["inventory"], "GET", lookup)
+        assert not station_allows(["events", "medical_supplies"], "GET", lookup)
+
     def test_a_retired_area_opens_nothing(self):
         assert not station_allows(["gone"], "GET", f"{V1}/inventory/items")
 
@@ -3734,3 +3739,136 @@ class TestMyStationPin:
         done = await office.delete(f"/users/{member.id}/passkeys/{passkey.id}")
         assert done.status_code == 200, done.text
         assert await StationPinService(db_session).get(member.id) is None
+
+
+@pytest.mark.integration
+class TestRoomCheckIn:
+    """The waiting screen's code for the event in the station's room."""
+
+    async def _room(self, db, org, **fields) -> Location:
+        values = {"name": "Meeting hall", "display_code": uuid.uuid4().hex[:8]}
+        room = Location(organization_id=org.id, **{**values, **fields})
+        db.add(room)
+        await db.flush()
+        return room
+
+    async def _event(self, db, manager, room, title="Monthly drill", **fields):
+        now = datetime.now(timezone.utc)
+        event = Event(
+            **{
+                "id": str(uuid.uuid4()),
+                "organization_id": manager.organization_id,
+                "title": title,
+                "event_type": EventType.PUBLIC_EDUCATION,
+                "start_datetime": now - timedelta(minutes=30),
+                "end_datetime": now + timedelta(hours=1),
+                "location_id": room.id,
+                "created_by": manager.id,
+                **fields,
+            }
+        )
+        db.add(event)
+        await db.flush()
+        return event
+
+    async def _shown(self, screen) -> dict:
+        answer = await screen.get("/station-device/check-in")
+        assert answer.status_code == 200, answer.text
+        return answer.json()
+
+    async def test_shows_a_code_that_checks_members_in(
+        self, client, db_session, department, manager
+    ):
+        room = await self._room(db_session, department)
+        event = await self._event(db_session, manager, room)
+        screen, made, _ = await _registered(
+            client, db_session, manager, location_id=room.id, show_check_in=True
+        )
+        assert made["show_check_in"] is True
+        status = (await screen.get("/station-device/status")).json()
+        assert status["show_check_in"] is True
+
+        shown = await self._shown(screen)
+        assert [e["event_name"] for e in shown["events"]] == ["Monthly drill"]
+        assert event_check_in_code.admits(shown["events"][0]["check_in_code"], event)
+        assert shown["events"][0]["guest_display_code"] is None
+        assert shown["timezone"] == department.timezone
+
+    async def test_a_guest_code_needs_an_event_that_takes_guests(
+        self, client, db_session, department, manager
+    ):
+        room = await self._room(db_session, department)
+        await self._event(db_session, manager, room, allow_guest_check_in=True)
+        screen, _, _ = await _registered(
+            client, db_session, manager, location_id=room.id, show_check_in=True
+        )
+        [event] = (await self._shown(screen))["events"]
+        assert event["guest_display_code"] == room.display_code
+
+    async def test_only_what_is_open_in_that_room_is_shown(
+        self, client, db_session, department, manager
+    ):
+        room = await self._room(db_session, department)
+        elsewhere = await self._room(db_session, department, name="Bay")
+        later = datetime.now(timezone.utc) + timedelta(hours=8)
+        await self._event(db_session, manager, elsewhere, "In the bay")
+        await self._event(db_session, manager, room, "Draft", is_draft=True)
+        await self._event(db_session, manager, room, "Called off", is_cancelled=True)
+        await self._event(
+            db_session,
+            manager,
+            room,
+            "Tonight",
+            start_datetime=later,
+            end_datetime=later + timedelta(hours=1),
+        )
+        screen, _, _ = await _registered(
+            client, db_session, manager, location_id=room.id, show_check_in=True
+        )
+        assert (await self._shown(screen))["events"] == []
+
+    async def test_nothing_is_shown_until_an_it_manager_turns_it_on(
+        self, client, db_session, department, manager
+    ):
+        room = await self._room(db_session, department)
+        await self._event(db_session, manager, room)
+        screen, made, office = await _registered(
+            client, db_session, manager, location_id=room.id
+        )
+        assert made["show_check_in"] is False
+        assert (await self._shown(screen))["events"] == []
+
+        path = f"/stations/{made['id']}"
+        on = await office.patch(path, json={"show_check_in": True})
+        assert on.status_code == 200, on.text
+        assert len((await self._shown(screen))["events"]) == 1
+
+        await office.patch(path, json={"location_id": None})
+        status = (await screen.get("/station-device/status")).json()
+        assert status["show_check_in"] is False
+        assert (await self._shown(screen))["events"] == []
+
+    async def test_an_archived_room_shows_nothing(
+        self, client, db_session, department, manager
+    ):
+        room = await self._room(db_session, department)
+        await self._event(db_session, manager, room)
+        screen, _, _ = await _registered(
+            client, db_session, manager, location_id=room.id, show_check_in=True
+        )
+        room.is_active = False
+        await db_session.flush()
+        assert (await self._shown(screen))["events"] == []
+
+    async def test_only_a_station_that_is_on_is_answered(
+        self, client, db_session, department, manager
+    ):
+        room = await self._room(db_session, department)
+        await self._event(db_session, manager, room)
+        screen, made, office = await _registered(
+            client, db_session, manager, location_id=room.id, show_check_in=True
+        )
+        # A phone, even an IT Manager's, is not a station.
+        assert (await office.get("/station-device/check-in")).status_code == 409
+        await office.post(f"/stations/{made['id']}/turn-off")
+        assert (await screen.get("/station-device/check-in")).status_code == 409

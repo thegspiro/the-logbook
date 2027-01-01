@@ -7,6 +7,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, CameraOff, ScanLine } from 'lucide-react';
 import { useHtml5Scanner } from '../../../hooks/useHtml5Scanner';
+import { useScanTarget } from '../../../hooks/useScanTarget';
 import { useScanFeedback } from '../../../hooks/useScanFeedback';
 import {
   BARCODE_SCAN_CONFIG,
@@ -51,6 +52,9 @@ export const ScanCodeField: React.FC<ScanCodeFieldProps> = ({ viewportId, label,
     });
   };
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useScanTarget(formRef, submit);
+
   const { scanning, startScanner, stopScanner, flashlightSupported, flashlightOn, toggleFlashlight } = useHtml5Scanner({
     viewportId,
     scanConfig: BARCODE_SCAN_CONFIG,
@@ -77,6 +81,7 @@ export const ScanCodeField: React.FC<ScanCodeFieldProps> = ({ viewportId, label,
   return (
     <div className="space-y-2">
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           submit(value);

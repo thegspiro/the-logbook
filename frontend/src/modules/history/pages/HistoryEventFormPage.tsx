@@ -7,7 +7,7 @@
  * public event keeps its cleared version until the change is cleared.
  */
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
@@ -19,7 +19,7 @@ import { EventPeopleEditor } from '../components/EventPeopleEditor';
 import { ListEntrySelect } from '../components/ListEntrySelect';
 import { PartialDateInput } from '../components/PartialDateInput';
 import { RecordLinksPicker } from '../components/RecordLinksPicker';
-import { historyEventService, historyListService, historyMediaService } from '../services/api';
+import { historyEventService, historyListService, historyMediaService, historyService } from '../services/api';
 import type { EditKind, EventFullView, HistoryListEntry, HistorySource } from '../types';
 import {
   EMPTY_EVENT_FORM,
@@ -32,9 +32,13 @@ import {
 export const HistoryEventFormPage: React.FC = () => {
   const { eventId } = useParams();
   const isEdit = Boolean(eventId);
+  // Opened from a person's record to add an event they took part in: they are
+  // on it from the start, and saving or leaving goes back to them.
+  const [searchParams] = useSearchParams();
+  const fromPerson = isEdit ? null : searchParams.get('person');
   const navigate = useNavigate();
   const [item, setItem] = useState<EventFullView | null>(null);
-  const [form, setForm] = useState<EventForm | null>(isEdit ? null : EMPTY_EVENT_FORM);
+  const [form, setForm] = useState<EventForm | null>(isEdit || fromPerson ? null : EMPTY_EVENT_FORM);
   const [stations, setStations] = useState<HistoryListEntry[]>([]);
   const [types, setTypes] = useState<HistoryListEntry[]>([]);
   const [sources, setSources] = useState<HistorySource[]>([]);
@@ -47,6 +51,10 @@ export const HistoryEventFormPage: React.FC = () => {
   const cancel = useDiscardGuard({
     isDirty: form !== opened,
     onClose: () => {
+      if (fromPerson) {
+        void navigate(`/history/people/${fromPerson}?tab=events`);
+        return;
+      }
       const kept = item?.id;
       void navigate(kept ? `/history/events/${kept}` : '/history/events');
     },
@@ -65,7 +73,28 @@ export const HistoryEventFormPage: React.FC = () => {
       .listSources(true)
       .then(setSources)
       .catch(() => setSources([]));
-    if (!eventId) return;
+    if (fromPerson) {
+      let cancelled = false;
+      historyService
+        .getPerson(fromPerson)
+        .then((person) => {
+          // A late answer must not empty a form somebody has started on.
+          if (cancelled) return;
+          const started = {
+            ...EMPTY_EVENT_FORM,
+            members: [{ member_id: person.id, display_name: person.display_name, role: '' }],
+          };
+          setForm(started);
+          setOpened(started);
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) setError(getErrorMessage(err, 'Unable to load this person.'));
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (!eventId) return undefined;
     historyEventService
       .getEvent(eventId)
       .then((loaded) => {
@@ -79,7 +108,8 @@ export const HistoryEventFormPage: React.FC = () => {
         setOpened(filled);
       })
       .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this event.')));
-  }, [eventId]);
+    return undefined;
+  }, [eventId, fromPerson]);
 
   if (error) {
     return (
@@ -111,6 +141,7 @@ export const HistoryEventFormPage: React.FC = () => {
       if (item) {
         saved = await historyEventService.updateEvent(item.id, {
           ...eventForUpdate(form),
+          expected_revision_number: item.revision_number,
           edit_kind: editKind,
           edit_note: editNote.trim() || undefined,
         });
@@ -120,7 +151,7 @@ export const HistoryEventFormPage: React.FC = () => {
         saved = await historyEventService.createEvent(payload);
       }
       toast.success(item ? 'Saved' : 'Event added as a draft');
-      void navigate(`/history/events/${saved.id}`);
+      void navigate(fromPerson ? `/history/people/${fromPerson}?tab=events` : `/history/events/${saved.id}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not save this event'));
     } finally {

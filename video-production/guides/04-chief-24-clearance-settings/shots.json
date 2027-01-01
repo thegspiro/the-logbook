@@ -1,0 +1,61 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 9: DECIDE WHO IS CLEARED TO STAFF",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 9",
+  "title": "Decide Who Is Cleared to Staff",
+  "callout": "Members Admin → Settings → Clearance to Staff",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "open",
+      "section": "What it decides",
+      "say": "Clearance to staff is whether a member may take a crew seat. This page, in the Members Admin settings, is where your department decides what counts. Every change saves by itself."
+    },
+    {
+      "id": "lapses",
+      "section": "What counts",
+      "say": "Every lapse starts off. Turn on the ones your bylaws already treat as a reason to stand down. Here, that's an expired certification. Then choose which one, C P R."
+    },
+    {
+      "id": "timing",
+      "say": "Set how early the member is warned, here sixty days before, and the grace period, here fourteen days after. The member is emailed first, and always."
+    },
+    {
+      "id": "notice",
+      "say": "Shortest notice is for a card that lapsed long before you turned this on. The member still gets this many days after the first email."
+    },
+    {
+      "id": "back",
+      "section": "Coming back",
+      "say": "Leave this switch off, and an officer confirms each return. Turn it on, and a member is cleared as soon as everything is fixed."
+    },
+    {
+      "id": "training",
+      "section": "Members in training",
+      "say": "New probationary members start not cleared. Tick your recruit school here, and finishing it clears them."
+    },
+    {
+      "id": "stops",
+      "section": "What each reason stops",
+      "say": "Last, choose what each reason stops. Crew seats always stop. A member who is out of compliance can't ride in a training seat either. If you'd rather have them riding along while they catch up, turn that off."
+    },
+    {
+      "id": "later",
+      "section": "Changing it later",
+      "say": "You can change any of this later. Members keep the seats and sign-ups they already have, and every change is kept in the audit log."
+    },
+    {
+      "id": "outro",
+      "say": "One tip. Tell your members before you turn a lapse on, because everyone near the limit is emailed the next day."
+    }
+  ]
+}

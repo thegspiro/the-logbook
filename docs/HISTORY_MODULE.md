@@ -65,9 +65,10 @@ position: an officer can only assign what they hold (owner decision,
   _(2026-12-26)_ Each office and committee in `member_position_terms` is copied
   too, as a dated title on the period it began in; one still held ends on the
   day they left. A title the list lacks is added. A second spell in the same
-  office, or a retired title, goes in the period's notes, because a period
-  carries each title once. `historical_member_period_titles.position_term_id`
-  records which term a title came from. Terms entered later are not added.
+  office is an entry of its own; a retired title goes in the period's notes.
+  `historical_member_period_titles.position_term_id`
+  records which term a title came from, and `rank_term_id` which time in a rank,
+  so either side can be renamed since. Terms entered later are not added.
   Why or how they left is not copied. Where a linked record already exists its
   open service period is closed instead; service the Historian has already
   written down is left alone. The list and the person's page mark an automatic
@@ -95,12 +96,79 @@ position: an officer can only assign what they hold (owner decision,
   `expected_revision_number`, the record's `revision_number` when the form was
   opened. A record changed since is refused with a 409, so an old form cannot
   undo a departure recorded in the meantime. Reload and enter the change again.
+- **Dates and positions are edited apart** _(2026-12-31, owner decision)_: the
+  person page has a tab to a section (`?tab=`): Overview, Positions, Events,
+  Family, Photos and documents, Timeline. **Edit dates** on Overview changes when
+  they joined and left; **Positions** adds, corrects and removes one position at a
+  time, each with its own dates. Both send the whole list to
+  `PUT /people/{id}/periods` with the other's part unchanged, so only one of the
+  two can be open at once. A reader gets a tab only where there is something to
+  read.
+- **A title can be held more than once in a period** _(2026-12-31)_: Captain
+  2008–2010 and again 2014–2017. `historical_member_period_titles` has its own
+  `id`; before, the period and title were its key. A position is placed in the
+  period its dates fall in, and the Historian is asked only when they do not
+  settle it. Each entry is sent back with its `held_id`, so an unchanged one keeps
+  its row and the office it was copied from. Merging two titles, or two people,
+  treats overlapping terms in one title as the same term and keeps the rest apart
+  (`same_term`). Each kept entry answers for one other at most, and where an
+  undated entry could be any of several terms all of them are kept
+  (`repeated_terms`).
+- **Events from a person's record** _(2026-12-31)_:
+  `PUT /people/{id}/events/{event_id}` adds the person to an event or changes
+  their role, and `DELETE` takes them off, without touching anyone else on it.
+  Each is a **substantial** edit of the event, as the same change on the event's
+  own form is.
+- **Members still serving** _(2026-12-31, owner decision)_: the keepers can start
+  and write a record for anybody on the roster. `GET /people/serving` lists them
+  with what they hold, and `GET /people?serving=` splits the records themselves.
+  A serving member's record shows what they hold today (`held_now`) from the
+  membership record. The Historian cannot enter it: `PUT /people/{id}/periods`
+  refuses a new position with no last day for somebody still on the roster.
+- **Changes of rank and office** _(2026-12-31, owner decision)_:
+  see [below](#position-changes-2026-12-31).
 - **Titles** (`history_titles`): one list per department, pre-filled once from
   current ranks and positions (not "Member"). Records point at an entry, so a
   rename corrects every record; a new title is added deliberately; a title is
   retired, never deleted, except by merging it into another.
 - **Family links**: stored once from one side (A `parent_of` B) and shown from
   both. Duplicate links between two people are refused.
+
+## Position changes _(2026-12-31)_
+
+When a tracked rank, office or committee changes hands on the membership side,
+the keepers are asked to confirm the dates (`history_position_changes.py`).
+Nothing is on anybody's record until they do, and no answer changes access.
+
+- **Where the changes come from.** `member_position_terms` already dated offices
+  and committees. `member_rank_terms` does the same for ranks: a flush hook
+  writes it whenever `users.rank` changes, whichever screen or import did it.
+  The migration starts one open term for each ranked member with no start date,
+  because the day they took it was never kept.
+- **What is tracked** (`history_tracked_positions`): the chief ranks
+  (`fire_chief`, `deputy_chief`, `assistant_chief`) and every office are on until
+  the Historian says otherwise; other ranks and committees are off. The choice is
+  under **Positions to track** in the module's settings. Switching one on asks
+  about changes from then on, never earlier ones. A retired rank stays listed
+  while somebody holds it or it was followed before, since its holders keep it.
+  Deleting a followed office ends it for its holders, and that is asked about too;
+  a change already waiting on a rank or office outlasts it.
+- **One time or two.** A position taken off somebody and given back within a day
+  is one time in it, unless the Historian has already confirmed the day they
+  left: then it is a new one, and its first day is asked.
+- **What is asked.** One person leaving and one person taking a position is a
+  handover, confirmed together. Anything else, such as a seat on a board, is
+  asked about per person. Each date starts as the day of the change, by the
+  department's calendar, and can be altered: access is often given before the
+  official day. A change put back the same day is not asked about.
+- **What an answer does.** Confirming writes the position to the member's record,
+  starting a draft if they have none. That draft leaves out the member's other
+  changes that are still waiting or were not to be recorded. **Don't record this** leaves the record
+  alone. `history_term_reviews` holds both, one row per term, so a change is
+  asked about once.
+- **Telling the keepers.** An hourly task (`history_position_changes`) sends
+  holders of `history.manage` one notice per change, by email and in the
+  application. It is silent while the module is off.
 
 ## Change history and publication
 
@@ -398,7 +466,10 @@ Historian's words ("commanded", "injured"), **apparatus**, and existing
 **photos and documents**; a write that sends a link set replaces it, one that
 omits it leaves it. A member's view lists only the links they could open: a
 draft person, truck, photo or document linked to a published event is left
-out, not shown as a name. Changing a link is substantial. A person merge moves
+out, not shown as a name. Changing a link is substantial. `PATCH /events/{id}`
+requires `expected_revision_number`, as saving service periods does: a form
+opened before somebody was added to the event is refused with a 409 rather than
+taking them off again. A person merge moves
 event links; on an event with both people, the kept person's link and role
 stay.
 
@@ -701,40 +772,41 @@ request.
 caller's department, and every client-sent id (account, title, relative,
 position) is checked against it before it is stored.
 
-| Path                                                                                                                                                                                                                                                         | Gate                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `GET /people`, `GET /people/{id}`, `GET /honor-roll`, `GET /titles`, `GET /clearance/steps`, `GET /clearance/queue`                                                                                                                                          | signed in                                                                                                            |
-| `GET /people/check`, `POST /people`, `POST /people/from-member/{user_id}`, `PATCH /people/{id}`, `PUT /people/{id}/periods`, `DELETE /people/{id}`, relations, title writes, `POST /clearance/requests`, `POST /render-markdown`                             | `history.manage`                                                                                                     |
-| `GET /people/{id}/merge-preview`, `POST /people/{id}/merge`, everything under `/imports`                                                                                                                                                                     | `history.manage`                                                                                                     |
-| `POST /people/{id}/publish`, `/unpublish`                                                                                                                                                                                                                    | `history.publish`                                                                                                    |
-| `GET /people/{id}/revisions`                                                                                                                                                                                                                                 | `history.view` / `history.manage`, or a clearer                                                                      |
-| `GET /clearance/positions`, `PUT /clearance/steps`                                                                                                                                                                                                           | `history.manage` or `settings.manage`                                                                                |
-| `GET /clearance/requests/{id}`                                                                                                                                                                                                                               | keepers, the submitter, or a holder of a step's position                                                             |
-| `POST /clearance/requests/{id}/decide`                                                                                                                                                                                                                       | a holder of the current step's position                                                                              |
-| `GET /media`, `GET /media/{id}`, `/thumbnail`, `/view`, `GET /people/{id}/media`, `GET /sources`, `GET /albums`, `GET /albums/{id}`                                                                                                                          | signed in (drafts to the keepers only)                                                                               |
-| `POST /media`, `PATCH /media/{id}`, `PUT /media/{id}/tags`, `DELETE /media/{id}`, `GET /media/{id}/original`, source and album writes                                                                                                                        | `history.manage`                                                                                                     |
-| `POST /media/{id}/publish`, `/unpublish`                                                                                                                                                                                                                     | `history.publish`                                                                                                    |
-| `GET /media/{id}/revisions`                                                                                                                                                                                                                                  | `history.view` / `history.manage`, or a clearer                                                                      |
-| `GET /documents`, `GET /documents/{id}`, `/thumbnail`, `/view`, `GET /people/{id}/documents`, `GET /document-types`                                                                                                                                          | signed in (drafts to the keepers only)                                                                               |
-| `POST /documents`, `PATCH /documents/{id}`, `PUT /documents/{id}/tags`, `DELETE /documents/{id}`, `GET /documents/{id}/original`, document-type writes                                                                                                       | `history.manage`                                                                                                     |
-| `POST /documents/{id}/publish`, `/unpublish`                                                                                                                                                                                                                 | `history.publish`                                                                                                    |
-| `GET /documents/{id}/revisions`                                                                                                                                                                                                                              | `history.view` / `history.manage`, or a clearer                                                                      |
-| `PUT /albums/{id}/items`                                                                                                                                                                                                                                     | `history.manage`; `entries` (photos and documents in order) or the earlier `media_ids` (photos only; documents stay) |
-| `GET /events`, `GET /events/{id}`, `GET /apparatus`, `GET /apparatus/{id}`, `GET /apparatus/{id}/timeline`, `GET /people/{id}/timeline`, `GET /timeline`, `GET /timeline/decades`, `GET /today`, `GET /stations`, `GET /apparatus-types`, `GET /event-types` | signed in (drafts to the keepers only)                                                                               |
-| `POST /events`, `PATCH /events/{id}`, `DELETE /events/{id}`, `POST /apparatus`, `PATCH /apparatus/{id}`, `DELETE /apparatus/{id}`, `PUT /media/{id}/apparatus`, `PUT /documents/{id}/apparatus`, station and type writes                                     | `history.manage`                                                                                                     |
-| `GET /apparatus/fleet-options`, `POST /apparatus/from-fleet`                                                                                                                                                                                                 | `history.manage`, with the Apparatus module on                                                                       |
-| `POST /events/{id}/publish`, `/unpublish`, `POST /apparatus/{id}/publish`, `/unpublish`                                                                                                                                                                      | `history.publish`                                                                                                    |
-| `GET /events/{id}/revisions`, `GET /apparatus/{id}/revisions`                                                                                                                                                                                                | `history.view` / `history.manage`, or a clearer                                                                      |
-| `GET /articles`, `GET /articles/{id}`, `GET /articles/{id}/export`                                                                                                                                                                                           | signed in (drafts to the keepers only)                                                                               |
-| `POST /articles`, `PATCH /articles/{id}`, `DELETE /articles/{id}`                                                                                                                                                                                            | `history.manage`                                                                                                     |
-| `POST /articles/{id}/publish`, `/unpublish`                                                                                                                                                                                                                  | `history.publish`                                                                                                    |
-| `GET /articles/{id}/revisions`                                                                                                                                                                                                                               | `history.view` / `history.manage`, or a clearer                                                                      |
-| `GET /public-settings`, `PUT /public-settings`, `POST /public-settings/widget-link`, `DELETE /public-settings/widget-link`                                                                                                                                   | `history.manage` or `settings.manage`                                                                                |
-| `GET /stations/browse`, `GET /stations/{id}`, `GET /stations/{id}/timeline`                                                                                                                                                                                  | signed in (drafts to the keepers only)                                                                               |
-| `PUT /stations/{id}`, `DELETE /stations/{id}`, `PUT /media/{id}/stations`, `PUT /documents/{id}/stations`                                                                                                                                                    | `history.manage`                                                                                                     |
-| `GET /stations/facilities`, `POST /stations/from-facility`, `PUT /stations/{id}/facility`                                                                                                                                                                    | `history.manage`, with the Facilities module on                                                                      |
-| `POST /stations/{id}/publish`, `/unpublish`                                                                                                                                                                                                                  | `history.publish`                                                                                                    |
-| `GET /stations/{id}/revisions`                                                                                                                                                                                                                               | `history.view` / `history.manage`, or a clearer                                                                      |
+| Path                                                                                                                                                                                                                                                                                    | Gate                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `GET /people`, `GET /people/{id}`, `GET /honor-roll`, `GET /titles`, `GET /clearance/steps`, `GET /clearance/queue`                                                                                                                                                                     | signed in                                                                                                            |
+| `GET /people/check`, `POST /people`, `POST /people/from-member/{user_id}`, `PATCH /people/{id}`, `PUT /people/{id}/periods`, `PUT`/`DELETE /people/{id}/events/{event_id}`, `DELETE /people/{id}`, relations, title writes, `POST /clearance/requests`, `POST /render-markdown`         | `history.manage`                                                                                                     |
+| `GET /people/serving`, `GET /tracked-positions`, `PATCH /tracked-positions/{id}`, `GET /position-changes`, `POST /position-changes/confirm`, `/dismiss`                                                                                                                                 | `history.manage`                                                                                                     |
+| `GET /people/{id}/merge-preview`, `POST /people/{id}/merge`, everything under `/imports`                                                                                                                                                                                                | `history.manage`                                                                                                     |
+| `POST /people/{id}/publish`, `/unpublish`                                                                                                                                                                                                                                               | `history.publish`                                                                                                    |
+| `GET /people/{id}/revisions`                                                                                                                                                                                                                                                            | `history.view` / `history.manage`, or a clearer                                                                      |
+| `GET /clearance/positions`, `PUT /clearance/steps`                                                                                                                                                                                                                                      | `history.manage` or `settings.manage`                                                                                |
+| `GET /clearance/requests/{id}`                                                                                                                                                                                                                                                          | keepers, the submitter, or a holder of a step's position                                                             |
+| `POST /clearance/requests/{id}/decide`                                                                                                                                                                                                                                                  | a holder of the current step's position                                                                              |
+| `GET /media`, `GET /media/{id}`, `/thumbnail`, `/view`, `GET /people/{id}/media`, `GET /sources`, `GET /albums`, `GET /albums/{id}`                                                                                                                                                     | signed in (drafts to the keepers only)                                                                               |
+| `POST /media`, `PATCH /media/{id}`, `PUT /media/{id}/tags`, `DELETE /media/{id}`, `GET /media/{id}/original`, source and album writes                                                                                                                                                   | `history.manage`                                                                                                     |
+| `POST /media/{id}/publish`, `/unpublish`                                                                                                                                                                                                                                                | `history.publish`                                                                                                    |
+| `GET /media/{id}/revisions`                                                                                                                                                                                                                                                             | `history.view` / `history.manage`, or a clearer                                                                      |
+| `GET /documents`, `GET /documents/{id}`, `/thumbnail`, `/view`, `GET /people/{id}/documents`, `GET /document-types`                                                                                                                                                                     | signed in (drafts to the keepers only)                                                                               |
+| `POST /documents`, `PATCH /documents/{id}`, `PUT /documents/{id}/tags`, `DELETE /documents/{id}`, `GET /documents/{id}/original`, document-type writes                                                                                                                                  | `history.manage`                                                                                                     |
+| `POST /documents/{id}/publish`, `/unpublish`                                                                                                                                                                                                                                            | `history.publish`                                                                                                    |
+| `GET /documents/{id}/revisions`                                                                                                                                                                                                                                                         | `history.view` / `history.manage`, or a clearer                                                                      |
+| `PUT /albums/{id}/items`                                                                                                                                                                                                                                                                | `history.manage`; `entries` (photos and documents in order) or the earlier `media_ids` (photos only; documents stay) |
+| `GET /events`, `GET /events/{id}`, `GET /apparatus`, `GET /apparatus/{id}`, `GET /apparatus/{id}/timeline`, `GET /people/{id}/timeline`, `GET /people/{id}/events`, `GET /timeline`, `GET /timeline/decades`, `GET /today`, `GET /stations`, `GET /apparatus-types`, `GET /event-types` | signed in (drafts to the keepers only)                                                                               |
+| `POST /events`, `PATCH /events/{id}`, `DELETE /events/{id}`, `POST /apparatus`, `PATCH /apparatus/{id}`, `DELETE /apparatus/{id}`, `PUT /media/{id}/apparatus`, `PUT /documents/{id}/apparatus`, station and type writes                                                                | `history.manage`                                                                                                     |
+| `GET /apparatus/fleet-options`, `POST /apparatus/from-fleet`                                                                                                                                                                                                                            | `history.manage`, with the Apparatus module on                                                                       |
+| `POST /events/{id}/publish`, `/unpublish`, `POST /apparatus/{id}/publish`, `/unpublish`                                                                                                                                                                                                 | `history.publish`                                                                                                    |
+| `GET /events/{id}/revisions`, `GET /apparatus/{id}/revisions`                                                                                                                                                                                                                           | `history.view` / `history.manage`, or a clearer                                                                      |
+| `GET /articles`, `GET /articles/{id}`, `GET /articles/{id}/export`                                                                                                                                                                                                                      | signed in (drafts to the keepers only)                                                                               |
+| `POST /articles`, `PATCH /articles/{id}`, `DELETE /articles/{id}`                                                                                                                                                                                                                       | `history.manage`                                                                                                     |
+| `POST /articles/{id}/publish`, `/unpublish`                                                                                                                                                                                                                                             | `history.publish`                                                                                                    |
+| `GET /articles/{id}/revisions`                                                                                                                                                                                                                                                          | `history.view` / `history.manage`, or a clearer                                                                      |
+| `GET /public-settings`, `PUT /public-settings`, `POST /public-settings/widget-link`, `DELETE /public-settings/widget-link`                                                                                                                                                              | `history.manage` or `settings.manage`                                                                                |
+| `GET /stations/browse`, `GET /stations/{id}`, `GET /stations/{id}/timeline`                                                                                                                                                                                                             | signed in (drafts to the keepers only)                                                                               |
+| `PUT /stations/{id}`, `DELETE /stations/{id}`, `PUT /media/{id}/stations`, `PUT /documents/{id}/stations`                                                                                                                                                                               | `history.manage`                                                                                                     |
+| `GET /stations/facilities`, `POST /stations/from-facility`, `PUT /stations/{id}/facility`                                                                                                                                                                                               | `history.manage`, with the Facilities module on                                                                      |
+| `POST /stations/{id}/publish`, `/unpublish`                                                                                                                                                                                                                                             | `history.publish`                                                                                                    |
+| `GET /stations/{id}/revisions`                                                                                                                                                                                                                                                          | `history.view` / `history.manage`, or a clearer                                                                      |
 
 Markdown is rendered on the server (`app/utils/markdown_render.py`:
 `markdown-it-py` with raw HTML and images off, then `nh3` against an

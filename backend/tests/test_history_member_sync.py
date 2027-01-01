@@ -571,7 +571,7 @@ class TestOffices:
         await _undo(db_session, officer, member)
         assert await _records(db_session, org_id) == []
 
-    async def test_a_second_spell_and_a_retired_title_go_in_the_notes(
+    async def test_a_second_spell_is_its_own_entry_and_a_retired_title_is_a_note(
         self, db_session, dept
     ):
         org_id, officer, member = dept
@@ -591,11 +591,15 @@ class TestOffices:
 
         (person,) = await _records(db_session, org_id)
         (period,) = person.service_periods
-        assert _titles(period) == {"Treasurer": (date(2019, 1, 1), date(2020, 1, 1))}
-        assert period.notes == (
-            "Also held: Foreman, May 1, 2018 to June 1, 2018; "
-            "Treasurer, January 1, 2016 to January 1, 2017."
-        )
+        assert sorted(
+            (t.held_from_date, t.held_to_date)
+            for t in period.titles
+            if t.title.name == "Treasurer"
+        ) == [
+            (date(2016, 1, 1), date(2017, 1, 1)),
+            (date(2019, 1, 1), date(2020, 1, 1)),
+        ]
+        assert period.notes == "Also held: Foreman, May 1, 2018 to June 1, 2018."
 
     async def test_an_office_given_after_a_backdated_leaving_date_does_not_block_it(
         self, db_session, dept

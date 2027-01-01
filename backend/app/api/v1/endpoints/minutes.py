@@ -5,8 +5,8 @@ Endpoints for meeting minutes management including CRUD, approval workflow,
 motions, action items, and full-text search.
 """
 
-import math
-from typing import Optional
+from datetime import datetime, timezone
+from typing import Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -62,6 +62,7 @@ from app.services.agenda_document_access import narrow_documents
 from app.services.minute_service import MinuteService
 from app.services.minutes_print_data import adopting_title
 from app.services.minutes_publishing_service import MinutesPublishingService
+from app.services.quorum_service import QuorumService
 from app.services.template_service import TemplateService
 from app.utils.minutes_attendance import effective_listing
 from app.utils.minutes_search import parse_query
@@ -70,8 +71,9 @@ from app.utils.minutes_settings import (
     load_auto_file_election_results,
     load_minutes_publishing_settings,
     load_minutes_reminder_settings,
-    load_quorum_counting,
+    load_quorum_settings,
     load_signature_slots,
+    quorum_rule_problem,
 )
 from app.utils.motion_votes import (
     members_present,
@@ -189,8 +191,15 @@ async def get_minutes_settings(
     publishing = await load_minutes_publishing_settings(
         db, str(current_user.organization_id)
     )
-    counting = await load_quorum_counting(db, str(current_user.organization_id))
+    rule, counting = await load_quorum_settings(db, str(current_user.organization_id))
+    membership = await QuorumService(db).get_active_member_count(
+        str(current_user.organization_id),
+        retired_by=None if counting.retired else datetime.now(timezone.utc),
+    )
     return MinutesReminderSettingsResponse(
+        quorum_type=rule.type if rule else None,
+        quorum_threshold=rule.threshold if rule else None,
+        quorum_membership=membership,
         quorum_counts_late=counting.late,
         quorum_counts_left_early=counting.left_early,
         quorum_counts_retired=counting.retired,
@@ -1207,6 +1216,9 @@ def _build_response(minutes) -> MinutesResponse:
         quorum_met=minutes.quorum_met,
         quorum_count=minutes.quorum_count,
         quorum_required=minutes.quorum_required,
+        quorum_basis=minutes.quorum_basis,
+        quorum_type=minutes.quorum_type,
+        quorum_threshold=minutes.quorum_threshold,
         quorum_override_reason=minutes.quorum_override_reason,
         quorum_override_by_name=minutes.quorum_override_by_name,
         quorum_override_at=minutes.quorum_override_at,
@@ -1410,8 +1422,6 @@ async def get_quorum_status(
 
     Requires `minutes.manage` permission.
     """
-    from app.services.quorum_service import QuorumService
-
     service = QuorumService(db)
     result = await service.update_quorum_on_checkin(
         minutes_id, current_user.organization_id
@@ -1507,38 +1517,36 @@ async def set_meeting_quorum_config(
 
     Requires `minutes.manage` permission.
     """
-    if quorum_type not in ("count", "percentage"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Choose a number of members or a percentage for the quorum",
-        )
-    # MM-15: `inf`/`-inf`/`nan` all pass an ordinary `<= 0` comparison (NaN
-    # compares False against everything), so isfinite() must be checked
-    # explicitly before any other bound. Without it, `inf`/`nan` reach
-    # pymysql's float encoder on commit (`ProgrammingError: inf can not be
-    # used with MySQL`) as an unhandled 500, and `calculate_quorum`'s
-    # `int(q_threshold)` for the "count" branch raises OverflowError on inf
-    # even if a write did succeed.
-    if not math.isfinite(quorum_threshold) or quorum_threshold <= 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The quorum must be a number greater than 0",
-        )
-    # A percentage above 100 can never be met, permanently blocking quorum
-    # for this meeting with no error to say why; a "count" is capped well
-    # under MySQL FLOAT's representable range so an oversized-but-finite
-    # value can't overflow the column either.
-    max_threshold = 100.0 if quorum_type == "percentage" else 100_000.0
-    if quorum_threshold > max_threshold:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "The quorum percentage cannot be more than 100"
-                if quorum_type == "percentage"
-                else "The quorum cannot be more than 100,000 members"
-            ),
-        )
+    problem = quorum_rule_problem(quorum_type, quorum_threshold)
+    if problem:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
+    return await _change_quorum_rule(
+        db, current_user, minutes_id, quorum_type, quorum_threshold
+    )
 
+
+@router.delete("/{minutes_id}/quorum-config")
+async def clear_meeting_quorum_config(
+    minutes_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("minutes.manage")),
+):
+    """
+    Return a meeting to the department's quorum rule.
+
+    Requires `minutes.manage` permission.
+    """
+    return await _change_quorum_rule(db, current_user, minutes_id, None, None)
+
+
+async def _change_quorum_rule(
+    db: AsyncSession,
+    current_user: User,
+    minutes_id: str,
+    quorum_type: Optional[str],
+    quorum_threshold: Optional[float],
+) -> dict[str, Any]:
+    """Store a meeting's own quorum figure (None: the department's) and recount."""
     result = await db.execute(
         sa_select(MeetingMinutes)
         .where(MeetingMinutes.id == str(minutes_id))
@@ -1597,8 +1605,6 @@ async def set_meeting_quorum_config(
     )
 
     # Recalculate immediately
-    from app.services.quorum_service import QuorumService
-
     service = QuorumService(db)
     quorum_result = await service.update_quorum_on_checkin(
         minutes_id, current_user.organization_id

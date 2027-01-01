@@ -232,7 +232,7 @@ function usersRoute(route: Route) {
       status: 'active',
       status_changed_at: null,
       status_change_reason: null,
-      allowed_next_statuses: ['inactive', 'leave', 'retired', 'dropped_voluntary', 'dropped_involuntary'],
+      allowed_next_statuses: ['suspended', 'probationary', 'dropped_voluntary', 'dropped_involuntary', 'deceased'],
     });
   }
   if (path === `${MEMBER.id}/service-history`) {

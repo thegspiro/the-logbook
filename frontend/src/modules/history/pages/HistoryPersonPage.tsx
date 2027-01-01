@@ -1,29 +1,40 @@
 /**
- * One person. Members read the published view; the archive's keepers also get
- * the research fields, publication, clearance, family editing and the change
- * history.
+ * One person, a section to a tab. Members read the published view; the
+ * archive's keepers also edit each section where it is shown, and get the
+ * research fields, publication, clearance and the change history.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Edit2, GitMerge, Landmark, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { EventDetailTabs, type EventDetailTab } from '../../../components/event-detail/EventDetailTabs';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
+import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import { ClearanceSteps } from '../components/ClearanceSteps';
-import { PersonDetails } from '../components/PersonDetails';
+import {
+  PersonBiography,
+  PersonFamily,
+  PersonLineOfDuty,
+  PersonMemorial,
+  PersonService,
+} from '../components/PersonDetails';
 import { PersonDocumentsStrip } from '../components/PersonDocumentsStrip';
-import { PersonEventsStrip, PersonTimelineStrip } from '../components/PersonHistoryStrips';
+import { PersonEvents } from '../components/PersonEvents';
 import { PersonMediaStrip } from '../components/PersonMediaStrip';
+import { PersonPositions, type PositionBeingEdited } from '../components/PersonPositions';
+import { PersonTimelineStrip } from '../components/PersonTimelineStrip';
 import { RelatedArticles } from '../components/RelatedArticles';
 import { PublicationBadge } from '../components/PublicationBadge';
 import { RelationsEditor } from '../components/RelationsEditor';
 import { RevisionList } from '../components/RevisionList';
-import { ServicePeriodsEditor } from '../components/ServicePeriodsEditor';
+import { ServiceDatesEditor } from '../components/ServiceDatesEditor';
 import {
   FIELD_VISIBILITY_LABELS,
   type HistoricalMemberFullView,
@@ -31,9 +42,18 @@ import {
   type HistoryTitle,
 } from '../types';
 import { formatPartialDate } from '../utils/historyFormat';
+import { UnsavedFormsContext } from '../utils/unsavedForms';
 
+/**
+ * Another record gets a page of its own: a family link must not carry an open
+ * form, filled in for one person, over to the next.
+ */
 export const HistoryPersonPage: React.FC = () => {
   const { personId = '' } = useParams();
+  return <PersonRecord key={personId} personId={personId} />;
+};
+
+const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   // The linked account's own record, its service dates included, belongs to
@@ -46,9 +66,13 @@ export const HistoryPersonPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [titles, setTitles] = useState<HistoryTitle[]>([]);
   const [titlesError, setTitlesError] = useState<string | null>(null);
-  const [editingPeriods, setEditingPeriods] = useState(false);
+  const [editingDates, setEditingDates] = useState(false);
+  const [editingPosition, setEditingPosition] = useState<PositionBeingEdited>(null);
   const [busy, setBusy] = useState(false);
   const [revisionKey, setRevisionKey] = useState(0);
+  const [unsavedForms, setUnsavedForms] = useState(0);
+  const guardLinks = useLeaveGuard(unsavedForms > 0);
+  useUnsavedChanges({ hasChanges: unsavedForms > 0 });
 
   const loadTitles = useCallback(async () => {
     try {
@@ -90,7 +114,7 @@ export const HistoryPersonPage: React.FC = () => {
           icon={Landmark}
           title="Person not found"
           description="This record does not exist or has not been published."
-          actions={[{ label: 'Back to past members', onClick: () => void navigate('/history/people') }]}
+          actions={[{ label: 'Back to member records', onClick: () => void navigate('/history/people') }]}
         />
       </div>
     );
@@ -144,12 +168,136 @@ export const HistoryPersonPage: React.FC = () => {
   // The server decides whether the record may go public (pitfall #29).
   const clearedForPublic = full?.cleared_for_public ?? false;
 
+  const editable = full?.can_edit ? full : null;
+  const serviceSaved = () => {
+    setEditingDates(false);
+    setEditingPosition(null);
+    void load();
+  };
+
+  // A section with nothing in it for this reader draws nothing, and the tab
+  // bar leaves its tab out.
+  const tabs: EventDetailTab[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      content: (
+        <>
+          <PersonLineOfDuty person={person} />
+          {editable && editingDates ? (
+            <section aria-labelledby="edit-dates-heading">
+              <h2 id="edit-dates-heading" className="text-theme-text-primary mb-2 text-lg font-semibold">
+                Edit dates of service
+              </h2>
+              <ServiceDatesEditor person={editable} onSaved={serviceSaved} onCancel={() => setEditingDates(false)} />
+            </section>
+          ) : (
+            <div>
+              <PersonService
+                person={person}
+                action={
+                  editable && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm inline-flex items-center gap-1 rounded-md"
+                      disabled={editingPosition !== null}
+                      onClick={() => setEditingDates(true)}
+                    >
+                      <Edit2 className="h-4 w-4" aria-hidden="true" />
+                      Edit dates
+                    </button>
+                  )
+                }
+              />
+              {/* Both forms save the one list of service, so one at a time. */}
+              {editingPosition !== null && (
+                <p role="status" className="text-theme-text-secondary mt-2 text-sm">
+                  Save or cancel the position on the Positions tab before changing dates.
+                </p>
+              )}
+            </div>
+          )}
+          <PersonBiography person={person} />
+          <PersonMemorial person={person} />
+        </>
+      ),
+    },
+    {
+      id: 'positions',
+      label: 'Positions',
+      content: (
+        <>
+          {editable && titlesError && (
+            <div role="alert" className="alert-warning rounded-md p-3 text-sm">
+              <p>{titlesError} Positions cannot be added until it loads.</p>
+              <button type="button" className="btn-secondary btn-sm mt-2 rounded-md" onClick={() => void loadTitles()}>
+                Try again
+              </button>
+            </div>
+          )}
+          <PersonPositions
+            person={person}
+            titles={titles}
+            onTitleAdded={(title) => setTitles((current) => [...current, title])}
+            editing={editingPosition}
+            onEdit={setEditingPosition}
+            datesOpen={editingDates}
+            onChanged={serviceSaved}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'events',
+      label: 'Events',
+      content: (
+        <PersonEvents
+          key={person.id}
+          personId={person.id}
+          displayName={person.display_name}
+          canEdit={Boolean(editable)}
+          onChanged={() => setRevisionKey((k) => k + 1)}
+        />
+      ),
+    },
+    {
+      id: 'family',
+      label: 'Family',
+      content: editable ? (
+        <section aria-labelledby="edit-family-heading">
+          <h2 id="edit-family-heading" className="text-theme-text-primary mb-2 text-lg font-semibold">
+            Family links
+          </h2>
+          <RelationsEditor person={editable} onChanged={() => void load()} />
+        </section>
+      ) : (
+        <PersonFamily person={person} />
+      ),
+    },
+    {
+      id: 'media',
+      label: 'Photos and documents',
+      content: (
+        <>
+          <PersonMediaStrip personId={person.id} />
+          <PersonDocumentsStrip personId={person.id} />
+          <RelatedArticles query={{ member_id: person.id }} headingId="person-articles-heading" className="" />
+        </>
+      ),
+    },
+    {
+      id: 'timeline',
+      label: 'Timeline',
+      content: <PersonTimelineStrip personId={person.id} refreshKey={revisionKey} />,
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl p-4 sm:p-6">
+    <div className={`mx-auto p-4 sm:p-6 ${full ? 'max-w-6xl' : 'max-w-4xl'}`} onClickCapture={guardLinks}>
       <Breadcrumbs
         items={[
           { label: 'History', path: '/history' },
-          { label: 'Past members', path: '/history/people' },
+          { label: 'Member records', path: '/history/people' },
           { label: person.display_name },
         ]}
       />
@@ -158,6 +306,7 @@ export const HistoryPersonPage: React.FC = () => {
           <h1 className="page-header-title text-theme-text-primary text-2xl font-bold">{person.display_name}</h1>
           {full && (
             <div className="mt-1 flex flex-wrap items-center gap-2">
+              {full.held_now && <span className="text-theme-text-secondary text-sm">Serving now</span>}
               <PublicationBadge level={full.publication_level} />
               {full.public_changes_pending && (
                 <span className="text-theme-text-secondary text-sm">Changes awaiting public clearance</span>
@@ -172,7 +321,7 @@ export const HistoryPersonPage: React.FC = () => {
               className="btn-secondary inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm"
             >
               <Edit2 className="h-4 w-4" aria-hidden="true" />
-              Edit
+              Edit name and biography
             </Link>
             <Link
               to={`/history/people/${full.id}/merge`}
@@ -203,62 +352,10 @@ export const HistoryPersonPage: React.FC = () => {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="card space-y-6 p-4">
-          <PersonDetails person={person} />
-          <PersonMediaStrip personId={person.id} />
-          <PersonDocumentsStrip personId={person.id} />
-          <PersonEventsStrip personId={person.id} />
-          <RelatedArticles query={{ member_id: person.id }} headingId="person-articles-heading" className="" />
-          <PersonTimelineStrip personId={person.id} />
-
-          {full?.can_edit && (
-            <section aria-labelledby="edit-service-heading" className="border-theme-surface-border border-t pt-4">
-              <h2 id="edit-service-heading" className="text-theme-text-primary mb-2 text-lg font-semibold">
-                Edit service
-              </h2>
-              {titlesError && (
-                <div role="alert" className="alert-warning mb-3 rounded-md p-3 text-sm">
-                  <p>{titlesError} Titles cannot be added until it loads.</p>
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm mt-2 rounded-md"
-                    onClick={() => void loadTitles()}
-                  >
-                    Try again
-                  </button>
-                </div>
-              )}
-              {editingPeriods ? (
-                <ServicePeriodsEditor
-                  person={full}
-                  titles={titles}
-                  onTitleAdded={(title) => setTitles((current) => [...current, title])}
-                  onSaved={() => {
-                    setEditingPeriods(false);
-                    void load();
-                  }}
-                  onCancel={() => setEditingPeriods(false)}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm rounded-md"
-                  onClick={() => setEditingPeriods(true)}
-                >
-                  Edit periods of service and titles
-                </button>
-              )}
-            </section>
-          )}
-
-          {full?.can_edit && (
-            <section aria-labelledby="edit-family-heading" className="border-theme-surface-border border-t pt-4">
-              <h2 id="edit-family-heading" className="text-theme-text-primary mb-2 text-lg font-semibold">
-                Family links
-              </h2>
-              <RelationsEditor person={full} onChanged={() => void load()} />
-            </section>
-          )}
+        <div className="card min-w-0 p-4">
+          <UnsavedFormsContext.Provider value={setUnsavedForms}>
+            <EventDetailTabs tabs={tabs} label="Record sections" idPrefix="person" />
+          </UnsavedFormsContext.Provider>
         </div>
 
         {full && (

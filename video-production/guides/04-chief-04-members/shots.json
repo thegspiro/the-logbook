@@ -22,19 +22,19 @@
     },
     {
       "id": "training",
-      "say": "Training comes first. Jordan is At Risk: four of five requirements met, and one certificate expiring soon. The certifications show what is on file and when it expires, and View Full History opens every record."
+      "say": "Open the Training tab. Jordan is At Risk: four of five requirements met, and one certificate expiring soon. The certifications show what is on file and when it expires, and View Full History opens every record."
     },
     {
       "id": "hours",
-      "say": "Below that, shift and call history for the year, and the gear Jordan has signed for. Each part shows only to a viewer whose position covers it: scheduling reports for the hours, inventory management for the gear."
+      "say": "Shifts and hours has the shift and call history for the year, and Equipment has the gear Jordan has signed for. Each tab shows only to a viewer whose position covers it: scheduling reports for the hours, inventory management for the gear."
     },
     {
       "id": "private",
-      "say": "Emergency contacts show only to the member and to positions that manage members. Nobody else gets the section at all. And each time leadership opens a profile like this, the audit log records that those details were shown."
+      "say": "Back on the Overview, emergency contacts show only to the member and to positions that manage members. Nobody else gets the section at all. And each time leadership opens a profile like this, the audit log records that those details were shown."
     },
     {
       "id": "standing",
-      "say": "Membership counts Member since from credited service, so a break is left out. Then service history, who Jordan reports to, the qualifications that clear them for shift seats, and their voting eligibility."
+      "say": "The Membership tab has the account status, the service history, with any break left out of the total, and who Jordan reports to. Qualifications for shift seats are on the Training tab, and Voting says when they can vote, and why."
     },
     {
       "id": "leave",

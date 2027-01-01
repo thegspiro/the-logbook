@@ -64,6 +64,8 @@ interface SchedulingState {
 
   // Department feature toggle: whether platoon scheduling UI is shown.
   platoonsEnabled: boolean;
+  /** Weeks ahead automatic generation fills; null when it is off or not loaded. */
+  autoGenerateWeeks: number | null;
   // Whether the department requires end-of-shift equipment checks before a
   // shift can be finalized. Used to tailor the finalize flow (awareness prompt
   // when off, enforcement when on).
@@ -222,6 +224,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
   summaryError: null,
 
   platoonsEnabled: false,
+  autoGenerateWeeks: null,
   requireEndOfShiftChecks: false,
   externalShiftsRequireApproval: false,
   callTrackingMode: 'detailed',
@@ -255,6 +258,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
         if (generation !== settingsGeneration) return;
         set({
           platoonsEnabled: settings.platoons_enabled,
+          autoGenerateWeeks: settings.auto_generate_enabled ? settings.auto_generate_weeks : null,
           requireEndOfShiftChecks: settings.require_end_of_shift_checks,
           externalShiftsRequireApproval: settings.external_shifts_require_approval === true,
           // A missing setting means today's behaviour, never 'off'.

@@ -36,7 +36,7 @@
     {
       "id": "seats",
       "section": "The schedule",
-      "say": "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs scheduling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The Logbook checks for the day of the shift, not for today.",
+      "say": "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs scheduling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The Logbook checks for the day of the shift, not for today. Don't confuse it with Clearance to Staff. That's an officer's decision, and it covers every crew seat.",
       "speak": "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs sked-yooling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The [[lˈɒɡ bˌʊk]] checks for the day of the shift, not for today."
     },
     {

@@ -1,5 +1,53 @@
 # Script currency
 
+## 2026-12-31 member records and position changes in History
+
+**Past Members** in the History menu is now **Member Records**, with a **Past
+members** tab. The scripts were read; footage was not watched, and nothing was
+recorded or captured again.
+
+- **`18-historian-03-person` and `-04-import`: re-record.** Both say "Past
+  Members". The written guide has the new words. The first was already waiting
+  to be recorded again for the tabs, so do both at once.
+- **`18-historian-01-job`, Short 8GP**: "past members" is still true as a
+  description; the card on screen reads **Member records**. Re-film only.
+- **No script covers** members still serving, **Position changes to confirm** or
+  **Positions to track**. A beat in Script 18 would suit them.
+- **The side menu** in other footage shows the old name. Do not re-record for
+  that alone.
+
+## 2026-12-31 past member record tabs
+
+The person page in History has tabs, and dates of service and positions have
+separate forms. The scripts were read; footage was not watched, and nothing was
+recorded or captured again.
+
+- **`18-historian-03-person`: re-record.** "Choose Edit periods of service and
+  titles, then Add a period of service" names two buttons that are gone. New words
+  are in the production note in `18-historian-guide.md`.
+- **`18-historian-05-families`, `18-historian-10-timeline`**: narration still
+  true. Their capture scripts reach Family links and the held dates on the page
+  as it was, and need the **Family** and **Positions** tabs opened first.
+- **`18-historian-01-job`, `-06-honor-roll`, `-12-publish`, `-14-routine`** show
+  the page or its **Edit** button, now **Edit name and biography**. Their capture
+  scripts need that name before they are run again.
+
+## 2026-12-31 capture repairs, for the clearance changes
+
+The narration and example data in `video-production/` now match the account
+statuses that are left after #5961 (Active, Probationary, Suspended, Dropped,
+Deceased, Archived), and every line below that the two documentation passes marked
+wrong. **The videos themselves are filmed again from these files; until one is, its
+finished copy still has the old words.**
+
+- **Narration changed:** `02-setup-03`, `02-setup-06`, `03-admin-02`, `03-admin-09`,
+  `03-admin-15`, `04-chief-04`, `07-secretary-05`, `18-historian-03`, `21-physicals-03`,
+  `-04` and `-08`, `24-membership-01`, and Shorts 8F, 8GY and 8IF.
+- **8IF still needs work before it is filmed:** dues are now generated once per
+  period, and its stand-in server and confirmation text predate that.
+- **Short 8DD** (`8dd-report-to-google-sheets`): the footage shows "active and
+  inactive" and an **Inactive** count. Film it again; the narration is right.
+
 ## 2026-12-31 documentation pass
 
 Covers what merged after #5929, through #5955. The recorded narration was searched
@@ -27,8 +75,6 @@ None of these has a YouTube link. Shorts about a member's own finance pages
 - **`03-admin-02-members`, `07-secretary-05-roster`, `24-membership-01-journey` and
   Short 8F**: a new probationary operational member starts not cleared to staff, and is
   emailed why (#5954).
-- **Short 8DG (`8dg-who-counts-toward-quorum`)**: the Quorum section has one more
-  switch, **Retired Life members count** (#5955).
 - **`07-secretary-05-roster`**: "Other account changes, like on leave or retired."
   Neither is an account status any more (#5961). A leave is recorded with its dates, and
   a Life member who steps back is marked **Retired** on the **Membership** tab (#5955).

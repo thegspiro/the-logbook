@@ -50,7 +50,9 @@ from app.services.history_service import (
     RECORD_MEMBER,
     HistoryService,
     display_name,
+    repeated_terms,
     service_years,
+    term_links,
     title_dates,
 )
 
@@ -408,28 +410,38 @@ class HistoryMergeService:
                 )
                 order += 1
                 continue
-            held = {t.title_id: t for t in twin.titles}
+            # Only what the kept record held before this: two terms in one
+            # office on the other record both move.
+            repeats: dict[str, HistoricalMemberPeriodTitle] = {}
+            for title_id in {link.title_id for link in period.titles}:
+                repeats.update(
+                    repeated_terms(
+                        [t for t in twin.titles if t.title_id == title_id],
+                        [t for t in period.titles if t.title_id == title_id],
+                    )
+                )
             for link in period.titles:
-                kept = held.get(link.title_id)
+                kept = repeats.get(link.id)
                 if kept is not None:
-                    # Still the member's office, whichever row is kept.
+                    # Still the member's office or rank, whichever row is kept.
                     if (
-                        kept.position_term_id is None
-                        and kept.held_from_date == link.held_from_date
+                        kept.held_from_date == link.held_from_date
                         and kept.held_from_precision == link.held_from_precision
                     ):
-                        kept.position_term_id = link.position_term_id
+                        for column, term_id in term_links(link).items():
+                            if getattr(kept, column) is None:
+                                setattr(kept, column, term_id)
                 else:
-                    # The dates a title was held move with it; a title the
+                    # The dates a title was held move with it; a term the
                     # kept period already has keeps the kept record's dates.
-                    moved = HistoricalMemberPeriodTitle(
-                        period_id=twin.id,
-                        title_id=link.title_id,
-                        position_term_id=link.position_term_id,
-                        **title_dates(link),
+                    self.db.add(
+                        HistoricalMemberPeriodTitle(
+                            period_id=twin.id,
+                            title_id=link.title_id,
+                            **term_links(link),
+                            **title_dates(link),
+                        )
                     )
-                    self.db.add(moved)
-                    held[link.title_id] = moved
             await self.db.execute(
                 delete(HistoricalMemberServicePeriod).where(
                     HistoricalMemberServicePeriod.id == period.id

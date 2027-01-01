@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { SUGGESTION_DISPOSITION_LABELS, SuggestionDisposition } from '../../../constants/enums';
+import { SUGGESTION_DISPOSITION_LABELS, SuggestionDisposition } from '../../../constants/suggestions';
 import { useTimezone } from '../../../hooks/useTimezone';
 import type { TimelineEntry } from '../types/suggestions';
 import { formatSuggestionTime } from '../utils/suggestionTime';

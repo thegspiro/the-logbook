@@ -62,7 +62,7 @@ export function getHistoryRoutes() {
         path="/history/people"
         element={
           <ProtectedRoute requiredModule="history" moduleLabel="History">
-            <Suspense fallback={<LoadingSpinner message="Loading past members…" />}>
+            <Suspense fallback={<LoadingSpinner message="Loading member records…" />}>
               <HistoryPeoplePage />
             </Suspense>
           </ProtectedRoute>

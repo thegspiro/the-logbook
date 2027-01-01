@@ -124,3 +124,8 @@ export function isIssuedCardCode(value: string | null | undefined): boolean {
   if (!value) return false;
   return normalizeCardSerial(value).startsWith(CARD_CODE_PREFIX);
 }
+
+/** True for the random code printed on a member's ID card (`app/utils/member_badge.py`). */
+export function isBadgeCode(value: string): boolean {
+  return /^MB-[2-9A-HJKMNP-TW-Z]{10}$/i.test(value.trim());
+}

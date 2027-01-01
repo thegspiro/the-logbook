@@ -10,7 +10,7 @@ import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
-import { SUGGESTION_ANONYMITY_LABELS, SuggestionAnonymityMode } from '../../../constants/enums';
+import { SUGGESTION_ANONYMITY_LABELS, SuggestionAnonymityMode } from '../../../constants/suggestions';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { blankToNull } from '../../../utils/formValues';

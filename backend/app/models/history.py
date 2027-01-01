@@ -490,16 +490,19 @@ class HistoricalMemberPeriodTitle(Base):
 
     __tablename__ = "historical_member_period_titles"
 
+    # Its own id, not the period and title: somebody may hold one office twice
+    # in the same stint, with years in between.
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     period_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("historical_member_service_periods.id", ondelete="CASCADE"),
-        primary_key=True,
+        nullable=False,
     )
     # RESTRICT: a title in use is merged into another, never deleted.
     title_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("history_titles.id", ondelete="RESTRICT"),
-        primary_key=True,
+        nullable=False,
     )
     held_from_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     held_from_precision: Mapped[DatePrecision] = mapped_column(
@@ -532,11 +535,26 @@ class HistoricalMemberPeriodTitle(Base):
         ),
         nullable=True,
     )
+    # Likewise the time in a rank it stands for.
+    rank_term_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "member_rank_terms.id",
+            ondelete="SET NULL",
+            name="fk_history_period_titles_rank_term",
+        ),
+        nullable=True,
+    )
 
     period: Mapped["HistoricalMemberServicePeriod"] = relationship(
         "HistoricalMemberServicePeriod", back_populates="titles"
     )
     title: Mapped["HistoryTitle"] = relationship("HistoryTitle")
+
+    __table_args__ = (
+        Index("ix_hist_period_titles_period", "period_id"),
+        Index("ix_hist_period_titles_title", "title_id"),
+    )
 
 
 class HistoricalMemberRelation(Base):
@@ -2672,4 +2690,101 @@ class HistoryPublicSettings(Base):
         nullable=False,
         server_default=func.now(),
         onupdate=func.now(),
+    )
+
+
+# --- Changes of office and rank ---
+
+
+class HistoryTrackedPosition(Base):
+    """Whether the Historian is told when one position changes hands.
+
+    One row for each rank, office and committee the department has, written the
+    first time the list is needed. ``tracked_since`` is what keeps a
+    department's existing officers from all being reported on that day, and is
+    moved to the moment a position is switched back on.
+    """
+
+    __tablename__ = "history_tracked_positions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    # Exactly one of the two is set. A rank is named by its code, as
+    # ``users.rank`` names it.
+    position_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("positions.id", ondelete="CASCADE"), nullable=True
+    )
+    rank_code: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    is_tracked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    tracked_since: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("position_id", name="uq_history_tracked_position"),
+        UniqueConstraint(
+            "organization_id", "rank_code", name="uq_history_tracked_rank"
+        ),
+    )
+
+
+class HistoryTermReview(Base):
+    """What has been said and settled about one position or rank term.
+
+    The change itself is read from the term; this holds only whether the
+    Historian has been told of its start and its end, and has answered. The
+    unique keys are what make a second notice, or a second answer, find the
+    first (pitfall #36).
+    """
+
+    __tablename__ = "history_term_reviews"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    # Exactly one of the two is set.
+    position_term_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("member_position_terms.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    rank_term_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("member_rank_terms.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    start_notified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    end_notified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    start_settled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    end_settled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    settled_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # Set when a followed position is deleted, which takes its tracked row with
+    # it: since when it was followed.
+    followed_since: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("position_term_id", name="uq_history_review_position_term"),
+        UniqueConstraint("rank_term_id", name="uq_history_review_rank_term"),
+        Index("ix_history_term_reviews_org", "organization_id"),
     )

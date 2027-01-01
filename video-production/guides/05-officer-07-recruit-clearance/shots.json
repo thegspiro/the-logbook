@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — CHAPTER 6: CLEAR RECRUITS WHEN THEY FINISH SCHOOL",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapter 6",
+  "title": "Clear Recruits When They Finish School",
+  "callout": "Members Admin → Settings → Clearance to Staff",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "start",
+      "section": "A new recruit",
+      "say": "Riley is a recruit, so Riley's profile says Not cleared to staff, still in training. The app set that when Riley joined. Riley can take classes, but not a crew seat."
+    },
+    {
+      "id": "settings",
+      "section": "Choose your recruit school",
+      "say": "Finishing recruit school can end that by itself. It's one box, in the Members Admin settings, under Clearance to Staff."
+    },
+    {
+      "id": "tick",
+      "say": "Under Members in training, tick the program that is your recruit school. If you run two schools, tick both. Either one is enough."
+    },
+    {
+      "id": "driver",
+      "say": "Don't tick a driver program. A driver trainee already staffs. And if nothing is ticked, an officer clears each recruit by hand."
+    },
+    {
+      "id": "last",
+      "section": "Finishing school",
+      "say": "Now the program itself. Riley has one thing left, the Firefighter One certification. It's in hand, so mark it complete."
+    },
+    {
+      "id": "done",
+      "say": "That was the last requirement, so the program is complete, and so is the wait. Riley is emailed right away."
+    },
+    {
+      "id": "cleared",
+      "say": "Riley's profile now says Cleared to staff, and Riley can take a crew seat. The reason is kept under Earlier, with the program that ended it."
+    },
+    {
+      "id": "outro",
+      "say": "One limit. If a member completes their own enrollment, it doesn't clear them. An officer has to confirm it."
+    }
+  ]
+}

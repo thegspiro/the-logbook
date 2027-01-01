@@ -9,7 +9,7 @@ exist only on the second, so they cannot reach a member even as a null.
 """
 
 from datetime import date, datetime
-from typing import Literal, Optional, Union
+from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -80,6 +80,9 @@ class HeldTitleWrite(BaseModel):
     dates, never by the period's."""
 
     title_id: str = Field(max_length=36)
+    #: The row being sent back, as read (``TitleRef.held_id``); none for a new
+    #: one. It tells two terms in one title apart when their dates do not.
+    held_id: Optional[str] = Field(default=None, max_length=36)
     held_from_date: Optional[date] = None
     held_from_precision: DatePrecision = DatePrecision.YEAR
     held_from_circa: bool = False
@@ -137,12 +140,17 @@ class ServicePeriodsReplace(BaseModel):
 class TitleRef(BaseModel):
     id: str
     name: str
+    #: This holding of the title, where ``id`` is the title itself.
+    held_id: Optional[str] = None
     held_from_date: Optional[date] = None
     held_from_precision: DatePrecision = DatePrecision.YEAR
     held_from_circa: bool = False
     held_to_date: Optional[date] = None
     held_to_precision: DatePrecision = DatePrecision.YEAR
     held_to_circa: bool = False
+    #: Held today, going by the member's own account: listed under what they
+    #: hold now rather than among the earlier positions.
+    is_current: bool = False
 
 
 class ServicePeriodResponse(BaseModel):
@@ -295,6 +303,15 @@ class ClearanceRequestResponse(BaseModel):
     can_decide: bool = False
 
 
+class PositionHeldNow(BaseModel):
+    """A rank, office or committee from the membership record."""
+
+    name: str
+    since: Optional[date]
+    since_precision: DatePrecision = DatePrecision.DAY
+    since_circa: bool = False
+
+
 class HistoricalMemberFullView(BaseModel):
     """What the archive's keepers receive: every field, drafts included."""
 
@@ -348,6 +365,9 @@ class HistoricalMemberFullView(BaseModel):
     import_id: Optional[str] = None
     #: Started automatically when the member left, and untouched since.
     added_on_departure: bool = False
+    #: What a member still serving holds today, from their account. None for
+    #: anybody else.
+    held_now: Optional[list[PositionHeldNow]] = None
     #: The merged-away id this request named, when it was forwarded here.
     redirected_from: Optional[str] = None
 
@@ -414,6 +434,68 @@ class ClearanceStepResponse(BaseModel):
     position_id: Optional[str]
     position_name: Optional[str]
     blocked: bool
+
+
+class PositionChangeResponse(BaseModel):
+    """One member's part in a change. A date is asked for where it is news;
+    the other is there for the reader."""
+
+    id: str
+    member_name: str
+    #: Their record, if they have one. Confirming starts one if not.
+    person_id: Optional[str]
+    asks_start: bool
+    asks_end: bool
+    started_on: Optional[date]
+    ended_on: Optional[date]
+
+
+class PositionChangeGroupResponse(BaseModel):
+    name: str
+    kind: Literal["rank", "office", "committee"]
+    changed_on: date
+    changes: list[PositionChangeResponse]
+
+
+class ConfirmedPositionChange(BaseModel):
+    id: str = Field(max_length=60)
+    started_on: Optional[date] = None
+    ended_on: Optional[date] = None
+
+
+class PositionChangesConfirm(BaseModel):
+    changes: list[ConfirmedPositionChange] = Field(min_length=1, max_length=50)
+
+
+class PositionChangesDismiss(BaseModel):
+    ids: list[Annotated[str, Field(max_length=60)]] = Field(min_length=1, max_length=50)
+
+
+class TrackedPositionResponse(BaseModel):
+    id: str
+    name: str
+    kind: Literal["rank", "office", "committee"]
+    is_tracked: bool
+
+
+class TrackedPositionUpdate(BaseModel):
+    is_tracked: bool
+
+
+class ServingMember(BaseModel):
+    """A member on the roster, and their history record if they have one."""
+
+    user_id: str
+    name: str
+    positions: list[str]
+    person_id: Optional[str]
+    publication_level: Optional[PublicationLevel]
+    service_years: Optional[str]
+
+
+class ServingMemberList(BaseModel):
+    items: list[ServingMember]
+    total: int
 
 
 class PositionOption(BaseModel):
@@ -643,6 +725,16 @@ class EventSummary(BaseModel):
     station_name: Optional[str]
     event_type_name: Optional[str]
     publication_level: PublicationLevel
+
+
+class PersonEvent(EventSummary):
+    """An event on a person's record, with what they did there."""
+
+    role: Optional[str]
+
+
+class PersonEventWrite(BaseModel):
+    role: Optional[str] = Field(default=None, max_length=100)
 
 
 class ApparatusTagsReplace(BaseModel):
@@ -1465,6 +1557,9 @@ class EventCreate(_EventFields, _EventLinks):
 
 
 class EventUpdate(_EventFields, _EventLinks):
+    #: The event's revision_number when the form was opened. Each link list sent
+    #: is replaced whole, so a form opened before a later change would undo it.
+    expected_revision_number: int = Field(ge=1, le=INT32_MAX)
     #: Forced to substantial when anything a reader sees changes, its links
     #: included.
     edit_kind: EditKind = "minor"

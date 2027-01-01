@@ -61,7 +61,7 @@
 
 ### ONE PLACE FOR ALL OF IT (0:20 – 0:50)
 
-**[SCREEN: History in the menu → Overview. Point at the cards: Past members, Photos and media, Documents, Timeline, Events, Articles, Apparatus, Stations, Honor Roll.]**
+**[SCREEN: History in the menu → Overview. Point at the cards: Member records, Photos and media, Documents, Timeline, Events, Articles, Apparatus, Stations, Honor Roll.]**
 
 > "Open History in the menu. If you don't see it, ask your administrator to turn the module on. It starts switched off."
 
@@ -94,7 +94,7 @@ view, manage and publish history, to manage Documents, and to see photo-use
 consents. It does not hold the settings administrator's permission. Anyone else given
 the History permissions sees drafts and Historian only boxes too. An officer on the
 clearance list reads a draft through its review page, the way a member would see
-it. The menu lists Overview, Past Members and Honor Roll; everything else
+it. The menu lists Overview, Member Records and Honor Roll; everything else
 is reached from the overview's cards.]**
 
 ---
@@ -155,9 +155,9 @@ correct.]**
 
 ### SOMEBODY WITH AN ACCOUNT (0:10 – 0:40)
 
-**[SCREEN: Past Members → Add person. Start from the member list; the list shows a name marked "(former member)". Choose it, Start record.]**
+**[SCREEN: Member Records → Add person. Start from the member list; the list shows a name marked "(former member)". Choose it, Start record.]**
 
-> "Open Past Members, and choose Add person. If they've ever had an account in The Logbook, use Start from the member list. It includes people who've left, marked as former members. Start record copies their name and badge number, and links the two."
+> "Open Member Records, and choose Add person. If they've ever had an account in The Logbook, use Start from the member list. It includes people who've left, marked as former members. Start record copies their name and badge number, and links the two."
 
 > "It copies once. After that, the history record is its own thing. If the account changes, or gets cleaned up someday, the history stays the way you wrote it."
 
@@ -181,6 +181,15 @@ correct.]**
 
 **[CALLOUT: "Year only + Approximate beats a made-up date"]**
 
+**[PRODUCTION NOTE — 2026-12-31. The person's page now has tabs, and dates and
+positions are entered apart. At the next recording: on **Overview** choose **Edit
+dates**, enter Joined and Left, and **Save dates**; **They left and came back** adds a
+second pair. Then on **Positions** choose **Add a position**, find Chief, Held from
+1964, Held to 1969, **Save position**. The button to change the biography is now
+**Edit name and biography**. Say: "Now their service. On their page, choose Edit
+dates." and, for the titles, "Then open Positions, and add each one they held, with
+its own dates."]**
+
 ### TELL THEIR STORY (1:45 – 2:00)
 
 **[SCREEN: Edit → Biography. A few plain sentences. Preview. Then How this was verified, filled in. Save changes.]**
@@ -188,9 +197,7 @@ correct.]**
 > "Finally, choose Edit and write a few lines of biography. What did people call them? What were they known for? Then, under How this was verified, write down where you got it. The next historian will thank you."
 
 **[PRODUCTION NOTE — 2026-12-30. Since #5854, Start record also copies dates of
-service, rank and the offices held, so the line above names too little. At the next
-recording say: "Start record copies their name, badge number, rank, the dates they
-served and the offices they held, and links the two." Then skip adding a first period
+service, rank and the offices held, and the captured line says so. Skip adding a first period
 for that person. Offices from before The Logbook are entered on the member's profile
 first, under **Earlier positions**.]**
 
@@ -215,9 +222,9 @@ narration leaves it out.]**
 
 ### GET THE FILE READY (0:10 – 0:45)
 
-**[SCREEN: Past Members → Import → Download template. The template beside the old spreadsheet. Save As CSV.]**
+**[SCREEN: Member Records → Import → Download template. The template beside the old spreadsheet. Save As CSV.]**
 
-> "In Past Members, choose Import, and download the template. It shows you the columns: names, badge number, when they joined and left, titles, and a few more. Line your spreadsheet up with it, and save it as a CSV."
+> "In Member Records, choose Import, and download the template. It shows you the columns: names, badge number, when they joined and left, titles, and a few more. Line your spreadsheet up with it, and save it as a CSV."
 
 > "Dates can be messy. A year is fine. So is June 1952. Put a c and a period in front if it's a guess. If somebody still serves, type present in the Left column. If you leave it blank, that means you don't know."
 
@@ -264,13 +271,15 @@ the import added to records that were already there.]**
 
 > "In a lot of departments, the job runs in families. A grandfather, his daughter, and her two kids, all on the same roster."
 
+**[PRODUCTION NOTE — 2026-12-31. Family links are on the page's **Family** tab.]**
+
 > "On a person's page, go to Family links. Choose how they're related, find the other person, and choose Add family link. You only do it once. It shows on both of their pages."
 
 > "Both people need a record in the archive first. And members see the link only when they can read both records. So if you publish one, publish both."
 
 ### THE SAME PERSON, TWICE (0:35 – 1:15)
 
-**[SCREEN: Past Members, search "Hollis": "Ray Hollis" and "Raymond Hollis", the same badge number.]**
+**[SCREEN: Member Records, search "Hollis": "Ray Hollis" and "Raymond Hollis", the same badge number.]**
 
 > "Then there's the other thing that happens with names. You've got Ray Hollis from one list, and Raymond Hollis from another. Same badge. Same person."
 
@@ -691,7 +700,7 @@ halves.]**
 
 ### EVERY YEAR (0:40 – 1:05)
 
-**[SCREEN: Past Members with Publication set to Draft; two names marked "Added when they left". Open one. Then Add an event for this year's installation dinner.]**
+**[SCREEN: Member Records with Publication set to Draft; two names marked "Added when they left". Open one. Then Add an event for this year's installation dinner.]**
 
 > "Once a year, catch up with the present. When a member leaves, The Logbook starts a draft for them, marked Added when they left. It has their name and their dates. It doesn't have their story. So open each one, and write it while people still remember."
 

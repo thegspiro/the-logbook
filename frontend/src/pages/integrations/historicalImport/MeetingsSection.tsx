@@ -8,8 +8,8 @@
  *
  * Meetings are found by a yes/no column marking a meeting row or, when the
  * export has none, by the department's meeting schedule (the second Monday,
- * 8 to 9 PM, unless changed). Only the last 24 months are taken, and only
- * dates enough members logged. Each becomes a past Business Meeting event
+ * 8 to 9 PM, unless changed). The last 24 months are taken unless the officer
+ * goes further back, and only dates enough members logged. Each becomes a past Business Meeting event
  * and a draft meeting record, the members on its rows present and every other
  * current member listed absent. None counts toward voting until a secretary
  * confirms it against the minutes, under Elections (owner decision,
@@ -49,6 +49,14 @@ const WEEKS: { value: number; label: string }[] = [
 
 // date.weekday() numbering, which the server stores: 0 is Monday.
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const LOOKBACKS: { value: number; label: string }[] = [
+  { value: 24, label: 'The last 24 months' },
+  { value: 36, label: 'The last 3 years' },
+  { value: 60, label: 'The last 5 years' },
+  { value: 120, label: 'The last 10 years' },
+  { value: 0, label: 'Everything in the file' },
+];
 
 interface MeetingsSectionProps {
   detail: HistoricalImportDetail;
@@ -176,7 +184,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
             8. Business meetings
           </h2>
           <p className="text-theme-text-secondary mt-1 text-sm">
-            Past business meetings from the last 24 months, so voting eligibility can judge meeting attendance from real
+            Past business meetings from the old export, so voting eligibility can judge meeting attendance from real
             history instead of passing every member. Your secretary confirms each one before it counts, so plan to
             finish before the next election.
           </p>
@@ -379,6 +387,28 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
               />
               <p className="text-theme-text-secondary mt-1 text-xs">
                 A date fewer members logged is not taken as a meeting held.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="meeting-lookback" className="form-label">
+                How far back
+              </label>
+              <select
+                id="meeting-lookback"
+                className="form-input"
+                value={String(settings.lookback_months)}
+                disabled={busy}
+                aria-describedby="meeting-lookback-hint"
+                onChange={(e) => save({ lookback_months: Number(e.target.value) })}
+              >
+                {LOOKBACKS.map((l) => (
+                  <option key={l.value} value={String(l.value)}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+              <p id="meeting-lookback-hint" className="text-theme-text-secondary mt-1 text-xs">
+                Every meeting waits for your secretary to confirm it, so going further back is more for them to check.
               </p>
             </div>
           </div>

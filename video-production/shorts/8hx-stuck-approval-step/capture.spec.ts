@@ -67,7 +67,7 @@ const MEMBERS = [
   { id: TEST_USER.id, username: TEST_USER.username, first_name: 'Alex', last_name: 'Tester', status: 'active' },
   { id: 'u-pnakamura', username: 'pnakamura', first_name: 'Priya', last_name: 'Nakamura', status: 'active' },
   { id: 'u-ocalloway', username: 'ocalloway', first_name: 'Owen', last_name: 'Calloway', status: 'active' },
-  { id: 'u-hbrandt', username: 'hbrandt', first_name: 'Hollis', last_name: 'Brandt', status: 'retired' },
+  { id: 'u-hbrandt', username: 'hbrandt', first_name: 'Hollis', last_name: 'Brandt', status: 'dropped_voluntary' },
 ];
 
 interface StepState {
@@ -322,7 +322,7 @@ test('capture 8hx-stuck-approval-step', async ({ page }) => {
   await page.goto('/finance/settings/approval-chains');
 
   const main = page.getByRole('main');
-  await main.getByRole('heading', { name: 'Approval Chains', exact: true }).waitFor();
+  await main.getByRole('heading', { name: 'Finance Administration', level: 1 }).waitFor();
   const chainToggle = main.getByRole('button', { name: /^Purchase Request Approval/ });
   await chainToggle.waitFor();
   await settle(page);
@@ -339,12 +339,7 @@ test('capture 8hx-stuck-approval-step', async ({ page }) => {
 
   await recordShots(page, '8hx-stuck-approval-step', async (shot) => {
     await shot('hook', async () => {
-      await expect(
-        main.getByText(
-          'Set who approves purchase requests, expense reports, check requests and reimbursement requests',
-          { exact: true }
-        )
-      ).toBeVisible();
+      await expect(chainToggle).toBeVisible();
       await page.waitForTimeout(2500);
     });
 

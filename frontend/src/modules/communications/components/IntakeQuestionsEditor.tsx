@@ -9,7 +9,11 @@
 
 import React from 'react';
 import { ArrowDown, ArrowUp, GitBranch, Plus, Trash2 } from 'lucide-react';
-import { SuggestionAnonymityMode, SuggestionIntakeQuestionType } from '../../../constants/enums';
+import {
+  SUGGESTION_INTAKE_QUESTION_TYPE_LABELS,
+  SuggestionAnonymityMode,
+  SuggestionIntakeQuestionType,
+} from '../../../constants/suggestions';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import {
   CONDITION_OPERATORS_WITH_VALUE,
@@ -25,20 +29,6 @@ import {
   newQuestionId,
   toConditionalFields,
 } from '../utils/suggestionRouting';
-
-const SUGGESTION_INTAKE_QUESTION_TYPE_LABELS: Record<string, string> = {
-  select: 'Dropdown',
-  radio: 'Single choice',
-  checkbox: 'Checkboxes (pick any)',
-  text: 'Short text',
-  textarea: 'Long text',
-  date: 'Date',
-  number: 'Number',
-  rating: 'Rating (1–5)',
-  time: 'Time',
-  member: 'Pick a member',
-  apparatus: 'Pick a vehicle',
-};
 
 // Mirror MAX_INTAKE_QUESTIONS / MAX_INTAKE_OPTIONS / MAX_INTAKE_LABEL_LENGTH /
 // MAX_INTAKE_HELP_LENGTH in backend/app/schemas/suggestion.py.

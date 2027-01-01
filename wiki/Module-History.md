@@ -31,15 +31,15 @@ department's own website can then show. **Off by default.**
 (`/settings`, needs `settings.manage`). History is listed under **Additional
 Modules**.
 
-Once it is on, **History** appears in the menu with **Overview**, **Past
-Members** and **Honor Roll**. The **Department History** overview has cards
-for **Past members**, **Photos and media**, **Documents**, **Honor Roll**,
+Once it is on, **History** appears in the menu with **Overview**, **Member
+Records** and **Honor Roll**. The **Department History** overview has cards
+for **Member records**, **Photos and media**, **Documents**, **Honor Roll**,
 **Timeline**, **Events** and **Apparatus** _(2026-11-21)_, **Articles**
 _(2026-11-23)_ and **Stations** _(2026-12-07)_, plus **Import a roster** for the historian and **Titles, lists and clearance** for anyone who
 can configure the module. Below the cards is **Today in history** (see
 [below](#today-in-history-2026-11-21)), and **Latest articles** lists up to
 five published articles when there are any. The menu itself still lists only
-Overview, Past Members and Honor Roll; reach the rest from the overview.
+Overview, Member Records and Honor Roll; reach the rest from the overview.
 
 Every signed-in member can read what has been published. Nothing else needs a
 permission.
@@ -76,13 +76,30 @@ under **Earlier positions** on their profile first; holders of `history.manage`
 can do that while the module is on. If the record changed after you opened the
 service form, saving is refused and you are asked to reload.
 
+**Members still serving** _(2026-12-31)_. **Member Records** (called **Past
+Members** before) has tabs for **Everyone**, **Serving now** and **Past
+members** for anyone with `history.manage`. **Serving now** lists the roster;
+**Start record** begins a record so a biography can be written while the member
+is still here. On their **Positions** tab, **Holds now** comes from the
+membership record and cannot be edited in History. **Held before** is the
+historian's to add to and correct.
+
+**When a position changes hands** _(2026-12-31)_. If a tracked position passes
+from one member to another, the overview shows **Position changes to confirm**
+and the archive's keepers are notified. Each last day and first day starts as the
+day the change was made. Correct it if the official day was different, then
+select **Add to history**, or **Don't record this**. Nobody's access changes.
+Choose what is tracked under **Titles, lists and clearance → Positions to
+track**. Chief ranks and offices are on to start; other ranks and committees are
+off.
+
 **Members who leave** _(2026-12-21)_. When a member is dropped or retires,
 History starts a draft record for them, linked to their account, with their
 name, badge number, rank and dates of service, and _(2026-12-26)_ the offices
 and committees under **Earlier positions** on their profile, with the dates each
 was held. A second spell in the same office, or one whose title you have
 retired, goes in the period's notes. It never says why they left. The
-Past Members list marks it **Added when they left** until you work on it, and
+Member Records list marks it **Added when they left** until you work on it, and
 nobody but the archive's keepers sees it until you publish it. If a record is
 already linked to that account, its service period is ended instead of a second
 record being started. Members who left before this date, or while History was
@@ -99,14 +116,20 @@ the officer's own. Their history record stays and gains a new period of service.
 Undoing a drop removes the record it started, unless somebody has already
 worked on it.
 
-**Held-title dates** _(2026-11-21)_. Under **Edit periods of service and
-titles**, each title held now has optional **_Title_: held from** and
-**_Title_: held to** dates (partial and approximate like any other date). A
+**A person's page has tabs** _(2026-12-31)_: **Overview**, **Positions**,
+**Events**, **Family**, **Photos and documents** and **Timeline**. **Edit
+dates** on Overview changes when they joined and left. **Add a position** on
+Positions records what they held and when, apart from those dates, and the same
+position can be added again for a second spell in it. **Add to an event** on
+Events puts them on an event, with what they did there, without opening the
+event.
+
+**Position dates** _(2026-11-21)_. Each position has optional **Held from** and
+**Held to** dates (partial and approximate like any other date). A
 title reaches the timeline only through its own "held from" date, never the
 service period's start: someone who served 1950–1990 and was Chief from 1975
 is not "Chief, 1950". Titles entered before 2026-11-21 have no dates until you
-add them. A person's page now also lists the **Events** they took part in and
-their own **Timeline**.
+add them.
 
 ## Publication levels
 
@@ -136,7 +159,7 @@ clearing for the public before it can be published there.
 <!-- video: 18-historian-04-import.mp4 -->
 <!-- /video -->
 
-**Past Members → Import**, or the **Import a roster** card (`history.manage`).
+**Member Records → Import**, or the **Import a roster** card (`history.manage`).
 
 1. Select **Download template** for the columns, then **Choose CSV file**.
    The file can hold up to 5,000 people and 5 MB. Dates can be a year

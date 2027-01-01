@@ -1068,7 +1068,7 @@ pass, which records them so they are decided rather than rediscovered.
 - **History's settings page has two names.** The overview card reads
   **Titles, lists and clearance** (`HistoryHomePage.tsx`); the page it opens
   is headed **Titles and Clearance** (`HistorySettingsPage.tsx`). The guides
-  name both. The History menu also lists only Overview, Past Members and
+  name both. The History menu also lists only Overview, Member Records and
   Honor Roll: **Timeline**, **Events** and **Apparatus** (#4537) are reached
   only from the overview's cards. Probably deliberate; confirm.
 - ~~**The Dashboard card is still titled "Community engagement"**~~

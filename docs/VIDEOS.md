@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. The file of a guide
 or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-620 videos, 13 with a link.
+626 videos, 13 with a link.
 
 ## Generated so far
 
@@ -90,12 +90,16 @@ YouTube link; an empty one is still to upload.
 - [ ] `04-chief-21-guest-qr.mp4`: The Guest Code on the Event's Own QR Page
 - [ ] `04-chief-22-evaluations.mp4`: Member Evaluations: The Chief's View
 - [ ] `04-chief-23-grant-finance.mp4`: Grant Money Goes Through Finance
+- [ ] `04-chief-24-clearance-settings.mp4`: Decide Who Is Cleared to Staff
+- [ ] `04-chief-25-clearance-decide.mp4`: Confirm or Dismiss a Clearance Change
+- [ ] `04-chief-26-senior-life.mp4`: Set What Senior and Life Take
 - [ ] `05-officer-01-dashboard.mp4`: The Training Officer Dashboard
 - [ ] `05-officer-02-recording.mp4`: Recording Training
 - [ ] `05-officer-03-submissions.mp4`: Member Submissions and Fixing Mistakes
 - [x] `05-officer-04-programs.mp4`: Training Programs and Requirements ([`PAQM-Ibk_Gk`](https://youtu.be/PAQM-Ibk_Gk))
 - [ ] `05-officer-05-bookends.mp4`: Introduction and What's Next
 - [ ] `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
+- [ ] `05-officer-07-recruit-clearance.mp4`: Clear Recruits When They Finish School
 - [ ] `6-member-02-dashboard.mp4`: Signing In & Your Dashboard
 - [ ] `6-member-03-events.mp4`: Events & RSVPs
 - [ ] `6-member-04-training.mp4`: Training & Certifications
@@ -404,6 +408,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8kq-step-statuses-vertical.mp4`: Reading a Request's Approval Steps
 - [ ] `8kr-budget-totals-vertical.mp4`: Reading the Budgets Page
 - [ ] `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
+- [ ] `8kt-set-the-quorum-number-vertical.mp4`: Setting How Many Members Make a Quorum
+- [ ] `8ku-why-am-i-not-cleared-vertical.mp4`: Why Am I Not Cleared to Staff?
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -840,6 +846,15 @@ YouTube link; an empty one is still to upload.
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying From a Grant
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Spending Recorded by Finance
+- `04-chief-24-clearance-settings.mp4`: Decide Who Is Cleared to Staff
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › What Counts Against Clearance _(2026-12-27)_
+  - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › First Setup
+- `04-chief-25-clearance-decide.mp4`: Confirm or Dismiss a Clearance Change
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Deciding Who Is Cleared _(2026-12-27)_
+  - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › Deciding About a Member
+- `04-chief-26-senior-life.mp4`: Set What Senior and Life Take
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Tiers an Officer Confirms
+  - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › Senior and Life
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 
@@ -861,6 +876,8 @@ YouTube link; an empty one is still to upload.
   - Placed in [02-training.md](../docs/training/02-training.md) › Finalizing a Training Session
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Training Credit from Events
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
+- `05-officer-07-recruit-clearance.mp4`: Clear Recruits When They Finish School
+  - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › Recruit School
 
 ## Member Guide (`06-member-guide.md`)
 
@@ -1781,6 +1798,12 @@ YouTube link; an empty one is still to upload.
 - `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Fiscal Year Statuses
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Closing the year
+- `8kt-set-the-quorum-number-vertical.mp4`: Setting How Many Members Make a Quorum
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Setting how many members make a quorum _(2026-12-31)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Roll call and quorum
+- `8ku-why-am-i-not-cleared-vertical.mp4`: Why Am I Not Cleared to Staff?
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Cleared to Staff _(2026-12-27)_
+  - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › What the Member Sees
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices

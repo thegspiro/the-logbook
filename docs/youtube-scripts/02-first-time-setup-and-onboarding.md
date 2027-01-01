@@ -862,10 +862,8 @@ accounts"]**
 
 **[PRODUCTION NOTE — 2026-12-14. The Authentik beat above is out of date:
 Authentik sign-in now works over OpenID Connect (wiki Security-Authentication →
-OAuth). **The recorded `02-setup-06-finish` is wrong here (2026-12-31):** it says
-"Once a provider is working, Forgot password sends members to that provider
-instead." Say: "Members can still use Forgot password, so a password can be their
-backup." Since 2026-12-30 choosing a provider no longer turns password
+OAuth). `02-setup-06-finish` now says "Members can still use Forgot password, so
+a password can be their backup." Since 2026-12-30 choosing a provider no longer turns password
 resets off. Since #5151 the card
 reads "Connects to The Logbook over OpenID Connect", and the Google and
 Microsoft cards also name `GOOGLE_REDIRECT_URI` / `AZURE_AD_REDIRECT_URI`,

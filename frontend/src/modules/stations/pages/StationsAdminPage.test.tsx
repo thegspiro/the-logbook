@@ -29,6 +29,7 @@ const station = (over: Partial<Station> = {}): Station => ({
   location_name: 'Bay 2',
   is_active: true,
   card_sign_in: true,
+  show_check_in: false,
   device_connected: true,
   last_seen_at: null,
   last_used_at: null,
@@ -99,6 +100,7 @@ describe('StationsAdminPage', () => {
       areas: ['events'],
       location_id: undefined,
       card_sign_in: true,
+      show_check_in: false,
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -114,6 +116,7 @@ describe('StationsAdminPage', () => {
       areas: ['inventory'],
       location_id: null,
       card_sign_in: true,
+      show_check_in: false,
     });
   });
 
@@ -127,6 +130,29 @@ describe('StationsAdminPage', () => {
       areas: ['inventory'],
       location_id: 'loc-1',
       card_sign_in: false,
+      show_check_in: false,
+    });
+  });
+
+  it('shows the event check-in only for a station with a room', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Bay desk' }));
+    const form = within(screen.getByRole('dialog'));
+    const checkIn = form.getByRole('checkbox', { name: /Show the room's event check-in/ });
+    await userEvent.click(checkIn);
+    await userEvent.selectOptions(form.getByLabelText(/^Room/), '');
+    expect(checkIn).toBeDisabled();
+    expect(checkIn).not.toBeChecked();
+    expect(checkIn).toHaveAccessibleName(/Choose a room first/);
+
+    await userEvent.selectOptions(form.getByLabelText(/^Room/), 'loc-1');
+    await userEvent.click(form.getByRole('button', { name: 'Save' }));
+    expect(service.update).toHaveBeenCalledWith('st-1', {
+      name: 'Bay desk',
+      areas: ['inventory'],
+      location_id: 'loc-1',
+      card_sign_in: true,
+      show_check_in: true,
     });
   });
 

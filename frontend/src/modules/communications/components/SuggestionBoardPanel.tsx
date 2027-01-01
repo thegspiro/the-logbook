@@ -14,7 +14,7 @@ import {
   SUGGESTION_DISPOSITION_COLORS,
   SUGGESTION_DISPOSITION_LABELS,
   SuggestionDisposition,
-} from '../../../constants/enums';
+} from '../../../constants/suggestions';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';

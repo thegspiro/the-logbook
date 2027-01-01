@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentScanTarget } from '../../../hooks/useScanTarget';
 import { renderWithRouter } from '../../../test/utils';
 import { InventoryPutAwayPage } from './InventoryPutAwayPage';
 
@@ -103,6 +104,18 @@ describe('InventoryPutAwayPage', () => {
     getNfcSettings.mockResolvedValue({ enabled: false });
     renderWithRouter(<InventoryPutAwayPage />);
     expect(await screen.findByText(/NFC tag tracking is turned off/)).toBeInTheDocument();
+  });
+
+  it('takes a tag read with a shared station’s reader', async () => {
+    renderWithRouter(<InventoryPutAwayPage />);
+    await screen.findByText(/No shelf open/);
+    act(() => currentScanTarget()?.('SHELF1'));
+    act(() => currentScanTarget()?.('ITEM1'));
+    await waitFor(() =>
+      expect(putAwayItem).toHaveBeenCalledWith(
+        expect.objectContaining({ item_id: 'item-1', storage_area_id: 'area-1' })
+      )
+    );
   });
 
   it('shelf first: every item tapped afterwards goes onto that shelf', async () => {

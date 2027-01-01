@@ -585,7 +585,7 @@ by email needs the complete address; part of one no longer matches.]**
 > answer."
 
 **[SCREEN: History in the sidebar (module switched on under Settings → Modules →
-Additional Modules): Overview, **Past Members**, **Honor Roll**.]**
+Additional Modules): Overview, **Member Records**, **Honor Roll**.]**
 
 > "And when someone leaves, they're not simply gone. If your department turns on
 > the **History** module, it keeps your past members, their titles and service,
@@ -1688,6 +1688,154 @@ again.]**
 > training programs."
 
 **[SCREEN: End card with subscribe, next video link, and playlist link]**
+
+---
+
+## CHAPTER 9: Clearance to Staff _(added 2026-12-31)_
+
+Three short videos, each filmed on its own. The handbook page for all three is
+[Clearance to Staff](../training/22-clearance-to-staff.md).
+
+### DECIDE WHO IS CLEARED TO STAFF
+
+**[SCREEN: **Members Admin → Settings → Clearance to Staff**, at the top.]**
+
+> "Clearance to staff is whether a member may take a crew seat. This page, in
+> the Members Admin settings, is where your department decides what counts.
+> Every change saves by itself."
+
+**[SCREEN: Under **What counts against clearance**, turn on **A certification expires**, then tick **CPR and AED**.]**
+
+> "Every lapse starts off. Turn on the ones your bylaws already treat as a
+> reason to stand down. Here, that's an expired certification. Then choose
+> which one, CPR."
+
+**[SCREEN: **Warn the member**: 60 days before. **Grace period**: 14 days after.]**
+
+> "Set how early the member is warned, here sixty days before, and the grace
+> period, here fourteen days after. The member is emailed first, and always."
+
+**[SCREEN: **Shortest notice anyone gets**.]**
+
+> "Shortest notice is for a card that lapsed long before you turned this on.
+> The member still gets this many days after the first email."
+
+**[SCREEN: **Clear a member as soon as everything is fixed**, left off.]**
+
+> "Leave this switch off, and an officer confirms each return. Turn it on, and
+> a member is cleared as soon as everything is fixed."
+
+**[SCREEN: **Members in training**: **New probationary members start not cleared** is on. Tick the recruit academy.]**
+
+> "New probationary members start not cleared. Tick your recruit school here,
+> and finishing it clears them."
+
+**[SCREEN: **What a member who is not cleared cannot do**, at **Out of compliance**: **Stop training seats** is on.]**
+
+> "Last, choose what each reason stops. Crew seats always stop. A member who
+> is out of compliance can't ride in a training seat either. If you'd rather
+> have them riding along while they catch up, turn that off."
+
+**[SCREEN: The rest of the list.]**
+
+> "You can change any of this later. Members keep the seats and sign-ups they
+> already have, and every change is kept in the audit log."
+
+**[SCREEN: Back at the top of the page.]**
+
+> "One tip. Tell your members before you turn a lapse on, because everyone
+> near the limit is emailed the next day."
+
+### CONFIRM OR DISMISS A CLEARANCE CHANGE
+
+**[SCREEN: **Members → Clearance to Staff**, the list of members waiting on a decision.]**
+
+> "When something lapses, the app never stops a member by itself. It warns
+> them, waits, and then asks an officer. This list is where you decide."
+
+**[SCREEN: Casey's entry, with the lapsed CPR card.]**
+
+> "Casey's CPR card ran out. Casey was warned in advance, and the time to fix
+> it is up. Casey is still cleared until you say otherwise."
+
+**[SCREEN: **Mark not cleared**. The dialog counts the shifts Casey comes off. Type a note, then **Mark not cleared and email them**.]**
+
+> "Choose Mark not cleared. It tells you how many shifts Casey comes off. Add
+> who can help, then mark and email."
+
+**[SCREEN: Casey's profile, **Cleared to staff**: **Not cleared to staff**, with the reason.]**
+
+> "Casey's profile now says Not cleared to staff, and why. Other members see
+> that much, but never the reason. Casey can still sign in, take classes and
+> vote."
+
+**[SCREEN: Back on the list, **Keep them cleared**, with a written reason.]**
+
+> "Is there a good reason to wait? Choose Keep them cleared, and write down
+> why. That note is kept on record, and it isn't emailed."
+
+**[SCREEN: Drew's entry, **This is resolved**.]**
+
+> "When the lapse is fixed, the member comes back to this list. Drew's new
+> card is on file, so choose This is resolved, and Drew is emailed."
+
+**[SCREEN: The viewer's own entry, with no buttons to decide it.]**
+
+> "You can't decide about yourself. Your own entry waits for another officer,
+> so give at least two people this permission."
+
+**[SCREEN: The list, finished.]**
+
+> "For anything the app doesn't watch, use Mark not cleared on the member's
+> profile."
+
+### SET WHAT SENIOR AND LIFE TAKE
+
+**[SCREEN: **Members Admin → Settings → Membership Tiers**.]**
+
+> "Senior and Life are membership tiers. What it takes to reach them is set
+> here, in the Members Admin settings, under Membership Tiers."
+
+**[SCREEN: **Senior Member**, **Show details**.]**
+
+> "Every tier starts with years of service. For more than years, choose Show
+> details."
+
+**[SCREEN: **What it takes to get here**: **Total calls**, type 150.]**
+
+> "Oakville's Senior members need ten years and a hundred and fifty calls, so
+> type the calls. Total hours works the same way. Leave a box empty, and it
+> isn't asked for."
+
+**[SCREEN: **A member needs**: **All of these**. The line beneath reads "Reached with 10 years of service and 150 calls."]**
+
+> "Then choose whether a member needs all of these, or any one. The line
+> beneath puts the whole rule in one sentence."
+
+**[SCREEN: Tick **An officer confirms each member**, then save.]**
+
+> "The Logbook works out who qualifies. With this box ticked, an officer still
+> confirms each member. Then save the tiers."
+
+**[SCREEN: **Members Admin → Tier Confirmations**. On Taylor Quinn, **Confirm**.]**
+
+> "Members who qualify appear under Tier Confirmations. Taylor has twelve
+> years and two hundred and four calls, so choose Confirm."
+
+**[SCREEN: **Date granted**, then **Confirm Senior Member**.]**
+
+> "Enter the date it was granted, which can be the night of the vote, and
+> confirm. The new tier applies right away."
+
+**[SCREEN: **Not now** on the next member.]**
+
+> "If it isn't time yet, choose Not now. The member is set aside, and you can
+> put them back whenever you like."
+
+**[SCREEN: The list.]**
+
+> "A tier isn't clearance to staff. A Life member who still rides needs to be
+> cleared like anyone else."
 
 ---
 
