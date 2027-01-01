@@ -1,5 +1,21 @@
 # Script currency
 
+## 2026-12-31 member records and position changes in History
+
+**Past Members** in the History menu is now **Member Records**, with a **Past
+members** tab. The scripts were read; footage was not watched, and nothing was
+recorded or captured again.
+
+- **`18-historian-03-person` and `-04-import`: re-record.** Both say "Past
+  Members". The written guide has the new words. The first was already waiting
+  to be recorded again for the tabs, so do both at once.
+- **`18-historian-01-job`, Short 8GP**: "past members" is still true as a
+  description; the card on screen reads **Member records**. Re-film only.
+- **No script covers** members still serving, **Position changes to confirm** or
+  **Positions to track**. A beat in Script 18 would suit them.
+- **The side menu** in other footage shows the old name. Do not re-record for
+  that alone.
+
 ## 2026-12-31 past member record tabs
 
 The person page in History has tabs, and dates of service and positions have

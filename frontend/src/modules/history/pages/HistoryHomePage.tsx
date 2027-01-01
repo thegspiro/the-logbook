@@ -25,6 +25,7 @@ import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyArticleService, historyService } from '../services/api';
+import { PositionChangesCard } from '../components/PositionChangesCard';
 import { PublicationBadge } from '../components/PublicationBadge';
 import { TodayInHistoryCard } from '../components/TodayInHistoryCard';
 import type { ArticleSummary, ClearanceRequest, HistoricalMemberSummary } from '../types';
@@ -103,7 +104,7 @@ export const HistoryHomePage: React.FC = () => {
       <nav aria-label="History sections" className="mb-6 grid gap-3 sm:grid-cols-3">
         <Link to="/history/people" className="card card-hover flex items-center gap-3 p-4">
           <Users className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span className="text-theme-text-primary font-medium">Past members</span>
+          <span className="text-theme-text-primary font-medium">Member records</span>
         </Link>
         <Link to="/history/media" className="card card-hover flex items-center gap-3 p-4">
           <Images className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -154,6 +155,8 @@ export const HistoryHomePage: React.FC = () => {
       <div className="mb-6">
         <TodayInHistoryCard />
       </div>
+
+      {canManage && <PositionChangesCard />}
 
       {queue.length > 0 && (
         <section aria-labelledby="awaiting-heading" className="card mb-6 p-4">

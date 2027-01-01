@@ -311,7 +311,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
             path: '/history',
             subItems: [
               { label: 'Overview', path: '/history' },
-              { label: 'Past Members', path: '/history/people' },
+              { label: 'Member Records', path: '/history/people' },
               { label: 'Honor Roll', path: '/history/honor-roll' },
             ],
           } as NavItem,

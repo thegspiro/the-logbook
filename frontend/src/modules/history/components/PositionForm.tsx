@@ -87,10 +87,18 @@ export const PositionForm: React.FC<PositionFormProps> = ({
   const asks = periods.length > 1 && settled === null;
   const periodIndex = settled ?? chosenPeriod;
 
+  // What a member holds now comes from the membership record, so only a
+  // position they have left is written here.
+  const serving = Boolean(person.held_now);
+
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!held.title_id) {
       toast.error('Choose the position');
+      return;
+    }
+    if (serving && !held.held_to_date) {
+      toast.error('Enter when they left this position. A year is enough.');
       return;
     }
     const kept = periods.map((period, index) =>
@@ -129,7 +137,7 @@ export const PositionForm: React.FC<PositionFormProps> = ({
   return (
     <form
       className="card-secondary space-y-4 rounded-md p-3"
-      aria-label={position ? `Edit ${position.title.name}` : 'Add a position'}
+      aria-label={position ? `Edit ${position.title.name}` : serving ? 'Add a past position' : 'Add a position'}
       onSubmit={(e) => void save(e)}
     >
       <TitlePicker
@@ -171,8 +179,10 @@ export const PositionForm: React.FC<PositionFormProps> = ({
         />
       </div>
       <p className="text-theme-text-secondary text-sm">
-        Leave a date blank if you do not know it. A position appears on the department timeline only with the date it
-        began.
+        {serving
+          ? 'Enter when they left this position; a year is enough. Leave the start blank if you do not know it.'
+          : 'Leave a date blank if you do not know it.'}{' '}
+        A position appears on the department timeline only with the date it began.
       </p>
       {asks && (
         <label className="block">

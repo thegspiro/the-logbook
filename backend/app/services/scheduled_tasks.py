@@ -845,6 +845,12 @@ SCHEDULE = {
         "recommended_time": "04:10",
         "cron": "10 4 * * *",
     },
+    "history_position_changes": {
+        "description": "Tell the Historian when a rank or office they follow has changed hands, so they can confirm the dates for the history records. One notice for everything new since the last run",
+        "frequency": "hourly",
+        "recommended_time": "every hour",
+        "cron": "20 * * * *",
+    },
     "history_import_expiry": {
         "description": "Delete the rows of History roster-import drafts nobody has worked on for 30 days (the import record stays, marked expired)",
         "frequency": "daily",
@@ -7294,6 +7300,23 @@ async def run_event_rsvp_needs_retention(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "event_rsvp_needs_retention", process)
 
 
+async def run_history_position_changes(db: AsyncSession) -> Dict[str, Any]:
+    """
+    Tell the Historian about ranks and offices that changed hands.
+
+    Safe to run twice: each change is stamped once it has been told, and the
+    second run finds it stamped.
+    """
+    from app.services.history_position_changes import HistoryPositionChanges
+
+    async def process(db_session: AsyncSession, org: Organization) -> int:
+        told = await HistoryPositionChanges(db_session).tell_historians(str(org.id))
+        await db_session.commit()
+        return told
+
+    return await _for_each_org(db, "history_position_changes", process)
+
+
 async def run_history_import_expiry(db: AsyncSession) -> Dict[str, Any]:
     """
     Delete the rows of History import drafts untouched for 30 days.
@@ -10364,6 +10387,7 @@ TASK_RUNNERS = {
     "nfc_card_tap_purge": run_nfc_card_tap_purge,
     "event_rsvp_needs_retention": run_event_rsvp_needs_retention,
     "history_import_expiry": run_history_import_expiry,
+    "history_position_changes": run_history_position_changes,
     "nfpa_retirement_alerts": run_nfpa_retirement_alerts,
     "supply_expiration_alerts": run_supply_expiration_alerts,
     "weather_alert_poll": run_weather_alert_poll,
@@ -10509,6 +10533,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "nfc_card_tap_purge": 86400,
     "event_rsvp_needs_retention": 86400,
     "history_import_expiry": 86400,
+    "history_position_changes": 3600,
     "property_return_reminders": 86400,
     "storefront_payment_reminders": 86400,
     "paypal_capture_backfill": 86400,

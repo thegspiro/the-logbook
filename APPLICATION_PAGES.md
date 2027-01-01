@@ -1328,7 +1328,7 @@ lot's number or expiration date require `inventory.check_manage` or
 | URL                                    | Page                                      | Permission                            |
 | -------------------------------------- | ----------------------------------------- | ------------------------------------- |
 | `/history`                             | History home                              | Authenticated                         |
-| `/history/people`                      | Past members                              | Authenticated                         |
+| `/history/people`                      | Member records                            | Authenticated                         |
 | `/history/people/new`                  | Add a past member                         | `history.manage`                      |
 | `/history/people/:personId`            | Past member                               | Authenticated                         |
 | `/history/people/:personId/edit`       | Edit a past member                        | `history.manage`                      |

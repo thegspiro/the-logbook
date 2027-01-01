@@ -46,6 +46,7 @@ that is not named above.
 from __future__ import annotations
 
 import datetime as _dt
+import importlib
 import os
 import re
 import sys
@@ -58,6 +59,11 @@ import pytest
 _BACKEND = Path(__file__).resolve().parent.parent
 _RealDatetime = _dt.datetime
 _RealDate = _dt.date
+
+# The driver keys its value encoders on the datetime class it finds when it is
+# first imported. Left to a test, that is the shifted class, and every real
+# datetime then falls back to the string encoder and is refused by the database.
+importlib.import_module("pymysql.converters")
 
 
 def _offset_to(at: str) -> _dt.timedelta:

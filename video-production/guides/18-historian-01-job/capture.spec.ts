@@ -50,7 +50,7 @@ historianGuide(
     await shot('cards', async () => {
       await beat(2.5);
       for (const name of [
-        'Past members',
+        'Member records',
         'Photos and media',
         'Documents',
         'Events',

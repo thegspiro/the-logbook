@@ -59,10 +59,17 @@ def _org_lock():
 
 def _rename_moves():
     """What a rank-code rename executes after the duplicate check: the member
-    update, the org chart seat update, the training requirements and saved
-    impact plans it scans for the old code, then the organization whose hours
-    board lists may name it."""
-    return [MagicMock(), MagicMock(), _scalars([]), _scalars([]), _one(None)]
+    update, the dated rank history and the ranks the historian follows (a
+    deleted rank's set aside, then this one's moved), the org chart seat
+    update, the training requirements and saved impact plans it
+    scans for the old code, then the organization whose hours board lists may
+    name it."""
+    return [
+        *(MagicMock() for _ in range(6)),
+        _scalars([]),
+        _scalars([]),
+        _one(None),
+    ]
 
 
 def _nested_transaction_cm():

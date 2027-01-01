@@ -53,6 +53,7 @@ from app.models.leave_request import LeaveRequest
 from app.models.medical_screening import ScreeningRecord
 from app.models.meeting import MeetingAttendee
 from app.models.member_position_term import MemberPositionTerm
+from app.models.member_rank_term import MemberRankTerm
 from app.models.member_supervisor import MemberSupervisorAssignment
 from app.models.notification import (
     DepartmentMessageRead,
@@ -155,6 +156,7 @@ _EXPORT_SECTIONS: list[tuple[str, type[Any], str]] = [
     ("service_periods", MemberServicePeriod, "user_id"),
     ("membership_tier_deferrals", MembershipTierDeferral, "user_id"),
     ("position_terms", MemberPositionTerm, "user_id"),
+    ("rank_terms", MemberRankTerm, "user_id"),
     ("offices_held", OrganizationOfficer, "user_id"),
     ("supervisors", MemberSupervisorAssignment, "member_id"),
     ("qualifications", MemberQualification, "user_id"),

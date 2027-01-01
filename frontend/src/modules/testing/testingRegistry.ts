@@ -1419,7 +1419,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
     description: 'The department archive: past members, the Honor Roll, titles and the clearance list.',
     pages: [
       { path: '/history', label: 'History home', module: 'history' },
-      { path: '/history/people', label: 'Past members', module: 'history' },
+      { path: '/history/people', label: 'Member records', module: 'history' },
       { path: '/history/people/new', label: 'Add a past member', permission: 'history.manage', module: 'history' },
       {
         path: '/history/people/:personId',

@@ -67,7 +67,8 @@ position: an officer can only assign what they hold (owner decision,
   day they left. A title the list lacks is added. A second spell in the same
   office is an entry of its own; a retired title goes in the period's notes.
   `historical_member_period_titles.position_term_id`
-  records which term a title came from. Terms entered later are not added.
+  records which term a title came from, and `rank_term_id` which time in a rank,
+  so either side can be renamed since. Terms entered later are not added.
   Why or how they left is not copied. Where a linked record already exists its
   open service period is closed instead; service the Historian has already
   written down is left alone. The list and the person's page mark an automatic
@@ -118,12 +119,56 @@ position: an officer can only assign what they hold (owner decision,
   their role, and `DELETE` takes them off, without touching anyone else on it.
   Each is a **substantial** edit of the event, as the same change on the event's
   own form is.
+- **Members still serving** _(2026-12-31, owner decision)_: the keepers can start
+  and write a record for anybody on the roster. `GET /people/serving` lists them
+  with what they hold, and `GET /people?serving=` splits the records themselves.
+  A serving member's record shows what they hold today (`held_now`) from the
+  membership record. The Historian cannot enter it: `PUT /people/{id}/periods`
+  refuses a new position with no last day for somebody still on the roster.
+- **Changes of rank and office** _(2026-12-31, owner decision)_:
+  see [below](#position-changes-2026-12-31).
 - **Titles** (`history_titles`): one list per department, pre-filled once from
   current ranks and positions (not "Member"). Records point at an entry, so a
   rename corrects every record; a new title is added deliberately; a title is
   retired, never deleted, except by merging it into another.
 - **Family links**: stored once from one side (A `parent_of` B) and shown from
   both. Duplicate links between two people are refused.
+
+## Position changes _(2026-12-31)_
+
+When a tracked rank, office or committee changes hands on the membership side,
+the keepers are asked to confirm the dates (`history_position_changes.py`).
+Nothing is on anybody's record until they do, and no answer changes access.
+
+- **Where the changes come from.** `member_position_terms` already dated offices
+  and committees. `member_rank_terms` does the same for ranks: a flush hook
+  writes it whenever `users.rank` changes, whichever screen or import did it.
+  The migration starts one open term for each ranked member with no start date,
+  because the day they took it was never kept.
+- **What is tracked** (`history_tracked_positions`): the chief ranks
+  (`fire_chief`, `deputy_chief`, `assistant_chief`) and every office are on until
+  the Historian says otherwise; other ranks and committees are off. The choice is
+  under **Positions to track** in the module's settings. Switching one on asks
+  about changes from then on, never earlier ones. A retired rank stays listed
+  while somebody holds it or it was followed before, since its holders keep it.
+  Deleting a followed office ends it for its holders, and that is asked about too;
+  a change already waiting on a rank or office outlasts it.
+- **One time or two.** A position taken off somebody and given back within a day
+  is one time in it, unless the Historian has already confirmed the day they
+  left: then it is a new one, and its first day is asked.
+- **What is asked.** One person leaving and one person taking a position is a
+  handover, confirmed together. Anything else, such as a seat on a board, is
+  asked about per person. Each date starts as the day of the change, by the
+  department's calendar, and can be altered: access is often given before the
+  official day. A change put back the same day is not asked about.
+- **What an answer does.** Confirming writes the position to the member's record,
+  starting a draft if they have none. That draft leaves out the member's other
+  changes that are still waiting or were not to be recorded. **Don't record this** leaves the record
+  alone. `history_term_reviews` holds both, one row per term, so a change is
+  asked about once.
+- **Telling the keepers.** An hourly task (`history_position_changes`) sends
+  holders of `history.manage` one notice per change, by email and in the
+  application. It is silent while the module is off.
 
 ## Change history and publication
 
@@ -731,6 +776,7 @@ position) is checked against it before it is stored.
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `GET /people`, `GET /people/{id}`, `GET /honor-roll`, `GET /titles`, `GET /clearance/steps`, `GET /clearance/queue`                                                                                                                                                                     | signed in                                                                                                            |
 | `GET /people/check`, `POST /people`, `POST /people/from-member/{user_id}`, `PATCH /people/{id}`, `PUT /people/{id}/periods`, `PUT`/`DELETE /people/{id}/events/{event_id}`, `DELETE /people/{id}`, relations, title writes, `POST /clearance/requests`, `POST /render-markdown`         | `history.manage`                                                                                                     |
+| `GET /people/serving`, `GET /tracked-positions`, `PATCH /tracked-positions/{id}`, `GET /position-changes`, `POST /position-changes/confirm`, `/dismiss`                                                                                                                                 | `history.manage`                                                                                                     |
 | `GET /people/{id}/merge-preview`, `POST /people/{id}/merge`, everything under `/imports`                                                                                                                                                                                                | `history.manage`                                                                                                     |
 | `POST /people/{id}/publish`, `/unpublish`                                                                                                                                                                                                                                               | `history.publish`                                                                                                    |
 | `GET /people/{id}/revisions`                                                                                                                                                                                                                                                            | `history.view` / `history.manage`, or a clearer                                                                      |
