@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import apparatus as apparatus_endpoint
@@ -31,6 +31,7 @@ from app.models.audit import AuditLog
 from app.models.training import (
     BasicApparatus,
     Shift,
+    ShiftEquipmentCheck,
     ShiftPreWorkSession,
     ShiftTemplate,
     StandingShiftClaim,
@@ -40,6 +41,7 @@ from app.models.user import Organization, User
 from app.schemas.apparatus import ApparatusCreate, ApparatusUpdate
 from app.services import apparatus_service as apparatus_service_module
 from app.services.apparatus_service import ApparatusService
+from app.services.scheduling_service import SchedulingService
 from tests.test_finance_budget_owners import _position, _user
 
 pytestmark = [pytest.mark.integration]
@@ -221,15 +223,80 @@ async def test_templates_and_upcoming_shifts_move_and_the_setup_record_retires(d
     assert (switched.templates, switched.shifts) == (1, 1)
 
 
-async def test_a_shift_that_has_started_keeps_the_record_it_ran_on(dept):
+async def test_a_shift_that_has_ended_keeps_the_record_it_ran_on(dept):
     setup = await dept.setup_record()
-    under_way = await dept.shift(setup, timedelta(hours=-1))
     past = await dept.shift(setup, timedelta(days=-9))
 
     await dept.create()
 
-    assert (await dept.read(Shift, under_way)).apparatus_id == setup
     assert (await dept.read(Shift, past)).apparatus_id == setup
+
+
+async def test_a_shift_under_way_goes_with_the_truck_and_its_stock(dept):
+    """Its crew would otherwise find the truck uncounted mid-shift. A check on
+    a setup record stores no apparatus, so its part-filed one is named too."""
+    setup = await dept.setup_record()
+    under_way = await dept.shift(setup, timedelta(hours=-1))
+    past = await dept.shift(setup, timedelta(days=-9))
+    filed = {
+        shift: await dept.add(
+            ShiftEquipmentCheck(
+                id=str(uuid.uuid4()),
+                organization_id=dept.org_id,
+                shift_id=shift,
+                check_timing="start_of_shift",
+                overall_status="incomplete",
+            )
+        )
+        for shift in (under_way, past)
+    }
+
+    apparatus_id, _ = await dept.create()
+
+    assert (await dept.read(Shift, under_way)).apparatus_id == apparatus_id
+    check = await dept.read(ShiftEquipmentCheck, filed[under_way])
+    assert check.apparatus_id == apparatus_id
+    assert (await dept.read(ShiftEquipmentCheck, filed[past])).apparatus_id is None
+
+
+async def test_rows_are_locked_before_they_are_chosen(dept, db_session):
+    """A scheduler reassigning a shift during the save must not be undone."""
+    await dept.setup_record()
+    connection = (await db_session.connection()).sync_connection
+    seen: list[str] = []
+
+    def record(conn, cursor, statement, *args):
+        seen.append(" ".join(statement.split()))
+
+    event.listen(connection, "before_cursor_execute", record)
+    try:
+        await dept.create()
+    finally:
+        event.remove(connection, "before_cursor_execute", record)
+
+    for table in ("shifts", "shift_templates", "standing_shift_claims"):
+        reads = [
+            q for q in seen if f"FROM {table} " in q and f"{table}.apparatus_id IN" in q
+        ]
+        assert reads, table
+        assert all("FOR UPDATE" in q for q in reads), table
+
+
+async def test_the_last_crews_pass_down_reaches_the_first_shift_after(dept):
+    setup = await dept.setup_record()
+    other = await dept.setup_record(unit="E2")
+    await dept.shift(
+        setup, timedelta(hours=-30), pass_down_notes="Stretcher latch sticks"
+    )
+    await dept.shift(other, timedelta(hours=-20), pass_down_notes="Low on foam")
+    upcoming = await dept.shift(setup, timedelta(hours=2))
+
+    await dept.create()
+
+    left = await SchedulingService(dept.db).get_previous_pass_down(
+        upcoming, dept.org_id
+    )
+    assert left["pass_down_notes"] == "Stretcher latch sticks"
 
 
 async def test_a_shift_leaning_on_the_setup_record_keeps_its_seats_and_minimum(dept):

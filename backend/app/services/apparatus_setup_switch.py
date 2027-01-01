@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
@@ -20,6 +20,7 @@ from app.models.apparatus import Apparatus
 from app.models.training import (
     BasicApparatus,
     Shift,
+    ShiftEquipmentCheck,
     ShiftPreWorkSession,
     ShiftTemplate,
     StandingShiftClaim,
@@ -55,7 +56,8 @@ async def switch_from_setup_records(
     Records already retired are read too: a shift form left open across the
     switch still saves the old id, and the next save here collects it.
 
-    A shift that has started keeps the record it ran on. Patterns need nothing:
+    A shift that has ended keeps the record it ran on; one under way goes
+    with the truck, whose stock its crew is working from. Patterns need nothing:
     they take the vehicle from their template. What crews counted on the truck
     for a shared equipment checklist goes with it. Flushes without committing, so
     the move lands with the apparatus or not at all.
@@ -79,24 +81,33 @@ async def switch_from_setup_records(
         return None
 
     apparatus_id = str(apparatus.id)
+    now = datetime.now(timezone.utc)
+    # Locking reads: a scheduler moving one of these to another vehicle while
+    # this runs holds its row, and the older copy must not be written back.
     templates = list(
         (
             await db.execute(
-                select(ShiftTemplate).where(
+                select(ShiftTemplate)
+                .where(
                     ShiftTemplate.organization_id == organization_id,
                     ShiftTemplate.apparatus_id.in_(setup),
                 )
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
         ).scalars()
     )
     shifts = list(
         (
             await db.execute(
-                select(Shift).where(
+                select(Shift)
+                .where(
                     Shift.organization_id == organization_id,
                     Shift.apparatus_id.in_(setup),
-                    Shift.start_time > datetime.now(timezone.utc),
+                    or_(Shift.start_time > now, Shift.end_time > now),
                 )
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
         ).scalars()
     )
@@ -108,11 +119,27 @@ async def switch_from_setup_records(
         shift.apparatus_id = apparatus_id
 
     if shifts:
+        moved = [str(s.id) for s in shifts]
+        # A check on a setup record stores no apparatus, and a part-filed one
+        # is only found again under the vehicle its shift now runs.
+        await db.execute(
+            update(ShiftEquipmentCheck)
+            .where(
+                ShiftEquipmentCheck.organization_id == organization_id,
+                ShiftEquipmentCheck.shift_id.in_(moved),
+                or_(
+                    ShiftEquipmentCheck.apparatus_id.is_(None),
+                    ShiftEquipmentCheck.apparatus_id.in_(setup),
+                ),
+            )
+            .values(apparatus_id=apparatus_id)
+            .execution_options(synchronize_session=False)
+        )
         await db.execute(
             update(ShiftPreWorkSession)
             .where(
                 ShiftPreWorkSession.organization_id == organization_id,
-                ShiftPreWorkSession.shift_id.in_([str(s.id) for s in shifts]),
+                ShiftPreWorkSession.shift_id.in_(moved),
                 ShiftPreWorkSession.apparatus_id.in_(setup),
             )
             .values(apparatus_id=apparatus_id)
@@ -121,11 +148,14 @@ async def switch_from_setup_records(
     claims = list(
         (
             await db.execute(
-                select(StandingShiftClaim).where(
+                select(StandingShiftClaim)
+                .where(
                     StandingShiftClaim.organization_id == organization_id,
                     StandingShiftClaim.apparatus_id.in_(setup),
                     StandingShiftClaim.is_active.is_(True),
                 )
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
         ).scalars()
     )
@@ -166,6 +196,29 @@ async def switch_from_setup_records(
     return switch
 
 
+async def replaced_setup_ids(
+    db: AsyncSession, apparatus_id: str, organization_id: str
+) -> list[str]:
+    """The retired setup records this apparatus took over from, which its
+    earlier shifts still name.
+    """
+    unit = await db.scalar(
+        select(Apparatus.unit_number).where(
+            Apparatus.id == apparatus_id,
+            Apparatus.organization_id == organization_id,
+        )
+    )
+    if not _unit_key(unit):
+        return []
+    retired = await db.execute(
+        select(BasicApparatus.id, BasicApparatus.unit_number).where(
+            BasicApparatus.organization_id == organization_id,
+            BasicApparatus.is_active.is_(False),
+        )
+    )
+    return [str(i) for i, number in retired if _unit_key(number) == _unit_key(unit)]
+
+
 async def _offer_in_past_shift_entry(
     db: AsyncSession,
     organization_id: str,
@@ -176,9 +229,10 @@ async def _offer_in_past_shift_entry(
     for. A retired record in that list matches nothing the form offers.
     """
     config = await db.scalar(
-        select(TrainingModuleConfig).where(
-            TrainingModuleConfig.organization_id == organization_id
-        )
+        select(TrainingModuleConfig)
+        .where(TrainingModuleConfig.organization_id == organization_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     listed = config.manual_entry_apparatus_ids if config else None
     if config is None or not listed or not setup.keys() & set(listed):

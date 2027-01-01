@@ -78,6 +78,7 @@ from app.models.user import (
     UserStatus,
 )
 from app.schemas.organization import SchedulingNotificationSettings
+from app.services.apparatus_setup_switch import replaced_setup_ids
 from app.services.call_tracking_service import CallTrackingService
 from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
@@ -16490,7 +16491,13 @@ class SchedulingService:
             .where(Shift.start_time < shift.start_time)
         )
         if shift.apparatus_id:
-            query = query.where(Shift.apparatus_id == shift.apparatus_id)
+            same_vehicle = [
+                str(shift.apparatus_id),
+                *await replaced_setup_ids(
+                    self.db, str(shift.apparatus_id), str(organization_id)
+                ),
+            ]
+            query = query.where(Shift.apparatus_id.in_(same_vehicle))
         query = query.order_by(Shift.start_time.desc()).limit(1)
         prev = (await self.db.execute(query)).scalar_one_or_none()
         if not prev or not prev.pass_down_notes:
