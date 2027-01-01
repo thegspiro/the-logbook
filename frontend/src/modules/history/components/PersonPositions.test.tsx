@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { useState } from 'react';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
-import type { HistoricalMemberFullView, ServicePeriodWrite } from '../types';
+import type { HistoricalMemberFullView, PositionHeldNow, ServicePeriodWrite } from '../types';
 
 const mockReplacePeriods = vi.fn();
 
@@ -43,7 +44,15 @@ const titles = [
   { id: 't2', name: 'Foreman', source: 'custom' as const, sort_order: 2, is_retired: false, usage_count: 0 },
 ];
 
-const Harness = ({ periods, listed = titles }: { periods: unknown[]; listed?: typeof titles }) => {
+const Harness = ({
+  periods,
+  listed = titles,
+  heldNow = null,
+}: {
+  periods: unknown[];
+  listed?: typeof titles;
+  heldNow?: PositionHeldNow[] | null;
+}) => {
   const [editing, setEditing] = useState<PositionBeingEdited>(null);
   const person = {
     view: 'full',
@@ -52,6 +61,7 @@ const Harness = ({ periods, listed = titles }: { periods: unknown[]; listed?: ty
     revision_number: 4,
     publication_level: 'draft',
     service_periods: periods,
+    held_now: heldNow,
   } as unknown as HistoricalMemberFullView;
   return (
     <ConfirmProvider>
@@ -195,5 +205,34 @@ describe('PersonPositions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove Captain, 2008 – 2010' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Remove position' }));
     expect(spells()).toEqual([['t1', '2014', '2017']]);
+  });
+});
+
+describe('a member who is still serving', () => {
+  const heldNow: PositionHeldNow[] = [
+    { name: 'Captain', since: '2019-04-02', since_precision: 'day', since_circa: false },
+  ];
+
+  beforeEach(() => {
+    mockReplacePeriods.mockReset();
+    mockReplacePeriods.mockResolvedValue({});
+  });
+
+  it('shows what they hold now without a way to change it', () => {
+    const current = { ...captain('2019-04-02', ''), held_to_date: null, is_current: true };
+    render(<Harness periods={[period('2001-01-01', null, [current])]} heldNow={heldNow} />);
+    const now = screen.getByRole('region', { name: 'Holds now' });
+    expect(within(now).getByText('Captain')).toBeInTheDocument();
+    expect(within(now).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('No earlier positions recorded yet.')).toBeInTheDocument();
+  });
+
+  it('asks when they left a past position before it can be added', async () => {
+    render(<Harness periods={[period('2001-01-01', null)]} heldNow={heldNow} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add a past position' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Foreman' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save position' }));
+    expect(toast.error).toHaveBeenCalledWith('Enter when they left this position. A year is enough.');
+    expect(mockReplacePeriods).not.toHaveBeenCalled();
   });
 });

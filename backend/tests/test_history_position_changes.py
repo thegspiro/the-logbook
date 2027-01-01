@@ -1,0 +1,503 @@
+"""The Historian is asked for the dates when a rank or an office changes hands.
+
+Against the database, through the assignment paths' own history: a rank set on
+a member, a position added to or taken from them. Pinned: nothing reaches a
+record before it is confirmed, the dates are the ones the Historian gave, only
+followed positions are asked about, and an answer counts once.
+"""
+
+from datetime import date, datetime, time, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import select, update
+
+from app.api.v1.endpoints.history import (
+    confirm_position_changes,
+    dismiss_position_changes,
+    get_person,
+    list_position_changes,
+    list_serving_members,
+    list_tracked_positions,
+    replace_service_periods,
+    update_tracked_position,
+)
+from app.models.history import (
+    HistoricalMember,
+    HistoryTrackedPosition,
+    PublicationLevel,
+)
+from app.models.member_position_term import MemberPositionTerm
+from app.models.member_rank_term import MemberRankTerm
+from app.models.operational_rank import OperationalRank
+from app.models.user import Position, UserStatus
+from app.schemas.history import (
+    ConfirmedPositionChange,
+    PositionChangesConfirm,
+    PositionChangesDismiss,
+    ServicePeriodsReplace,
+    TrackedPositionUpdate,
+)
+from app.services import history_position_changes as changes_module
+from app.services.history_member_sync import HistoryMemberSync
+from app.services.history_position_changes import HistoryPositionChanges
+from app.services.history_service import HistoryService
+from app.services.operational_rank_service import OperationalRankService
+from tests.test_history_member_sync import _modules
+from tests.test_history_module import _org, _position, _user
+
+pytestmark = pytest.mark.integration
+
+SWITCHED = date(2026, 3, 2)
+OFFICIAL = date(2026, 3, 16)
+
+
+def _noon(day: date) -> datetime:
+    return datetime.combine(day, time(12), timezone.utc)
+
+
+@pytest.fixture
+async def dept(db_session):
+    """A department with History on: a Historian, the outgoing Chief, the
+    incoming one and a captain, all in post before History looked."""
+    db = db_session
+    org_id = await _org(db)
+    await _modules(db, org_id, history=True)
+    for order, (code, name) in enumerate(
+        [("fire_chief", "Chief"), ("captain", "Captain")]
+    ):
+        db.add(
+            OperationalRank(
+                organization_id=org_id,
+                rank_code=code,
+                display_name=name,
+                sort_order=order,
+            )
+        )
+    desk = await _position(db, org_id, "Historian", ["history.manage"])
+    historian = await _user(db, org_id, "Dana", desk)
+    helen = await _user(db, org_id, "Helen")
+    owen = await _user(db, org_id, "Owen")
+    helen.rank, owen.rank = "fire_chief", "captain"
+    helen.hire_date = owen.hire_date = date(2005, 6, 1)
+    await db.flush()
+    service = HistoryPositionChanges(db)
+    await service.followed(org_id)
+    # Followed since well before the changes these tests date.
+    await db.execute(
+        update(HistoryTrackedPosition)
+        .where(HistoryTrackedPosition.organization_id == org_id)
+        .values(tracked_since=_noon(date(2025, 1, 1)))
+    )
+    await db.execute(
+        update(MemberRankTerm)
+        .where(MemberRankTerm.organization_id == org_id)
+        .values(started_at=_noon(date(2019, 1, 7)))
+    )
+    return SimpleNamespace(
+        db=db, org=org_id, historian=historian, helen=helen, owen=owen, service=service
+    )
+
+
+async def _set_rank(d, member, rank, day: date) -> None:
+    """Change a rank as the member screens do, as though on ``day``."""
+    began = datetime.now(timezone.utc) - timedelta(minutes=1)
+    member.rank = rank
+    await d.db.flush()
+    for column in (MemberRankTerm.started_at, MemberRankTerm.ended_at):
+        await d.db.execute(
+            update(MemberRankTerm)
+            .where(MemberRankTerm.user_id == member.id, column >= began)
+            .values({column.key: _noon(day)})
+        )
+
+
+async def _switch_chief(d) -> None:
+    await _set_rank(d, d.helen, None, SWITCHED)
+    await _set_rank(d, d.owen, "fire_chief", SWITCHED)
+
+
+async def _hold(d, member, position_id: str, start: date, end: date | None = None):
+    position = await d.db.get(Position, position_id)
+    d.db.add(
+        MemberPositionTerm(
+            organization_id=d.org,
+            user_id=member.id,
+            position_id=position_id,
+            position_name=position.name,
+            position_kind=position.kind,
+            started_at=_noon(start),
+            ended_at=_noon(end) if end else None,
+        )
+    )
+    await d.db.flush()
+
+
+async def _waiting(d):
+    return await list_position_changes(db=d.db, current_user=d.historian)
+
+
+async def _confirm(d, *answers: tuple):
+    return await confirm_position_changes(
+        PositionChangesConfirm(
+            changes=[
+                ConfirmedPositionChange(id=i, started_on=s, ended_on=e)
+                for i, s, e in answers
+            ]
+        ),
+        db=d.db,
+        current_user=d.historian,
+    )
+
+
+async def _record(d, member) -> HistoricalMember | None:
+    person_id = await d.db.scalar(
+        select(HistoricalMember.id).where(HistoricalMember.user_id == member.id)
+    )
+    return (
+        await HistoryService(d.db).get_person(d.org, person_id) if person_id else None
+    )
+
+
+def _held(person, name: str) -> list[tuple]:
+    return sorted(
+        (
+            (t.held_from_date, t.held_to_date)
+            for p in person.service_periods
+            for t in p.titles
+            if t.title.name == name
+        ),
+        key=str,
+    )
+
+
+class TestAHandover:
+    async def test_both_sides_are_offered_together_and_nothing_is_written(self, dept):
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        assert (group.name, group.kind, group.changed_on) == ("Chief", "rank", SWITCHED)
+        left, took = group.changes
+        assert (left.member_name, left.asks_start, left.asks_end) == (
+            "Helen Tester",
+            False,
+            True,
+        )
+        assert (left.started_on, left.ended_on) == (date(2019, 1, 7), SWITCHED)
+        assert (took.member_name, took.asks_start, took.asks_end) == (
+            "Owen Tester",
+            True,
+            False,
+        )
+        assert (took.started_on, took.person_id) == (SWITCHED, None)
+        assert await _record(dept, dept.helen) is None
+        assert await _record(dept, dept.owen) is None
+
+    async def test_the_historians_dates_are_kept_and_access_is_not_touched(self, dept):
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        left, took = group.changes
+        remaining = await _confirm(
+            dept, (left.id, None, SWITCHED), (took.id, OFFICIAL, None)
+        )
+        assert remaining == []
+
+        helen, owen = await _record(dept, dept.helen), await _record(dept, dept.owen)
+        assert _held(helen, "Chief") == [(date(2019, 1, 7), SWITCHED)]
+        assert _held(owen, "Chief") == [(OFFICIAL, None)]
+        assert owen.publication_level == PublicationLevel.DRAFT
+        assert dept.owen.rank == "fire_chief"
+        term = await dept.db.scalar(
+            select(MemberRankTerm).where(
+                MemberRankTerm.user_id == dept.owen.id,
+                MemberRankTerm.ended_at.is_(None),
+            )
+        )
+        assert term.started_at.date() == SWITCHED
+
+    async def test_an_existing_entry_is_ended_not_doubled(self, dept):
+        await HistoryMemberSync(dept.db).start_record(
+            dept.org, dept.helen.id, dept.historian.id
+        )
+        person = await _record(dept, dept.helen)
+        assert _held(person, "Chief") == [(None, None)]
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        await _confirm(
+            dept,
+            (group.changes[0].id, None, OFFICIAL),
+            (group.changes[1].id, OFFICIAL, None),
+        )
+        assert _held(await _record(dept, dept.helen), "Chief") == [(None, OFFICIAL)]
+
+    async def test_a_second_answer_is_refused(self, dept):
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        answer = (group.changes[0].id, None, SWITCHED)
+        await _confirm(dept, answer)
+        with pytest.raises(HTTPException) as refused:
+            await _confirm(dept, answer)
+        assert refused.value.status_code == 400
+        assert "already been answered" in refused.value.detail
+        assert _held(await _record(dept, dept.helen), "Chief") == [
+            (date(2019, 1, 7), SWITCHED)
+        ]
+
+    async def test_a_date_asked_for_must_be_given(self, dept):
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        with pytest.raises(HTTPException) as refused:
+            await _confirm(dept, (group.changes[1].id, None, None))
+        assert "first day for Owen Tester" in refused.value.detail
+
+    async def test_dismissing_leaves_the_record_alone(self, dept):
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        remaining = await dismiss_position_changes(
+            PositionChangesDismiss(ids=[c.id for c in group.changes]),
+            db=dept.db,
+            current_user=dept.historian,
+        )
+        assert remaining == []
+        assert await _record(dept, dept.owen) is None
+
+    async def test_another_departments_change_cannot_be_answered(self, dept):
+        await _switch_chief(dept)
+        (group,) = await _waiting(dept)
+        elsewhere = await _org(dept.db)
+        with pytest.raises(ValueError, match="already been answered"):
+            await dept.service.dismiss(
+                elsewhere, [group.changes[0].id], dept.historian.id
+            )
+        assert len(await _waiting(dept)) == 1
+
+
+class TestWhatIsAskedAbout:
+    async def test_the_first_look_reports_nobody_already_in_post(self, db_session):
+        org_id = await _org(db_session)
+        db_session.add(
+            OperationalRank(
+                organization_id=org_id, rank_code="fire_chief", display_name="Chief"
+            )
+        )
+        member = await _user(db_session, org_id, "Ruth")
+        member.rank = "fire_chief"
+        await db_session.flush()
+        await db_session.execute(
+            update(MemberRankTerm)
+            .where(MemberRankTerm.user_id == member.id)
+            .values(started_at=datetime.now(timezone.utc) - timedelta(minutes=5))
+        )
+        assert await HistoryPositionChanges(db_session).waiting(org_id) == []
+
+    async def test_other_ranks_and_committees_wait_to_be_switched_on(self, dept):
+        committee = await _position(dept.db, dept.org, "Bylaws Committee")
+        await dept.db.execute(
+            update(Position).where(Position.id == committee).values(kind="committee")
+        )
+        listed = {
+            p.name: (p.kind, p.is_tracked)
+            for p in await list_tracked_positions(
+                db=dept.db, current_user=dept.historian
+            )
+        }
+        assert listed == {
+            "Chief": ("rank", True),
+            "Captain": ("rank", False),
+            "Historian": ("office", True),
+            "Bylaws Committee": ("committee", False),
+        }
+
+    async def test_a_position_switched_off_is_not_asked_about(self, dept):
+        await _switch_chief(dept)
+        chief = next(
+            p
+            for p in await list_tracked_positions(
+                db=dept.db, current_user=dept.historian
+            )
+            if p.name == "Chief"
+        )
+
+        async def switch(on: bool) -> None:
+            await update_tracked_position(
+                chief.id,
+                TrackedPositionUpdate(is_tracked=on),
+                db=dept.db,
+                current_user=dept.historian,
+            )
+
+        await switch(False)
+        assert await _waiting(dept) == []
+        # Back on, it asks about changes from now, not the one it was off for.
+        await switch(True)
+        assert await _waiting(dept) == []
+
+    async def test_each_member_of_a_shared_office_is_asked_about_alone(self, dept):
+        board = await _position(dept.db, dept.org, "Board of Directors")
+        await dept.service.followed(dept.org)
+        await dept.db.execute(
+            update(HistoryTrackedPosition).values(tracked_since=_noon(date(2025, 1, 1)))
+        )
+        await _hold(dept, dept.helen, board, date(2020, 1, 1), SWITCHED)
+        await _hold(dept, dept.owen, board, SWITCHED)
+        await _hold(dept, dept.historian, board, SWITCHED)
+        groups = await _waiting(dept)
+        assert [len(g.changes) for g in groups] == [1, 1, 1]
+
+    async def test_a_slip_put_right_the_same_day_is_not_a_change(self, dept):
+        await _set_rank(dept, dept.owen, "fire_chief", SWITCHED)
+        await _set_rank(dept, dept.owen, "captain", SWITCHED)
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        await _set_rank(dept, dept.helen, "fire_chief", SWITCHED)
+        assert await _waiting(dept) == []
+
+    async def test_the_rank_and_the_position_that_mirrors_it_are_one(self, dept):
+        mirror = await _position(dept.db, dept.org, "Chief", slug="fire_chief")
+        await dept.db.execute(
+            update(Position)
+            .where(Position.id == mirror)
+            .values(is_system=True, kind="system")
+        )
+        await _set_rank(dept, dept.owen, "fire_chief", SWITCHED)
+        await _hold(dept, dept.owen, mirror, SWITCHED + timedelta(days=1))
+        (group,) = await _waiting(dept)
+        assert [c.started_on for c in group.changes] == [SWITCHED]
+
+    async def test_a_renamed_rank_code_is_not_a_change_of_rank(self, dept):
+        await OperationalRankService(dept.db)._move_rank_references(
+            dept.org, "fire_chief", "department_chief"
+        )
+        await dept.db.execute(
+            update(OperationalRank)
+            .where(OperationalRank.rank_code == "fire_chief")
+            .values(rank_code="department_chief")
+        )
+        assert await _waiting(dept) == []
+        await dept.db.refresh(dept.helen, ["rank"])
+        assert dept.helen.rank == "department_chief"
+        await _set_rank(dept, dept.helen, None, SWITCHED)
+        (group,) = await _waiting(dept)
+        assert group.name == "Chief"
+
+
+class TestTellingTheHistorian:
+    async def test_one_notice_however_often_it_runs(self, dept, monkeypatch):
+        sent = []
+
+        async def send(org_id, user_ids, notice):
+            sent.append((org_id, user_ids, notice))
+
+        monkeypatch.setattr(changes_module, "send_history_notice", send)
+        assert await dept.service.tell_historians(dept.org) == 0
+        await _switch_chief(dept)
+        assert await dept.service.tell_historians(dept.org) == 2
+        assert await dept.service.tell_historians(dept.org) == 0
+        ((org_id, user_ids, notice),) = sent
+        # Whoever may confirm it is told: the Historian, and a Chief, whose
+        # rank carries the same duty. Not the Chief who has just stood down.
+        assert (org_id, sorted(user_ids)) == (
+            dept.org,
+            sorted([dept.historian.id, dept.owen.id]),
+        )
+        assert "Chief" in notice["subject"]
+        assert "Owen" not in notice["body_html"] + notice["message"]
+        assert len(await _waiting(dept)) == 1
+
+    async def test_silent_while_the_module_is_off(self, dept, monkeypatch):
+        async def send(*_):
+            raise AssertionError("sent")
+
+        monkeypatch.setattr(changes_module, "send_history_notice", send)
+        await _switch_chief(dept)
+        await _modules(dept.db, dept.org, history=False)
+        dept.db.expire_all()
+        assert await dept.service.tell_historians(dept.org) == 0
+
+
+class TestSomebodyStillServing:
+    async def test_everyone_on_the_roster_is_listed_with_their_record(self, dept):
+        ruth = await _user(dept.db, dept.org, "Ruth")
+        ruth.status = UserStatus.DROPPED_VOLUNTARY
+        await _user(dept.db, await _org(dept.db), "Elsewhere")
+        person = await HistoryMemberSync(dept.db).start_record(
+            dept.org, dept.helen.id, dept.historian.id
+        )
+        found = await list_serving_members(
+            search=None, limit=50, offset=0, db=dept.db, current_user=dept.historian
+        )
+        assert [(m.name, m.positions, m.person_id) for m in found.items] == [
+            ("Dana Tester", ["Historian"], None),
+            ("Helen Tester", ["Chief"], person.id),
+            ("Owen Tester", ["Captain"], None),
+        ]
+        assert found.total == 3
+        assert found.items[2].service_years is None
+        only = await list_serving_members(
+            search="ow", limit=50, offset=0, db=dept.db, current_user=dept.historian
+        )
+        assert [m.name for m in only.items] == ["Owen Tester"]
+
+    async def test_the_roster_filter_tells_serving_from_past(self, dept):
+        sync = HistoryMemberSync(dept.db)
+        for member in (dept.helen, dept.owen):
+            await sync.start_record(dept.org, member.id, dept.historian.id)
+        dept.owen.status = UserStatus.DROPPED_VOLUNTARY
+        await dept.db.flush()
+        from app.services.history_service import Viewer
+
+        service, viewer = HistoryService(dept.db), Viewer.of(dept.historian)
+        for serving, name in ((True, "Helen"), (False, "Owen")):
+            people, total = await service.list_people(viewer, serving=serving)
+            assert ([p.first_name for p in people], total) == ([name], 1)
+
+    async def test_the_record_shows_what_they_hold_now_apart(self, dept):
+        person = await HistoryMemberSync(dept.db).start_record(
+            dept.org, dept.helen.id, dept.historian.id
+        )
+        view = await get_person(person.id, db=dept.db, current_user=dept.historian)
+        assert [(h.name, h.since) for h in view.held_now] == [
+            ("Chief", date(2019, 1, 7))
+        ]
+        assert [
+            (t.name, t.is_current) for p in view.service_periods for t in p.titles
+        ] == [("Chief", True)]
+
+    @pytest.mark.parametrize(
+        ("ended", "accepted"), [(None, False), ("2015-01-01", True)]
+    )
+    async def test_only_a_past_position_can_be_added(self, dept, ended, accepted):
+        person = await HistoryMemberSync(dept.db).start_record(
+            dept.org, dept.helen.id, dept.historian.id
+        )
+        captain = await HistoryService(dept.db)._title_by_key(dept.org, "captain")
+        chief = person.service_periods[0].titles[0]
+        payload = ServicePeriodsReplace(
+            periods=[
+                {
+                    "start_date": "2005-06-01",
+                    "start_precision": "day",
+                    "is_ongoing": True,
+                    "titles": [
+                        {"title_id": chief.title_id},
+                        {
+                            "title_id": captain.id,
+                            "held_from_date": "2012-01-01",
+                            "held_to_date": ended,
+                        },
+                    ],
+                }
+            ],
+            expected_revision_number=person.revision_number,
+            edit_kind="substantial",
+        )
+        save = replace_service_periods(
+            person.id, payload, db=dept.db, current_user=dept.historian
+        )
+        if accepted:
+            view = await save
+            assert len(view.service_periods[0].titles) == 2
+        else:
+            with pytest.raises(HTTPException) as refused:
+                await save
+            assert refused.value.status_code == 400
+            assert "come from the membership record" in refused.value.detail

@@ -65,11 +65,15 @@ export const periodDrafts = (periods: ServicePeriod[]): PeriodDraft[] =>
     )
   );
 
-/** Every position held, earliest first; those with no dates come last. */
+/**
+ * Every position held, earliest first; those with no dates come last. What a
+ * member still holds is left out: the membership record says that.
+ */
 export const heldPositions = (periods: ServicePeriod[]): HeldPosition[] => {
   const began = (p: HeldPosition) => p.title.held_from_date ?? p.title.held_to_date ?? '9999';
   return periods
     .flatMap((period, periodIndex) => period.titles.map((title, titleIndex) => ({ periodIndex, titleIndex, title })))
+    .filter((held) => !held.title.is_current)
     .sort((a, b) => began(a).localeCompare(began(b)) || a.title.name.localeCompare(b.title.name));
 };
 

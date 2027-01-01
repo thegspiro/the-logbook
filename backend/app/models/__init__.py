@@ -341,7 +341,9 @@ from app.models.history import (
     HistorySource,
     HistoryStation,
     HistoryStationName,
+    HistoryTermReview,
     HistoryTitle,
+    HistoryTrackedPosition,
     StationFate,
 )
 from app.models.integration import (
@@ -473,6 +475,7 @@ from app.models.meeting import (
     MeetingType,
 )
 from app.models.member_position_term import MemberPositionTerm
+from app.models.member_rank_term import MemberRankTerm
 from app.models.member_supervisor import MemberSupervisorAssignment
 from app.models.membership_pipeline import (
     ActionType,
@@ -708,6 +711,7 @@ __all__ = [
     "EquipmentCheckOccasion",
     "InventoryStockMovement",
     "MemberPositionTerm",
+    "MemberRankTerm",
     "MemberSupervisorAssignment",
     "LeaveType",
     # Audit models
@@ -1157,7 +1161,9 @@ __all__ = [
     "HistoryRecordRedirect",
     "HistoryRevision",
     "HistorySource",
+    "HistoryTermReview",
     "HistoryTitle",
+    "HistoryTrackedPosition",
     # Medical screening models
     "ScreeningRequirement",
     "ScreeningRecord",

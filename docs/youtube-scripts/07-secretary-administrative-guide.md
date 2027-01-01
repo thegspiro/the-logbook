@@ -418,7 +418,7 @@ position and added notes on the admin edit page; it has neither, and the
 cue filmed a position change that was really a membership-type change.
 Pre-existing; found, not caused, by this window.]**
 
-**[SCREEN: History in the sidebar: Overview, **Past Members**, **Honor Roll**.]**
+**[SCREEN: History in the sidebar: Overview, **Member Records**, **Honor Roll**.]**
 
 > "When a member leaves, the roster isn't where their story ends. If the
 > department has switched on the **History** module under Settings, Modules,

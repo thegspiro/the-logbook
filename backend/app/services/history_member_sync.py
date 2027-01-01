@@ -59,6 +59,7 @@ NOTE_DECEASED = "Deceased"
 NOTE_STARTED = "Started from the member list"
 NOTE_RETURNED = "Returned to the department"
 NOTE_DROP_UNDONE = "Drop undone"
+NOTE_POSITION_CONFIRMED = "Position change confirmed"
 
 
 def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
@@ -145,6 +146,30 @@ def _period_of(periods: list[dict[str, Any]], office: dict[str, Any]) -> int:
         if start is None or start <= began:
             index = position
     return index
+
+
+def _entry_for(
+    periods: list[dict[str, Any]], title_id: str, term_ids: set[str], *, starts: bool
+) -> Optional[dict[str, Any]]:
+    """The entry already on the record for a position whose dates have been
+    confirmed: one copied from the same term, or else the latest with no last
+    day. A new term does not take over an entry that has a first day of its
+    own, which is an earlier time in the same position."""
+    entries: list[dict[str, Any]] = [t for period in periods for t in period["titles"]]
+    copied = [t for t in entries if t["position_term_id"] in term_ids]
+    if copied:
+        return copied[-1]
+    unfinished = [
+        t
+        for t in entries
+        if str(t["title_id"]) == title_id
+        and t["held_to_date"] is None
+        and not (starts and t["held_from_date"])
+    ]
+    latest: Optional[dict[str, Any]] = max(
+        unfinished, key=lambda t: t["held_from_date"] or date.min, default=None
+    )
+    return latest
 
 
 def _office_note(name: str, held: dict[str, Any]) -> str:
@@ -286,6 +311,114 @@ class HistoryMemberSync:
                 break
         if reopened:
             await self._save(person, periods, NOTE_DROP_UNDONE, actor_id)
+
+    async def position_confirmed(
+        self,
+        member: User,
+        name: str,
+        term_ids: set[str],
+        *,
+        held_from: Optional[date],
+        held_to: Optional[date],
+        starts: bool,
+        actor_id: str,
+    ) -> str:
+        """Put the dates the Historian confirmed for a position on the member's
+        record, starting one where there is none. Returns the record's id.
+
+        ``starts`` says the first day is one of those dates; otherwise
+        ``held_from`` is used only where the record has no entry to end.
+        """
+        organization_id = str(member.organization_id)
+        person = await self._linked_person(member)
+        if person is None:
+            person = await self.start_record(organization_id, str(member.id), actor_id)
+        title_id = await self._office_title_id(organization_id, name, actor_id)
+        if title_id is None:
+            raise ValueError(
+                f"{name} is retired in History's list of titles. Bring it back "
+                "there first, or choose not to record this change"
+            )
+        periods = [_period_values(p) for p in person.service_periods]
+        if not periods:
+            periods = [_stint_values(None, None)]
+            periods[0]["is_ongoing"] = not is_separated(member.status)
+        held = _entry_for(periods, title_id, term_ids, starts=starts)
+        if held is None:
+            held = {
+                "title_id": title_id,
+                "position_term_id": min(term_ids, default=None),
+            }
+            day = held_from or held_to
+            index = len(periods) - 1
+            if day is not None:
+                index = _period_of(
+                    periods,
+                    {"started_on": day, "started_precision": DatePrecision.DAY},
+                )
+            periods[index]["titles"].append(held)
+            starts = held_from is not None
+        if starts:
+            held.update(
+                held_from_date=held_from,
+                held_from_precision=DatePrecision.DAY,
+                held_from_circa=False,
+            )
+        if held_to is not None:
+            held.update(
+                held_to_date=held_to,
+                held_to_precision=DatePrecision.DAY,
+                held_to_circa=False,
+            )
+        await self._save(person, periods, NOTE_POSITION_CONFIRMED, actor_id)
+        return str(person.id)
+
+    async def refuse_present_positions(
+        self, person: HistoricalMember, periods: list[dict[str, Any]]
+    ) -> None:
+        """A member's present positions come from the membership, so the
+        Historian may not write one into the record of somebody still serving.
+
+        A position with no last day, in a period with none, is one held now.
+        Those already on the record were put there from the membership.
+        """
+        if person.user_id is None:
+            return
+        status = await self.db.scalar(
+            select(User.status).where(
+                User.id == person.user_id,
+                User.organization_id == person.organization_id,
+                User.deleted_at.is_(None),
+            )
+        )
+        if status is None or is_separated(status):
+            return
+        on_record = {
+            (str(t.title_id), t.held_from_date)
+            for p in person.service_periods
+            for t in p.titles
+            if t.held_to_date is None
+        }
+        for period in periods:
+            if period.get("end_date") is not None:
+                continue
+            entries = period.get("titles")
+            if entries is None:
+                entries = [{"title_id": t} for t in period.get("title_ids") or []]
+            for entry in entries:
+                began = normalize_partial_date(
+                    entry.get("held_from_date"),
+                    entry.get("held_from_precision") or DatePrecision.YEAR,
+                )
+                if (
+                    entry.get("held_to_date") is None
+                    and (str(entry["title_id"]), began) not in on_record
+                ):
+                    raise ValueError(
+                        "Enter when they left this position; a year is enough. "
+                        "Positions a member holds now come from the membership "
+                        "record"
+                    )
 
     # ------------------------------------------------------------------
     # Helpers

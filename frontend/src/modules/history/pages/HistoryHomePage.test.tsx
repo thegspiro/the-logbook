@@ -9,6 +9,7 @@ const mockQueue = vi.fn();
 vi.mock('../services/api', () => ({
   historyService: {
     listPeople: (...args: unknown[]) => mockListPeople(...args) as unknown,
+    listPositionChanges: vi.fn(() => Promise.resolve([])),
     clearanceQueue: (...args: unknown[]) => mockQueue(...args) as unknown,
   },
   historyArticleService: { listArticles: (...args: unknown[]) => mockListArticles(...args) as unknown },

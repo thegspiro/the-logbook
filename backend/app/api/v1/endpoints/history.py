@@ -63,12 +63,19 @@ from app.schemas.history import (
     MergePreview,
     MergeRequest,
     PersonCheck,
+    PositionChangeGroupResponse,
+    PositionChangeResponse,
+    PositionChangesConfirm,
+    PositionChangesDismiss,
     PositionOption,
     PublishRequest,
     RelationCreate,
     RevisionResponse,
     ServicePeriodsReplace,
+    ServingMemberList,
     StationMemberView,
+    TrackedPositionResponse,
+    TrackedPositionUpdate,
     UnpublishRequest,
 )
 from app.services.history_apparatus_service import (
@@ -99,6 +106,10 @@ from app.services.history_notifications import (
     send_history_notice,
     unique_ids,
 )
+from app.services.history_position_changes import (
+    ConfirmedDates,
+    HistoryPositionChanges,
+)
 from app.services.history_service import (
     MEMORIAL_FIELDS,
     RECORD_MEMBER,
@@ -106,6 +117,7 @@ from app.services.history_service import (
     Viewer,
     display_name,
     service_years,
+    title_key,
 )
 from app.services.history_station_service import (
     RECORD_STATION,
@@ -176,16 +188,24 @@ async def _person_view(
         person.id,
         person.substantial_revision_number,
     )
-    return HistoricalMemberFullView(
-        **service.full_view(
-            viewer,
-            person,
-            relations,
-            clearance_view,
-            clearance_required=required,
-            cleared_for_public=cleared,
-        )
+    view = service.full_view(
+        viewer,
+        person,
+        relations,
+        clearance_view,
+        clearance_required=required,
+        cleared_for_public=cleared,
     )
+    view["held_now"] = held = await HistoryPositionChanges(db).held_now(person)
+    names = {title_key(h["name"]) for h in held or []}
+    for period in view["service_periods"]:
+        for title in period["titles"]:
+            title["is_current"] = (
+                period["end_date"] is None
+                and title["held_to_date"] is None
+                and title_key(title["name"]) in names
+            )
+    return HistoricalMemberFullView(**view)
 
 
 async def _managed_person(
@@ -247,17 +267,19 @@ async def list_people(
     line_of_duty: Optional[bool] = None,
     level: Optional[PublicationLevel] = None,
     published: bool = False,
+    serving: Optional[bool] = None,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    The roster of past members.
+    The people on record, past members and any still serving.
 
     Members see records published to members or the public; holders of
     history.view or history.manage also see drafts and may filter by level,
-    or leave drafts out with ``published``.
+    or leave drafts out with ``published``. ``serving`` keeps only those whose
+    linked account is on the roster now, or only the others.
 
     **Authentication required**
     """
@@ -274,6 +296,7 @@ async def list_people(
         line_of_duty=line_of_duty,
         level=level,
         published=published,
+        serving=serving,
         limit=limit,
         offset=offset,
     )
@@ -303,6 +326,26 @@ async def check_person(
         exclude_id=exclude_id,
     )
     return PersonCheck(warnings=warnings)
+
+
+@router.get("/people/serving", response_model=ServingMemberList)
+async def list_serving_members(
+    search: Optional[str] = Query(None, max_length=100),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    The members on the roster now, each with their history record if they have
+    one, so a record can be started and written while they serve.
+
+    **Requires permission: history.manage**
+    """
+    items, total = await HistoryPositionChanges(db).serving_members(
+        str(current_user.organization_id), search=search, limit=limit, offset=offset
+    )
+    return ServingMemberList(items=items, total=total)
 
 
 @router.get("/people/{person_id}", response_model=HistoricalMemberView)
@@ -439,6 +482,9 @@ async def replace_service_periods(
     """
     Replace a person's periods of service and the titles held in each.
 
+    For a member still serving, a new position needs its last day: what they
+    hold now comes from the membership record.
+
     **Requires permission: history.manage**
     """
     person = ensure_found(
@@ -455,10 +501,12 @@ async def replace_service_periods(
                 "the changes, then make yours again."
             ),
         )
+    periods = [p.model_dump() for p in payload.periods]
     async with handle_service_errors("Could not save the service periods"):
+        await HistoryMemberSync(db).refuse_present_positions(person, periods)
         person = await HistoryService(db).replace_periods(
             person,
-            [p.model_dump() for p in payload.periods],
+            periods,
             edit_kind=payload.edit_kind,
             edit_note=payload.edit_note,
             actor_id=str(current_user.id),
@@ -904,6 +952,151 @@ async def merge_title(
 # ----------------------------------------------------------------------
 # Clearance
 # ----------------------------------------------------------------------
+
+
+@router.get("/tracked-positions", response_model=list[TrackedPositionResponse])
+async def list_tracked_positions(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    The department's ranks, offices and committees, and whether History asks
+    about each when it changes hands.
+
+    **Requires permission: history.manage**
+    """
+    followed = await HistoryPositionChanges(db).followed(
+        str(current_user.organization_id)
+    )
+    # The first look writes the list.
+    await db.commit()
+    return [
+        TrackedPositionResponse(
+            id=f.id, name=f.name, kind=f.kind, is_tracked=f.is_tracked
+        )
+        for f in followed
+    ]
+
+
+@router.patch("/tracked-positions/{tracked_id}", status_code=204)
+async def update_tracked_position(
+    tracked_id: str,
+    payload: TrackedPositionUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Start or stop asking about one position. Started again, it asks about
+    changes from then on.
+
+    **Requires permission: history.manage**
+    """
+    ensure_found(
+        await HistoryPositionChanges(db).follow(
+            str(current_user.organization_id), tracked_id, payload.is_tracked
+        ),
+        "Position",
+    )
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_tracked_position_changed",
+        {"tracked_id": tracked_id, "is_tracked": payload.is_tracked},
+    )
+
+
+async def _waiting_changes(
+    db: AsyncSession, user: User
+) -> list[PositionChangeGroupResponse]:
+    groups = await HistoryPositionChanges(db).waiting(str(user.organization_id))
+    # The first look writes the list of positions followed.
+    await db.commit()
+    return [
+        PositionChangeGroupResponse(
+            name=group.name,
+            kind=group.kind,
+            changed_on=min(c.changed_on for c in group.changes),
+            changes=[
+                PositionChangeResponse.model_validate(c, from_attributes=True)
+                for c in group.changes
+            ],
+        )
+        for group in groups
+    ]
+
+
+@router.get("/position-changes", response_model=list[PositionChangeGroupResponse])
+async def list_position_changes(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Changes in the positions History follows, waiting for their dates to be
+    confirmed. The dates offered are the days the changes were made in the
+    application.
+
+    **Requires permission: history.manage**
+    """
+    return await _waiting_changes(db, current_user)
+
+
+@router.post(
+    "/position-changes/confirm", response_model=list[PositionChangeGroupResponse]
+)
+async def confirm_position_changes(
+    payload: PositionChangesConfirm,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Add changes to the members' history records with the dates given, starting
+    a draft for a member who has none. Returns the changes still waiting. The
+    dates are the archive's: nobody's access changes.
+
+    **Requires permission: history.manage**
+    """
+    async with handle_service_errors("Could not add this change"):
+        written = await HistoryPositionChanges(db).confirm(
+            str(current_user.organization_id),
+            [ConfirmedDates(**c.model_dump()) for c in payload.changes],
+            str(current_user.id),
+        )
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_position_changes_confirmed",
+        {"changes": [c.id for c in payload.changes], "person_ids": written},
+    )
+    return await _waiting_changes(db, current_user)
+
+
+@router.post(
+    "/position-changes/dismiss", response_model=list[PositionChangeGroupResponse]
+)
+async def dismiss_position_changes(
+    payload: PositionChangesDismiss,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Leave changes out of the history. Returns the changes still waiting.
+
+    **Requires permission: history.manage**
+    """
+    async with handle_service_errors("Could not dismiss this change"):
+        await HistoryPositionChanges(db).dismiss(
+            str(current_user.organization_id), payload.ids, str(current_user.id)
+        )
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_position_changes_dismissed",
+        {"changes": payload.ids},
+    )
+    return await _waiting_changes(db, current_user)
 
 
 @router.get("/clearance/steps", response_model=list[ClearanceStepResponse])

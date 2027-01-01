@@ -15,7 +15,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.core.audit import log_audit_event
 from app.core.permissions import is_built_in_rank_code, is_seeded_for, label_for
 from app.core.utils import list_within_detail_limit
+from app.models.history import HistoryTrackedPosition
 from app.models.inventory import InventoryImpactPlan
+from app.models.member_rank_term import MemberRankTerm
 from app.models.operational_rank import OperationalRank
 from app.models.org_chart import OrgChartNode
 from app.models.training import TrainingRequirement
@@ -462,6 +464,18 @@ class OperationalRankService:
             .values(rank=new_code)
         )
         moved["members"] = int(getattr(members, "rowcount", 0) or 0)
+
+        # The dated rank history, and which ranks the historian follows. The
+        # rank is the same one under a new code, so no term begins or ends.
+        for model in (MemberRankTerm, HistoryTrackedPosition):
+            await self.db.execute(
+                update(model)
+                .where(
+                    model.organization_id == organization_id,
+                    model.rank_code == old_code,
+                )
+                .values(rank_code=new_code)
+            )
 
         # Org chart seats name their rank by code, like User.rank.
         seats = await self.db.execute(

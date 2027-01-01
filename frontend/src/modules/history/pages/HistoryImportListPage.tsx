@@ -99,7 +99,7 @@ export const HistoryImportListPage: React.FC = () => {
       <Breadcrumbs
         items={[
           { label: 'History', path: '/history' },
-          { label: 'Past members', path: '/history/people' },
+          { label: 'Member records', path: '/history/people' },
           { label: 'Import' },
         ]}
       />

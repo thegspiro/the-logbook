@@ -585,7 +585,7 @@ by email needs the complete address; part of one no longer matches.]**
 > answer."
 
 **[SCREEN: History in the sidebar (module switched on under Settings → Modules →
-Additional Modules): Overview, **Past Members**, **Honor Roll**.]**
+Additional Modules): Overview, **Member Records**, **Honor Roll**.]**
 
 > "And when someone leaves, they're not simply gone. If your department turns on
 > the **History** module, it keeps your past members, their titles and service,

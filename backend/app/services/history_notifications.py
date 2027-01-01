@@ -1,6 +1,6 @@
 """Notices sent by the History module.
 
-Three notices, all ``EmailKind.HISTORY_DUTIES`` (optional, on by default), each
+Four notices, all ``EmailKind.HISTORY_DUTIES`` (optional, on by default), each
 an email plus a bell entry. Never SMS: nothing here is urgent, and none is in
 ``SmsAlert`` (CLAUDE.md pitfall #18).
 
@@ -10,6 +10,7 @@ Notice                      Recipients
 Awaiting your clearance     active holders of the step's position
 Cleared / returned          the member who submitted the record
 Clearance list changed      active ``settings.manage`` holders
+Position changes to confirm active ``history.manage`` holders
 ==========================  ==============================================
 
 A notice names the record and links to it; it carries none of the record's
@@ -96,6 +97,20 @@ def clearance_list_changed_notice(actor_name: str) -> Dict[str, str]:
         "reviews a record must pass before it is published to the public.",
         f"{actor_name} changed the History clearance list.",
         "/history/settings",
+    )
+
+
+def position_changes_notice(positions: List[str]) -> Dict[str, str]:
+    """Names the positions that changed, and nobody in them."""
+    names = ", ".join(positions)
+    return _notice(
+        f"Position changes to confirm for the department history: {names}",
+        f"The department recorded a change in: <strong>{html.escape(names)}"
+        "</strong>. Confirm the dates, or correct them if the official day was "
+        "different, and they are added to the members' history records. Nothing "
+        "is added until you do.",
+        f"Confirm the dates of a change in: {names}.",
+        "/history",
     )
 
 

@@ -355,7 +355,7 @@ test('capture 8gp-department-history', async ({ page }) => {
       await tap(page, overview);
       await page.waitForURL('**/history');
       await expect(main.getByRole('heading', { level: 1, name: 'Department History' })).toBeVisible();
-      for (const name of ['Past members', 'Photos and media', 'Documents', 'Timeline', 'Honor Roll']) {
+      for (const name of ['Member records', 'Photos and media', 'Documents', 'Timeline', 'Honor Roll']) {
         await expect(sections.getByRole('link', { name, exact: true })).toBeVisible();
       }
       // No History permission: no Import a roster, but settings.manage opens the settings card.

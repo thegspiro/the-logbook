@@ -53,7 +53,7 @@ from app.models.history import (
 )
 from app.models.member_position_term import MemberPositionTerm
 from app.models.operational_rank import OperationalRank
-from app.models.user import Organization, Position, User
+from app.models.user import CURRENT_MEMBER_STATUSES, Organization, Position, User
 from app.utils.markdown_render import render_markdown
 from app.utils.model_updates import apply_updates
 from app.utils.partial_dates import ends_before_it_starts
@@ -797,10 +797,21 @@ class HistoryService:
         line_of_duty: Optional[bool] = None,
         level: Optional[PublicationLevel] = None,
         published: bool = False,
+        serving: Optional[bool] = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[HistoricalMember], int]:
         conditions = [HistoricalMember.organization_id == viewer.organization_id]
+        if serving is not None:
+            on_the_roster = exists(
+                select(User.id).where(
+                    User.id == HistoricalMember.user_id,
+                    User.organization_id == viewer.organization_id,
+                    User.status.in_(CURRENT_MEMBER_STATUSES),
+                    User.deleted_at.is_(None),
+                )
+            )
+            conditions.append(on_the_roster if serving else ~on_the_roster)
         if not viewer.can_view_archive:
             conditions.append(
                 HistoricalMember.publication_level.in_(_READABLE_BY_MEMBERS)

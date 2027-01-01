@@ -403,7 +403,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             icon: Landmark,
             subItems: [
               { label: 'Overview', path: '/history', icon: Landmark },
-              { label: 'Past Members', path: '/history/people', icon: Landmark },
+              { label: 'Member Records', path: '/history/people', icon: Landmark },
               { label: 'Honor Roll', path: '/history/honor-roll', icon: Landmark },
             ],
           } as NavItem,

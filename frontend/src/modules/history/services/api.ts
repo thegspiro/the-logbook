@@ -8,72 +8,16 @@
 import { createApiClient } from '../../../utils/createApiClient';
 import { asArray } from '../../../utils/asArray';
 import type {
-  ClearancePurpose,
-  ClearanceRequest,
-  ClearanceReview,
-  ClearanceStep,
-  HistoricalMemberFullView,
-  HistoricalMemberList,
-  HistoricalMemberView,
-  HistoryTitle,
-  HonorRollEntry,
-  PeopleQuery,
-  PersonCreate,
-  PersonUpdate,
-  PersonEvent,
-  PersonWarning,
-  RelationType,
-  Revision,
-  ServicePeriodWrite,
-  EditKind,
-  ClearanceDecisionKind,
-  ImportDetail,
-  ImportRowUpdate,
-  ImportSummary,
-  ImportTitleChoice,
-  MergeChoice,
-  MergePreview,
-  RemoveRecordsResult,
   AlbumDetail,
   AlbumEntryRef,
   AlbumLevel,
   AlbumSummary,
-  HistorySource,
-  MediaFullView,
-  MediaList,
-  MediaPublishResult,
-  MediaQuery,
-  MediaSummary,
-  MediaUpdate,
-  MediaUploadFields,
-  MediaView,
-  DocumentFullView,
-  DocumentList,
-  DocumentQuery,
-  DocumentSummary,
-  DocumentUpdate,
-  DocumentUploadFields,
-  DocumentView,
-  HistoryDocumentType,
   ApparatusCreate,
   ApparatusFullView,
   ApparatusList,
   ApparatusQuery,
   ApparatusUpdate,
   ApparatusView,
-  ClearanceRecordType,
-  EventCreate,
-  EventFullView,
-  EventList,
-  EventQuery,
-  EventSummary,
-  EventUpdate,
-  EventView,
-  FleetOption,
-  HistoryListEntry,
-  TimelineDecade,
-  TimelineEntry,
-  TimelineKind,
   ArticleCreate,
   ArticleExportFormat,
   ArticleFullView,
@@ -82,14 +26,74 @@ import type {
   ArticleSummary,
   ArticleUpdate,
   ArticleView,
+  ClearanceDecisionKind,
+  ClearancePurpose,
+  ClearanceRecordType,
+  ClearanceRequest,
+  ClearanceReview,
+  ClearanceStep,
+  ConfirmedPositionChange,
+  DocumentFullView,
+  DocumentList,
+  DocumentQuery,
+  DocumentSummary,
+  DocumentUpdate,
+  DocumentUploadFields,
+  DocumentView,
+  EditKind,
+  EventCreate,
+  EventFullView,
+  EventList,
+  EventQuery,
+  EventSummary,
+  EventUpdate,
+  EventView,
+  FleetOption,
+  HistoricalMemberFullView,
+  HistoricalMemberList,
+  HistoricalMemberView,
+  HistoryDocumentType,
+  HistoryListEntry,
   HistoryPublicSettings,
   HistoryPublicSettingsUpdate,
+  HistorySource,
+  HistoryTitle,
+  HonorRollEntry,
+  ImportDetail,
+  ImportRowUpdate,
+  ImportSummary,
+  ImportTitleChoice,
+  MediaFullView,
+  MediaList,
+  MediaPublishResult,
+  MediaQuery,
+  MediaSummary,
+  MediaUpdate,
+  MediaUploadFields,
+  MediaView,
+  MergeChoice,
+  MergePreview,
+  PeopleQuery,
+  PersonCreate,
+  PersonEvent,
+  PersonUpdate,
+  PersonWarning,
+  PositionChangeGroup,
+  RelationType,
+  RemoveRecordsResult,
+  Revision,
+  ServicePeriodWrite,
+  ServingMember,
   StationFacilityOption,
   StationFullView,
   StationList,
   StationQuery,
   StationUpdate,
   StationView,
+  TimelineDecade,
+  TimelineEntry,
+  TimelineKind,
+  TrackedPosition,
 } from '../types';
 
 const api = createApiClient();
@@ -100,6 +104,17 @@ export const historyService = {
 
   async listPeople(query: PeopleQuery = {}): Promise<HistoricalMemberList> {
     const { data } = await api.get<HistoricalMemberList>(`${BASE}/people`, { params: query });
+    return { items: asArray(data.items), total: data.total };
+  },
+
+  async listServingMembers(query: {
+    search?: string | undefined;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: ServingMember[]; total: number }> {
+    const { data } = await api.get<{ items: ServingMember[]; total: number }>(`${BASE}/people/serving`, {
+      params: query,
+    });
     return { items: asArray(data.items), total: data.total };
   },
 
@@ -237,6 +252,33 @@ export const historyService = {
   async listClearancePositions(): Promise<{ id: string; name: string }[]> {
     const { data } = await api.get<{ id: string; name: string }[]>(`${BASE}/clearance/positions`);
     return asArray(data);
+  },
+
+  // --- Changes of rank and office ---
+
+  async listPositionChanges(): Promise<PositionChangeGroup[]> {
+    const { data } = await api.get<PositionChangeGroup[]>(`${BASE}/position-changes`);
+    return asArray(data);
+  },
+
+  /** Answers with the changes still waiting, as dismissing does. */
+  async confirmPositionChanges(changes: ConfirmedPositionChange[]): Promise<PositionChangeGroup[]> {
+    const { data } = await api.post<PositionChangeGroup[]>(`${BASE}/position-changes/confirm`, { changes });
+    return asArray(data);
+  },
+
+  async dismissPositionChanges(ids: string[]): Promise<PositionChangeGroup[]> {
+    const { data } = await api.post<PositionChangeGroup[]>(`${BASE}/position-changes/dismiss`, { ids });
+    return asArray(data);
+  },
+
+  async listTrackedPositions(): Promise<TrackedPosition[]> {
+    const { data } = await api.get<TrackedPosition[]>(`${BASE}/tracked-positions`);
+    return asArray(data);
+  },
+
+  async trackPosition(id: string, isTracked: boolean): Promise<void> {
+    await api.patch(`${BASE}/tracked-positions/${id}`, { is_tracked: isTracked });
   },
 
   // --- Public website ---
