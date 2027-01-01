@@ -228,6 +228,28 @@ three-quarter hours on a maintainer's direct merge.** Not re-notifying
 the owner beyond what the ~21:45 tend already flagged: the substance is
 unchanged, only the elapsed wait has grown.
 
+**Watchdog tend (2027-01-01, ~11:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: 2 PRs open
+repo-wide (`gh api repos/thegspiro/the-logbook/pulls -f state=open -f
+per_page=50`), and PR #5966 remains the only one whose head branch starts
+with `claude/security-review-` (the other, #5973, is the same unrelated
+owner-decision documentation PR the ~10:42 tend noted). Head is
+`b6aad9a2fc36` — the ~10:42 tend's own commit recording itself — no
+further commits have landed since. `mergeable: true`, `mergeable_state:
+clean`; every check run on this head is `success` or correctly `skipped`
+(22 success, 3 skipped, `CI Success: success`). `ccr/review_threads`
+still returns `[]`; `issues/5966/comments` still shows the same 3
+Codex/Copilot comments, last at 21:48:45 UTC on 2026-12-31 — nothing new.
+Nothing here differs from the ~10:42 tend, so per that tend's own
+reasoning auto-merge was not re-attempted — the denial on record stands
+until something changes. **PR #5966 is unchanged: fully green, clean and
+thread-clear, and has now been waiting roughly seventeen and
+three-quarter hours on a maintainer's direct merge.** Not re-notifying the
+owner beyond what the ~21:45 tend already flagged: the substance is
+unchanged, only the elapsed wait has grown.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
