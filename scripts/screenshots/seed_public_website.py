@@ -82,9 +82,15 @@ def seed_history(api: Api, now: datetime) -> None:
         record.get("start_date") != str(historical_date)
         or record.get("start_precision") != "day"
     ):
+        # The list leaves out the revision number an edit has to name.
+        opened = api.get(f"/history/events/{record['id']}")
         record = api.patch(
             f"/history/events/{record['id']}",
-            {"start_date": str(historical_date), "start_precision": "day"},
+            {
+                "start_date": str(historical_date),
+                "start_precision": "day",
+                "expected_revision_number": opened["revision_number"],
+            },
         )
     if record.get("publication_level") != "public" or record.get(
         "public_changes_pending"
