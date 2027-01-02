@@ -121,6 +121,11 @@ and the email step opens **Settings → Email**.
 > **Tip.** The checklist stays available after setup. Use it to check that
 > nothing was missed.
 
+**To work from paper,** select **Paper checklist (PDF)** at the top of the page
+and print it. It covers more than this page does: what to gather before the
+install, protecting the server, a trial with a small group, going live and the
+first month. The same link is on **Setup Prerequisites**, before setup starts.
+
 ### What the department type decides
 
 The department type you choose during setup decides which ranks and positions

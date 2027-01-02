@@ -1,0 +1,191 @@
+<!doctype html>
+<!--
+  The paper setup checklist. The app serves the PDF made from this file at
+  /department-setup-checklist.pdf (frontend/public/). After editing, rebuild it
+  from the repository root:
+
+    node docs/print/build-checklist.mjs
+
+  The steps follow the setup wizard (frontend/src/modules/onboarding/config/
+  steps.ts) and the Department Setup page (GET /organization/setup-checklist).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Department Setup Checklist</title>
+<style>
+@page { size: letter; margin: 0.45in 0.6in 0.6in; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #000; font: 10pt/1.28 Inter, "Liberation Sans", Arial, sans-serif; }
+h1 { margin: 0; font-size: 22pt; line-height: 1.15; letter-spacing: -0.01em; }
+.lede { margin: 3pt 0 6pt; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 7pt 24pt; margin-bottom: 9pt; }
+.facts div { border-bottom: 0.75pt solid #000; height: 24pt; font-size: 8.5pt; }
+.warn { border: 1.25pt solid #000; padding: 4pt 8pt; margin: 0; }
+section { margin-top: 12pt; }
+section.page { break-before: page; margin-top: 0; }
+.head { break-after: avoid; break-inside: avoid; }
+h2 { margin: 0; font-size: 14pt; line-height: 1.25; }
+h2 span { font-weight: 400; margin-right: 4pt; }
+.head p { margin: 2pt 0 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 6pt; }
+thead { display: table-header-group; }
+th { text-align: left; font-size: 8.5pt; font-weight: 600; padding: 0 8pt 3pt 0; border-bottom: 1.25pt solid #000; }
+td { vertical-align: top; padding: 3.2pt 8pt 3.2pt 0; border-bottom: 0.5pt solid #888; }
+tr { break-inside: avoid; }
+tbody tr:first-child { break-before: avoid; }
+.c { width: 34pt; } .w { width: 84pt; } .d { width: 50pt; }
+td:nth-child(3), td:nth-child(4), th:nth-child(3), th:nth-child(4) { border-left: 0.5pt solid #888; padding-left: 5pt; }
+td i, li i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid #000; flex: none; margin-top: 1pt; }
+td small { display: block; font-size: 9pt; color: #222; }
+.short td small { display: inline; margin-left: 5pt; }
+.roomy td { padding-top: 5.5pt; padding-bottom: 5.5pt; }
+.notes div { border-bottom: 0.5pt solid #888; height: 21pt; }
+.mods { columns: 2; column-gap: 26pt; margin-top: 6pt; }
+.mod { break-inside: avoid; padding-bottom: 6pt; }
+h3 { margin: 0 0 3pt; font-size: 10.5pt; border-bottom: 0.5pt solid #888; padding-bottom: 2pt; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; gap: 7pt; padding: 1.5pt 0; }
+</style>
+</head>
+<body>
+<h1>Department Setup Checklist</h1>
+<p class="lede">Everything a department does to get The Logbook running, from gathering information to the first month of use. Write a name and date beside each step.</p>
+<div class="facts"><div>Department</div><div>Setup lead</div><div>Server contact</div><div>Web address</div><div>Start date</div><div>Go-live date</div></div>
+<p class="warn"><b>Never write passwords or keys on this sheet.</b> Use a password manager or a sealed envelope.</p>
+<section>
+<div class="head"><h2><span>Part 1</span> Before you start</h2><p>Gather these first. Setup goes quickly when the answers are already on the table.</p></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Name a setup lead and a backup</b><small>The lead becomes the first administrator; the backup can step in.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Name who looks after the server</b><small>They handle the install, web address, backups and updates.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Choose where it will run</b><small>A department server, a NAS such as Unraid, or a cloud account. It needs at least 4 GB of memory.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Choose the web address</b><small>For example logbook.yourdepartment.org. Every emailed link uses it.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Collect department details</b><small>Legal name, addresses, phone, FDID or state ID, timezone, and a logo (PNG or JPG, up to 5 MB).</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Clean up the member roster</b><small>First name, last name and a different email address for each member are required. Add rank, station, membership number and join date if you have them.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>List stations and apparatus</b><small>For each unit: unit number, type, riding positions and minimum crew.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Write down ranks, offices and membership classes</b><small>Use your own names, and have the bylaws open for who may vote and hold office.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Choose the mailbox that will send email</b><small>Gmail, Microsoft 365, Cloudflare or any mail server, with someone who can sign in to manage it.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Gather SOPs, bylaws and policies</b><small>Current versions only, as files ready to upload.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Decide how member numbers work</b><small>Prefix and starting number. Numbering only applies to members added after it is switched on.</small></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="page roomy">
+<div class="head"><h2><span>Part 2</span> Install and protect the server</h2><p>For whoever looks after the server. The installation guide is at thelogbook.us.</p></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Install The Logbook</b><small>Follow the guide for your platform.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Turn on HTTPS for the web address</b><small>Members cannot sign in to a production install without it.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Open the firewall only where needed</b><small>Ports 80 and 443 to the public. Keep the database and app ports closed.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Store the encryption key and salt somewhere safe</b><small>ENCRYPTION_KEY and ENCRYPTION_SALT, kept away from the server and its backups. If they are lost, encrypted records cannot be recovered.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Turn on backup encryption</b><small>Run scripts/backup-keygen.sh once and store the private key it prints with the encryption key.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Copy backups off the server every night</b><small>A backup on the same machine is lost with it.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Restore one backup as a test</b><small>A backup is only proven once it has been restored.</small></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="short">
+<div class="head"><h2><span>Part 3</span> Run first-time setup</h2><p>Twelve steps in one browser tab. Only the first three are required; the rest can be skipped and done later.</p></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Organization Setup</b><small>Name, type, timezone, addresses, logo and member numbering.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Administrator Account</b><small>The setup lead’s own account.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Encryption Key</b><small>Confirm the copy from Part 2 is stored.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Modules</b><small>Turn on what you will use in the first few months. The rest can wait.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Ranks &amp; Positions</b><small>Match the membership ladder to your bylaws. Ranks decide which seats a member can fill; positions decide what they can do in the app.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Stations</b><small>Headquarters is created from your address. Add the others.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Apparatus</b><small>Unit number, type, riding positions and minimum staffing.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>IT &amp; Backup Contacts</b><small>Everyone listed is emailed when a member asks for a password reset.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Email</b><small>Use Test to check the connection.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>File Storage</b><small>Local storage on the server needs nothing more.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Sign-In Method</b><small>Passwords, Google, Microsoft or Authentik.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Navigation Layout</b><small>Left sidebar or top bar, for the whole department.</small></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="page roomy">
+<div class="head"><h2><span>Part 4</span> Essential setup</h2><p>In the app, open Administration, then Department Setup. Some of these tick themselves there once done.</p></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Review organization settings</b><small>Check the timezone first. Reminders, due dates and reports all follow it.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Review enabled modules</b><small>Turn off anything you are not ready to use.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Send yourself a test email</b><small>In Email Templates, open a template and choose Send Test to Me. Do this before adding members, because their first passwords go out by email.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Turn on two-step sign-in for every administrator</b><small>Each one sets it up under My Account, Security, and saves the recovery codes.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Give a second person administrator access</b><small>So the department is not locked out if the lead is away.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Review roles and permissions</b><small>Check who can see medical, finance and personnel records.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Check stations and locations</b><small>Include the rooms used for drills and meetings.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Check apparatus</b><small>Unit numbers, types and crew positions. Shifts are built from these.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Import the roster</b><small>Members Administration, Import Members. Use the template and delete its example rows.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Give each officer the right position</b><small>Then have each one sign in and open the pages they will run.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Upload SOPs and policies</b><small>Set who can open each folder before filling it.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Schedule the first event</b><small>A drill or meeting, so members have something to reply to.</small></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="page">
+<div class="head"><h2><span>Part 5</span> Set up the modules you turned on</h2><p>Cross out the ones you do not use.</p></div>
+<div class="mods">
+<div class="mod"><h3>Scheduling</h3><ul><li><i></i><span>Create a shift template for each kind of shift</span></li><li><i></i><span>Create a pattern that repeats it</span></li><li><i></i><span>Set who may sign themselves up, under Eligibility</span></li></ul></div>
+<div class="mod"><h3>Training</h3><ul><li><i></i><span>Add courses</span></li><li><i></i><span>Create training requirements</span></li><li><i></i><span>Set the compliance thresholds</span></li><li><i></i><span>Put the first session on the calendar</span></li></ul></div>
+<div class="mod"><h3>Inventory</h3><ul><li><i></i><span>Follow the Setup Guide: rooms, storage areas, categories, items</span></li><li><i></i><span>Record gear already issued to members</span></li></ul></div>
+<div class="mod"><h3>Medical Supplies</h3><ul><li><i></i><span>Create supply categories</span></li><li><i></i><span>Enter stock with lot numbers and expiration dates</span></li></ul></div>
+<div class="mod"><h3>Elections and Minutes</h3><ul><li><i></i><span>Set the default voter rules from your bylaws</span></li><li><i></i><span>Set the quorum</span></li></ul></div>
+<div class="mod"><h3>Prospective Members</h3><ul><li><i></i><span>Build the pipeline stages</span></li><li><i></i><span>Choose which pipeline is the default</span></li></ul></div>
+<div class="mod"><h3>Finance</h3><ul><li><i></i><span>Create the fiscal year and budget categories</span></li><li><i></i><span>Set the approval chains</span></li></ul></div>
+<div class="mod"><h3>Medical Screening</h3><ul><li><i></i><span>Add each screening requirement and how often it is due</span></li><li><i></i><span>Check who can see screening records</span></li></ul></div>
+<div class="mod"><h3>Department Store</h3><ul><li><i></i><span>Publish products</span></li><li><i></i><span>Set pricing, tax and payment options</span></li></ul></div>
+<div class="mod"><h3>Public Information</h3><ul><li><i></i><span>Choose what the public can see</span></li><li><i></i><span>Switch the portal on</span></li></ul></div>
+<div class="mod"><h3>Forms</h3><ul><li><i></i><span>Build the forms you use most</span></li></ul></div>
+<div class="mod"><h3>Integrations</h3><ul><li><i></i><span>Connect calendar, chat or other services</span></li></ul></div>
+</div>
+</section>
+<section>
+<div class="head"><h2><span>Part 6</span> Try it with a small group</h2><p>Ask five to ten members, including an officer and someone who is not keen on computers, to use it for two weeks.</p></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Everyone in the group can sign in on a phone</b><small>Show them how to add The Logbook to the home screen.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Each person received an email from The Logbook</b><small>Check spam folders. If messages land there, see the Email Deliverability guide.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>A member replied to an event and checked in</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>A member signed up for a shift, if you use scheduling</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>An officer recorded training or approved a request</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>A regular member cannot see what they should not</b><small>Look over their shoulder at the menu and another member’s profile.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>The group’s problems are written down and fixed</b></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="page roomy">
+<div class="head"><h2><span>Part 7</span> Go live</h2></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Pick a date and tell everyone</b><small>Say what moves to The Logbook and when the old system stops.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Send every member their sign-in</b><small>Members imported without a welcome email each need a password from Reset Password.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Hold a short session at a drill or meeting</b><small>Sign people in on the spot.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Name one person for questions</b><small>Post their name at every station.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Post the web address at each station</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Make the old system read-only</b></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<div class="head"><h2><span>Part 8</span> After the first month</h2></div>
+<table>
+<thead><tr><th scope="col" class="c">Done</th><th scope="col">Step</th><th scope="col" class="w">Who</th><th scope="col" class="d">Date</th></tr></thead>
+<tbody>
+<tr><td class="c"><i></i></td><td><b>Follow up with members who have never signed in</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Confirm last night’s backup ran</b><small>Administrators see a red banner if one fails.</small></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Ask officers what is missing, then turn on the next module</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Book a restore test every three months</b></td><td></td><td></td></tr>
+<tr><td class="c"><i></i></td><td><b>Remove access for anyone who has left</b><small>Include the IT &amp; Backup Contacts list.</small></td><td></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="notes"><h2>Notes</h2><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></section>
+</body>
+</html>

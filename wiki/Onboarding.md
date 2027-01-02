@@ -18,6 +18,11 @@ The onboarding module provides:
 - **Module selection** to enable only what you need
 - **Post-onboarding checklist** for production readiness
 
+**Prefer paper?** The [printable setup checklist (PDF)](https://github.com/thegspiro/the-logbook/blob/main/frontend/public/department-setup-checklist.pdf)
+covers the whole job in five pages, from gathering information before the
+install to the first month of use, with room for who did each step and when.
+The app links to it from **Setup Prerequisites** and **Department Setup**.
+
 ## How It Works
 
 ### 1. Automatic Detection

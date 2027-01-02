@@ -17,6 +17,11 @@ The onboarding module provides:
 - **Module selection** to enable only what you need
 - **Post-onboarding checklist** for production readiness
 
+**Prefer paper?** The [printable setup checklist (PDF)](./frontend/public/department-setup-checklist.pdf)
+covers the whole job in five pages, from gathering information before the
+install to the first month of use, with room for who did each step and when.
+The app links to it from **Setup Prerequisites** and **Department Setup**.
+
 ## How It Works
 
 ### 1. Automatic Detection
@@ -161,8 +166,8 @@ cannot be skipped.
 
 Finishing setup hands over to the **Department Setup** checklist at `/setup`. It
 works each item out from what is in the database, so an item ticks itself once
-the data exists. Two items, **Review Organization Settings** and **Review
-Enabled Modules**, are ticked by hand.
+the data exists. Three items, **Review Roles & Permissions**, **Review
+Organization Settings** and **Review Enabled Modules**, are ticked by hand.
 
 Before going live, also work through these, which the application cannot check
 for you:

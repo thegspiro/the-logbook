@@ -33,9 +33,11 @@ import {
   Stethoscope,
   Store,
   Globe,
+  Printer,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../components/admin/AdminPageHeader';
+import { SETUP_CHECKLIST_PDF_PATH } from '../constants/config';
 import { organizationService } from '../services/api';
 import type { SetupChecklistItem } from '../services/api';
 
@@ -75,6 +77,18 @@ const ITEM_ICONS: Record<string, React.ReactNode> = {
   integrations: <Plug className="h-5 w-5" />,
   public_info: <Globe className="h-5 w-5" />,
 };
+
+const printChecklistLink = (
+  <a
+    href={SETUP_CHECKLIST_PDF_PATH}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="btn-secondary inline-flex items-center justify-center gap-2"
+  >
+    <Printer className="h-4 w-4" aria-hidden="true" />
+    Paper checklist (PDF)
+  </a>
+);
 
 const DepartmentSetupPage: React.FC = () => {
   const navigate = useNavigate();
@@ -140,6 +154,7 @@ const DepartmentSetupPage: React.FC = () => {
         <AdminPageHeader
           title="Department Setup"
           description="Complete these steps to get your department fully operational."
+          actions={printChecklistLink}
         />
         <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
           <p className="text-sm">The setup checklist could not be loaded.</p>
@@ -156,6 +171,7 @@ const DepartmentSetupPage: React.FC = () => {
       <AdminPageHeader
         title="Department Setup"
         description="Complete these steps to get your department fully operational."
+        actions={printChecklistLink}
       />
 
       {/* Progress Card */}

@@ -1,8 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
-import { ClipboardList, Building2, KeyRound, ArrowRight, Check, SkipForward } from 'lucide-react';
+import { ClipboardList, Building2, KeyRound, ArrowRight, Check, Printer, SkipForward } from 'lucide-react';
 
 import { OnboardingHeader } from '../components';
+import { SETUP_CHECKLIST_PDF_PATH } from '../../../constants/config';
 import { ONBOARDING_STEPS, stepPath } from '../config/steps';
 
 /**
@@ -104,6 +105,15 @@ const SetupPrerequisites: React.FC = () => {
           </section>
 
           <div className="flex flex-col gap-3 sm:flex-row">
+            <a
+              href={SETUP_CHECKLIST_PDF_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary flex flex-1 items-center justify-center gap-2"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Paper checklist (PDF)
+            </a>
             <button
               onClick={() => void navigate(stepPath('organization'))}
               className="btn-primary flex flex-1 items-center justify-center gap-2"
