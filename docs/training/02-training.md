@@ -128,9 +128,15 @@ enabled that feature or chosen that practical-skills method.
 ## My Training Dashboard
 
 <!-- video: 6-member-04-training.mp4 -->
+
+> **Video:** [Training & Certifications](https://www.youtube.com/watch?v=6i2-uIWYwjY)
+
 <!-- /video -->
 
 <!-- video: 8b-compliance-vertical.mp4 -->
+
+> **Short:** [Are Your Certs Current?](https://www.youtube.com/shorts/atuyyfoEicY)
+
 <!-- /video -->
 
 Select **Training > My Training** to see your own training page.
@@ -231,6 +237,9 @@ beneath their skills-test results)_.
 ### How a requirement card reads _(2026-11-21)_
 
 <!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+
+> **Short:** [Reading a Requirement Card](https://www.youtube.com/shorts/KQLBxYvdZ_o)
+
 <!-- /video -->
 
 Each card in **Training Requirements** shows one requirement and where you
@@ -330,6 +339,9 @@ ago**. When nothing is due, the list says so.
 ### Your Skills Tests
 
 <!-- video: 15a-my-results-vertical.mp4 -->
+
+> **Short:** [Your Skills Test Results Are on My Training Now](https://www.youtube.com/shorts/sM6eOcnW15U)
+
 <!-- /video -->
 
 A skills test is not a training record, so it does not appear in the History
@@ -878,6 +890,9 @@ certifies at that time.
 ### Course Links: Records That Name No Course _(2026-11-16)_
 
 <!-- video: 8ff-course-links-vertical.mp4 -->
+
+> **Short:** [Training Records That Name No Course](https://www.youtube.com/shorts/t-kSaiWNL4Q)
+
 <!-- /video -->
 
 **Who can do this:** roles with `training.manage`.
@@ -1114,6 +1129,9 @@ with the QR code as usual, and the hours flow into their program.
 <!-- /video -->
 
 <!-- video: 8bs-late-recruit-vertical.mp4 -->
+
+> **Short:** [Added a Recruit Late? Decide the Classes They Missed](https://www.youtube.com/shorts/sgCSzcRwc4Y)
+
 <!-- /video -->
 
 Open a cohort to see its **Classes** timeline and its **Roster**. The
@@ -1910,7 +1928,7 @@ officer planning a session for one phase should say so in its description.
 
 <!-- video: 05-officer-04-programs.mp4 -->
 
-> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=Q-E-K_oSiG0)
 
 <!-- /video -->
 
@@ -2018,6 +2036,9 @@ calls on evaluations; neither counts the other's. See
 ### Session Attendance: Attend a Share of the Linked Drills _(2026-11-04)_
 
 <!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+
+> **Short:** [Attend 60% of the Drills](https://www.youtube.com/shorts/IUFhklLhEL4)
+
 <!-- /video -->
 
 Use a **Session Attendance** requirement when the rule is "attend 60% of the
@@ -2225,6 +2246,9 @@ is the point: they were never compliant, and the screen was hiding it.
 ### Picking Courses from the Library
 
 <!-- video: 8z-course-ids-vertical.mp4 -->
+
+> **Short:** [Your Course Requirement Shows Everyone Incomplete](https://www.youtube.com/shorts/EwEfSF8ofSk)
+
 <!-- /video -->
 
 **Courses** and **Certification** requirements pick from the department's
@@ -2250,6 +2274,9 @@ requirement uses. A member who takes CPR once is credited against both.
 ### Freshness Window: "taken within the last N days"
 
 <!-- video: 8y-freshness-vertical.mp4 -->
+
+> **Short:** [Taken Within the Last 180 Days](https://www.youtube.com/shorts/b77qUUnLYHE)
+
 <!-- /video -->
 
 Beside the course picker is an optional freshness setting, **Require a recent
@@ -2622,6 +2649,9 @@ managing leave.
 ## Officer Dashboard
 
 <!-- video: 05-officer-01-dashboard.mp4 -->
+
+> **Video:** [The Training Officer Dashboard](https://www.youtube.com/watch?v=jmoMHiFoipQ)
+
 <!-- /video -->
 
 **Who can do this:** training officers.
@@ -2652,6 +2682,9 @@ two no longer differ by rounding.
 ### The top of the Training Administration page
 
 <!-- video: 05-officer-05-bookends.mp4 -->
+
+> **Video:** [Introduction and What's Next](https://www.youtube.com/watch?v=bIux4RVSY58)
+
 <!-- /video -->
 
 Training Administration opens the same way as the other administration pages:
@@ -2758,6 +2791,9 @@ administration hub's compliance figure reads "no requirements set up yet".
 ## Reviewing Submissions
 
 <!-- video: 05-officer-03-submissions.mp4 -->
+
+> **Video:** [Member Submissions and Fixing Mistakes](https://www.youtube.com/watch?v=wfmKAo4qhHQ)
+
 <!-- /video -->
 
 **Who can do this:** training officers.
@@ -2931,6 +2967,9 @@ Editing it does not overwrite the name.
 ## Finalizing a Training Session
 
 <!-- video: 05-officer-06-sign-off.mp4 -->
+
+> **Video:** [Finalizing a Session with Sign-off](https://www.youtube.com/watch?v=BIiHcqpMZCo)
+
 <!-- /video -->
 
 <!-- video: 16-training-01-events.mp4 -->
@@ -3056,6 +3095,9 @@ Voiding either record anywhere else also takes the pair off the list.
 ### Choosing the Course _(2026-11-11)_
 
 <!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+
+> **Short:** [Let the Course Fill In the Session](https://www.youtube.com/shorts/JF1MflaynwA)
+
 <!-- /video -->
 
 The course is optional. On **Training Info**, under **Course**, choose one of
@@ -3154,6 +3196,9 @@ and attendance links included.
 ### Mandatory for, suggested from the ticks _(2026-11-11)_
 
 <!-- video: 8fy-mandatory-from-the-ticks-vertical.mp4 -->
+
+> **Short:** [Mandatory For, From Your Ticks](https://www.youtube.com/shorts/00xawS0H6N4)
+
 <!-- /video -->
 
 Ticking requirements under **Counts toward attendance** suggests who the
@@ -3457,6 +3502,9 @@ the same rules, so their figures agree:
 ### Scoping a Compliance Profile by Position _(2026-10-29)_
 
 <!-- video: 8gd-profile-by-position-vertical.mp4 -->
+
+> **Short:** [A Compliance Profile for One Position](https://www.youtube.com/shorts/ZQd3tiLa_2I)
+
 <!-- /video -->
 
 **Who can do this:** officers who hold "Manage compliance records", or who can
@@ -3580,6 +3628,9 @@ like any other training, and the monthly hours show it under the month's
 ### Where leave shows beside training hours _(2026-11-02)_
 
 <!-- video: 8ga-leave-beside-training-hours-vertical.mp4 -->
+
+> **Short:** [Your Leave, Beside Your Hours](https://www.youtube.com/shorts/n5HyKh3FbEM)
+
 <!-- /video -->
 
 - **My Training**: each requirement card the leave reduced has a blue note,
@@ -3627,6 +3678,9 @@ like any other training, and the monthly hours show it under the month's
 ### Months on leave: the department rule _(2026-11-02)_
 
 <!-- video: 8fi-months-on-leave-vertical.mp4 -->
+
+> **Short:** [How Months on Leave Count](https://www.youtube.com/shorts/r71nkmccwEc)
+
 <!-- /video -->
 
 **Who can do this:** compliance officers (`compliance.manage`) or
@@ -3908,6 +3962,9 @@ requirement (**Training Administration → Curriculum → Requirements**), use t
 ### Training done in an excluded month _(2026-12-15)_
 
 <!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+
+> **Short:** [Training Done This Month, With the Month Left Out](https://www.youtube.com/shorts/HvpkV_dUPYk)
+
 <!-- /video -->
 
 When the current month is left out, by the department setting or by a single
@@ -4068,6 +4125,9 @@ This one page covers:
 ### Asking to be excused from a training session _(2026-11-11)_
 
 <!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+
+> **Short:** [Can't Make Training? Ask to Be Excused](https://www.youtube.com/shorts/VWYB68NIpVY)
+
 <!-- /video -->
 
 <!-- video: 19-events-15-waivers.mp4 -->
@@ -4350,6 +4410,9 @@ ask again.
 ### A reminder when you declined and have not asked _(2026-11-30)_
 
 <!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+
+> **Short:** [Declined, but Not Excused](https://www.youtube.com/shorts/Aych_9qLQ4k)
+
 <!-- /video -->
 
 If your RSVP to a session that counts against you says **Not going** and you
@@ -4376,6 +4439,9 @@ RSVP note.
 ### Requests nobody decides close after seven days _(2026-11-13)_
 
 <!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+
+> **Short:** [When Nobody Decides a Waiver](https://www.youtube.com/shorts/zBs2JdZglG8)
+
 <!-- /video -->
 
 A member's request to be excused that nobody has approved or denied by seven
@@ -4442,6 +4508,9 @@ still waiting then closes, and the session counts as missed.
 ### Finding the requests you decide _(2026-11-14)_
 
 <!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+
+> **Short:** [Find the Requests You Decide](https://www.youtube.com/shorts/jLr-pxvZeZs)
+
 <!-- /video -->
 
 **Who sees it:** anyone who decides session waiver requests: a holder of a
@@ -4465,6 +4534,9 @@ up short, and waiting requests past the 200th could not be reached at all.
 ### Approving a whole series at once _(2026-12-12)_
 
 <!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+
+> **Short:** [One Tap Excuses the Whole Series](https://www.youtube.com/shorts/BHq1I30h2U4)
+
 <!-- /video -->
 
 **Who can do this:** anyone who decides the member's requests.
@@ -4519,6 +4591,9 @@ requests approved".
 ### Asking a member for more information _(2026-11-13)_
 
 <!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+
+> **Short:** [Ask Before You Decide a Waiver](https://www.youtube.com/shorts/PMF0QtBfJ6Y)
+
 <!-- /video -->
 
 **Who can do this:** anyone who decides a member's request to be excused.
@@ -4550,6 +4625,9 @@ more information**, type your question and select **Ask the member**.
 ### When a session you asked about is moved _(2026-11-13)_
 
 <!-- video: 8gb-when-a-session-moves-vertical.mp4 -->
+
+> **Short:** [When a Session You Asked About Moves](https://www.youtube.com/shorts/EJSAAQSwx8Y)
+
 <!-- /video -->
 
 If a training session moves to a new start (its date or start time is edited,
@@ -4645,6 +4723,9 @@ longer the member's reason, documents or anyone else's notes.
 ### Requests from the Chief or the President _(2026-11-13)_
 
 <!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+
+> **Short:** [When the President Asks to Be Excused](https://www.youtube.com/shorts/yrHIzAR3GN0)
+
 <!-- /video -->
 
 **Who can set this up:** training officers with `training.manage`.
@@ -4813,6 +4894,9 @@ Overview**. It shows:
 ### The Waiver Report _(2026-12-15)_
 
 <!-- video: 8ci-waiver-report-vertical.mp4 -->
+
+> **Short:** [Every Waiver Request in One Report](https://www.youtube.com/shorts/6DKLLF8wSGI)
+
 <!-- /video -->
 
 **Who can do this:** training officers (`training.manage`).
@@ -4835,6 +4919,9 @@ log.
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
 <!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+
+> **Short:** [Copy Waiver Decisions to Your Captains](https://www.youtube.com/shorts/kMttsIsCe4s)
+
 <!-- /video -->
 
 **Who can do this:** training officers (`training.manage`).
@@ -5597,6 +5684,9 @@ it requires open.
 ### Shifts on an outside agency's unit _(2026-11-02)_
 
 <!-- video: 8gc-outside-agency-evaluations-vertical.mp4 -->
+
+> **Short:** [Evaluating Shifts With Another Agency](https://www.youtube.com/shorts/Wxr_ekrqVGo)
+
 <!-- /video -->
 
 A member in a training program can ride another department's unit (an
@@ -6224,6 +6314,9 @@ certification requirement until you link it under **Course Links** (see
 ### Training Hours from a Previous System's Export _(2026-11-04)_
 
 <!-- video: 03-admin-16-historical-import.mp4 -->
+
+> **Video:** [Historical Data Import](https://www.youtube.com/watch?v=qomNAG9Za6o)
+
 <!-- /video -->
 
 **Who can do this:** the IT Manager by default; anyone holding the Historical
@@ -6738,6 +6831,9 @@ disagreed with the standing coloured on each row. _(2026-12-13)_
 ## Training Record Attachments
 
 <!-- video: 05-officer-02-recording.mp4 -->
+
+> **Video:** [Recording Training](https://www.youtube.com/watch?v=1wBzEUPT1u0)
+
 <!-- /video -->
 
 Members and officers can attach supporting documents (certificates,
@@ -6764,6 +6860,9 @@ later.
 ### Removing an Attachment _(2026-11-21)_
 
 <!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+
+> **Short:** [Remove a File From a Training Record](https://www.youtube.com/shorts/UVmzgd45_WI)
+
 <!-- /video -->
 
 Select the bin icon beside a file, then **Remove file** to confirm (or
@@ -7948,6 +8047,9 @@ from then on read "Page X of Y".
 ### Naming who takes a step _(2026-11-16)_
 
 <!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+
+> **Short:** [When the Only Captain Wrote the Review](https://www.youtube.com/shorts/tG3LNkMGlqo)
+
 <!-- /video -->
 
 Because the evaluator can no longer calibrate or approve their own evaluation,
@@ -7983,6 +8085,9 @@ the evaluation unless they have another part in it.
 ### Handing over open work _(2026-11-21)_
 
 <!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+
+> **Short:** [Hand Over a Departing Evaluator's Work](https://www.youtube.com/shorts/nAj1oKMzrrg)
+
 <!-- /video -->
 
 When an evaluator or approver leaves the department or changes role, you no
@@ -8036,6 +8141,9 @@ nobody named follows its position.
 ### The last review _(2026-11-20)_
 
 <!-- video: 8fu-the-last-review-vertical.mp4 -->
+
+> **Short:** [See Last Year's Review While You Write This One](https://www.youtube.com/shorts/b3TvF41cuLE)
+
 <!-- /video -->
 
 When a member has an earlier finalized evaluation on the same form (any
@@ -8058,6 +8166,9 @@ is not printed on the PDF, which records this review alone.
 ### Rating last year's goals _(2026-11-21)_
 
 <!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+
+> **Short:** [Rate Last Year's Goals](https://www.youtube.com/shorts/CDBBENkcumw)
+
 <!-- /video -->
 
 The **Last review** card lets you read last year's goals; a **Last review's
@@ -8124,6 +8235,9 @@ both the list and the export.
 ### Grades by evaluator _(2026-11-23)_
 
 <!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+
+> **Short:** [Spot the Evaluator Who Grades Everyone the Same](https://www.youtube.com/shorts/YP5JybRE_rc)
+
 <!-- /video -->
 
 With a period chosen, a holder of `evaluations.view_all` also sees **Grades by
@@ -8148,6 +8262,9 @@ harder or softer than everyone else, before the results go further.
 ### Downloading a period's signed PDFs _(2026-11-22)_
 
 <!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+
+> **Short:** [Every Signed Review in One Download](https://www.youtube.com/shorts/utp4xQnyrU4)
+
 <!-- /video -->
 
 Beside **Export CSV** on the **Period results** card, a holder of
@@ -8179,6 +8296,9 @@ the period, for your records or an auditor.
 ### Review history _(2026-11-23)_
 
 <!-- video: 8du-review-history-vertical.mp4 -->
+
+> **Short:** [See a Member's Reviews Over the Years](https://www.youtube.com/shorts/jgHgai9tr5Y)
+
 <!-- /video -->
 
 The **Last review** card shows only the review before this one, on the same
@@ -8199,6 +8319,9 @@ finalized review reads "No other finalized reviews of this member."
 ### Self-evaluation beside the evaluation _(2026-11-22)_
 
 <!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+
+> **Short:** [Their Self-Evaluation Beside Your Ratings](https://www.youtube.com/shorts/bl9JayStP00)
+
 <!-- /video -->
 
 Once the member has submitted their self-evaluation, the evaluation page shows
@@ -8229,6 +8352,9 @@ item is far apart, hides the rest.
 ### Setting goals _(2026-11-22)_
 
 <!-- video: 8do-setting-goals-vertical.mp4 -->
+
+> **Short:** [Set Goals, Each With Its Own Date](https://www.youtube.com/shorts/cZfmjgEZ8Ck)
+
 <!-- /video -->
 
 A **Goals** item is now a list of goals, each with its own target date,
@@ -8264,6 +8390,9 @@ has a target, and the PDF prints them the same way.
 ### Figures on the form _(2026-11-14)_
 
 <!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+
+> **Short:** [Figures on the Form](https://www.youtube.com/shorts/UF4nbCfTWNU)
+
 <!-- /video -->
 
 When you build a template, an item's **Data shown with this item** list is
@@ -8318,6 +8447,9 @@ member's reason or a decider's note).
 ### Grading by section _(2026-11-04)_
 
 <!-- video: 8fo-grading-by-section-vertical.mp4 -->
+
+> **Short:** [Graded by Section](https://www.youtube.com/shorts/S1LlLRj_isc)
+
 <!-- /video -->
 
 A form can be **Graded by section** instead of showing one percentage. This

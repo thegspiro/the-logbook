@@ -331,6 +331,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
 ## Equipment checks
 
 <!-- video: 8ak-seal-not-full-vertical.mp4 -->
+
+> **Short:** [The Seal Says Nothing Was Touched — Not That It's Full](https://www.youtube.com/shorts/XEPGbCbuZPs)
+
 <!-- /video -->
 
 <!-- video: 8hb-rig-deficiency-vertical.mp4 -->

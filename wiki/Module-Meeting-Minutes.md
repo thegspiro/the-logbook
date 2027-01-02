@@ -127,9 +127,15 @@ type is locked once any version is approved (MM7-8).
 ## Roll call and quorum
 
 <!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+
+> **Short:** [Who Counts Toward Quorum](https://www.youtube.com/shorts/pMGuKwbrNEs)
+
 <!-- /video -->
 
 <!-- video: 8kt-set-the-quorum-number-vertical.mp4 -->
+
+> **Short:** [Setting How Many Members Make a Quorum](https://www.youtube.com/shorts/Mauv_mlsRtU)
+
 <!-- /video -->
 
 Each person on the roll is **present**, **late**, **left early**, **excused**,
@@ -370,18 +376,33 @@ default**:
 ## Meeting attendance and waivers
 
 <!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+
+> **Short:** [Withdraw the Whole Series at Once](https://www.youtube.com/shorts/BTirwyX3pXo)
+
 <!-- /video -->
 
 <!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+
+> **Short:** [Every Meeting Waiver in One Report](https://www.youtube.com/shorts/jHpRQ3DVA7c)
+
 <!-- /video -->
 
 <!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+
+> **Short:** [Can't Make the Meeting? Ask in the RSVP](https://www.youtube.com/shorts/-M_U10LwuEw)
+
 <!-- /video -->
 
 <!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+
+> **Short:** [Declined the Meeting? A Reminder to Ask](https://www.youtube.com/shorts/7QKHzpbnbAI)
+
 <!-- /video -->
 
 <!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+
+> **Short:** [When Nobody Decides a Meeting Waiver](https://www.youtube.com/shorts/qQMj5TouIhg)
+
 <!-- /video -->
 
 **Minutes → Attendance** (`/minutes/attendance`, `meetings.manage`) is the

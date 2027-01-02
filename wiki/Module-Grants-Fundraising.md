@@ -15,9 +15,15 @@ organization as well as on the permissions below.
 ## Key Features
 
 <!-- video: 8df-approving-donor-names-vertical.mp4 -->
+
+> **Short:** [Approve Donor Names Before They Go Public](https://www.youtube.com/shorts/-yxQD2P3iTA)
+
 <!-- /video -->
 
 <!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+
+> **Short:** [Put a Campaign on Your Website](https://www.youtube.com/shorts/w10gzomccwY)
+
 <!-- /video -->
 
 <!-- video: 8hl-pledge-payments-vertical.mp4 -->
@@ -400,6 +406,9 @@ two at once make one set _(2026-12-22, GF2-3, GF2-34)_.
 ### Reminders
 
 <!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+
+> **Short:** [Donor Names Waiting for Review](https://www.youtube.com/shorts/vbnn-PT36l4)
+
 <!-- /video -->
 
 <!-- video: 8hv-record-a-pledge-vertical.mp4 -->
@@ -495,6 +504,9 @@ The full column list for each table is in the generated
 ### Implementation notes
 
 <!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+
+> **Short:** [Remove a Campaign Entered by Mistake](https://www.youtube.com/shorts/G5cccVICO5E)
+
 <!-- /video -->
 
 - **`grant_notes.note_metadata`** — the column cannot be named `metadata`

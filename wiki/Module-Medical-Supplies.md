@@ -160,6 +160,9 @@ include truck stock and say where each unit is. Details: the module doc
 ## On-hand comes from the lots
 
 <!-- video: 8ad-reorder-alert-vertical.mp4 -->
+
+> **Short:** [Why Your Reorder Alert Never Fired](https://www.youtube.com/shorts/jjpDExMBOO0)
+
 <!-- /video -->
 
 For any item that has lots, on-hand is the sum of its **in-date** lots — not the

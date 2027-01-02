@@ -710,6 +710,9 @@ did not give for a stated purpose."
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
 <!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+
+> **Short:** [Remove a Campaign Entered by Mistake](https://www.youtube.com/shorts/G5cccVICO5E)
+
 <!-- /video -->
 
 **Required Permission:** Manage fundraising
@@ -738,6 +741,9 @@ totals, donations and restricted-fund balance keep working.
 ### Showing a campaign on the public website _(2026-12-05)_
 
 <!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+
+> **Short:** [Put a Campaign on Your Website](https://www.youtube.com/shorts/w10gzomccwY)
+
 <!-- /video -->
 
 **Required Permission:** Manage fundraising
@@ -841,6 +847,9 @@ if you unmark it later, so a link you have printed or shared keeps working.
 #### Approving donor names _(2026-12-06)_
 
 <!-- video: 8df-approving-donor-names-vertical.mp4 -->
+
+> **Short:** [Approve Donor Names Before They Go Public](https://www.youtube.com/shorts/-yxQD2P3iTA)
+
 <!-- /video -->
 
 **Required Permission:** Manage fundraising
@@ -884,6 +893,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
 #### When names are waiting _(2026-12-07)_
 
 <!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+
+> **Short:** [Donor Names Waiting for Review](https://www.youtube.com/shorts/vbnn-PT36l4)
+
 <!-- /video -->
 
 **Required Permission:** Manage fundraising

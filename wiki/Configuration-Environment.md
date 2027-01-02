@@ -281,6 +281,9 @@ Use these variables instead of the SMTP variables above to send email via Cloudf
 ## Web Push Notifications _(2026-08-07)_
 
 <!-- video: 03-admin-21-push-sentry.mp4 -->
+
+> **Video:** [Web Push, App Icons, TLS and Sentry](https://www.youtube.com/watch?v=9WOcGoLBUkI)
+
 <!-- /video -->
 
 Push delivers notifications to a member's **lock screen** while the app is

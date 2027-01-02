@@ -244,6 +244,9 @@ only finance rights open.
 ### Approval chains
 
 <!-- video: 8bt-waiting-on-vertical.mp4 -->
+
+> **Short:** [Who Is This Approval Waiting On?](https://www.youtube.com/shorts/3IWkhnunt2I)
+
 <!-- /video -->
 
 <!-- video: 8hx-stuck-approval-step-vertical.mp4 -->
@@ -491,9 +494,15 @@ audit-logged.
 ## Reimbursement requests
 
 <!-- video: 6-member-11-reimbursement.mp4 -->
+
+> **Video:** [Reimbursement Requests](https://www.youtube.com/watch?v=PbjiMBjQvAk)
+
 <!-- /video -->
 
 <!-- video: 8by-reimbursement-vertical.mp4 -->
+
+> **Short:** [Ask Before You Pay for That Class](https://www.youtube.com/shorts/sT4Vp-RxKCU)
+
 <!-- /video -->
 
 <!-- video: 8ix-course-completion-vertical.mp4 -->
@@ -703,9 +712,15 @@ or closes anything.
 ## Dues
 
 <!-- video: 8m-unwaive-vertical.mp4 -->
+
+> **Short:** [You Waived Dues by Mistake? Undo It](https://www.youtube.com/shorts/4nobJPGqUgo)
+
 <!-- /video -->
 
 <!-- video: 8n-duplicate-payment-vertical.mp4 -->
+
+> **Short:** [Recording a Dues Payment Twice Won't Charge Twice](https://www.youtube.com/shorts/NEStXQ0xMKo)
+
 <!-- /video -->
 
 <!-- video: 8ic-waive-dues-vertical.mp4 -->

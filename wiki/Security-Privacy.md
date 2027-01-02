@@ -14,6 +14,9 @@ inventory lives in [`docs/COMPLIANCE.md`](https://github.com/thegspiro/the-logbo
 ## Overview
 
 <!-- video: 03-admin-09-privacy.mp4 -->
+
+> **Video:** [Privacy, Retention & Member Data Rights](https://www.youtube.com/watch?v=ICzorcv8PaY)
+
 <!-- /video -->
 
 | Right                    | How it works                                                       | Who initiates                       |
@@ -29,6 +32,9 @@ inventory lives in [`docs/COMPLIANCE.md`](https://github.com/thegspiro/the-logbo
 ## Personal Data Export
 
 <!-- video: 8k-data-export-vertical.mp4 -->
+
+> **Short:** [Download Your Whole Record](https://www.youtube.com/shorts/VGCHAkbqyfE)
+
 <!-- /video -->
 
 **My Account → Privacy → Your Data → Download my data**
@@ -167,6 +173,9 @@ leaves the event's attachment files on disk.
 ## Consent
 
 <!-- video: 8l-texts-vertical.mp4 -->
+
+> **Short:** [Not Getting Department Texts?](https://www.youtube.com/shorts/kFo7bzTwF04)
+
 <!-- /video -->
 
 <!-- video: 8gy-photo-use-consent-vertical.mp4 -->

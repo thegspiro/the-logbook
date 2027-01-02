@@ -1167,6 +1167,9 @@ If your department uses NFC ID cards, the **Scan Member ID** window also offers
 ## My Issued Gear
 
 <!-- video: 6-member-05-scheduling.mp4 -->
+
+> **Video:** [Scheduling, Shifts & Your Gear](https://www.youtube.com/watch?v=y51F4JZglbM)
+
 <!-- /video -->
 
 **My Issued Gear** is every member's own page. It says what it is for: "The
@@ -1401,6 +1404,9 @@ handed out twice by accident.
 ### What the member is told
 
 <!-- video: 8bk-gear-request-vertical.mp4 -->
+
+> **Short:** [You'll Hear Back About Your Gear Request](https://www.youtube.com/shorts/-KhV-ScL4Uc)
+
 <!-- /video -->
 
 When you approve, decline or issue a request, the member gets:
@@ -1697,6 +1703,9 @@ the date it was received.
 ### Where "on hand" comes from
 
 <!-- video: 8ad-reorder-alert-vertical.mp4 -->
+
+> **Short:** [Why Your Reorder Alert Never Fired](https://www.youtube.com/shorts/jjpDExMBOO0)
+
 <!-- /video -->
 
 An item's on-hand figure comes from one of two places:
@@ -1723,6 +1732,9 @@ the two numbers can disagree. The lot figure is the one that counts.
 ### Receiving a delivery
 
 <!-- video: 8ac-receive-stock-vertical.mp4 -->
+
+> **Short:** [Log a Whole Delivery in One Screen](https://www.youtube.com/shorts/1PgU7Q_rGHE)
+
 <!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
@@ -1994,6 +2006,9 @@ partial code never pulls shelves into item results.
 ### Putting items away by scanning
 
 <!-- video: 8bf-put-away-vertical.mp4 -->
+
+> **Short:** [Scan the Shelf, Then the Gear](https://www.youtube.com/shorts/vCCp1Js4G2I)
+
 <!-- /video -->
 
 <!-- video: 23-inventory-07-places.mp4 -->
@@ -2283,6 +2298,9 @@ Tags**. Managing inventory alone does not open that setting.
 ### NFC Tag Register _(2026-10-25)_
 
 <!-- video: 8ge-nfc-tag-register-vertical.mp4 -->
+
+> **Short:** [Every NFC Tag in One List](https://www.youtube.com/shorts/UpmxtAxCzuo)
+
 <!-- /video -->
 
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)
@@ -2436,6 +2454,9 @@ deletes their tags. Link them again afterwards.
 ### Items not seen
 
 <!-- video: 8bg-not-seen-vertical.mp4 -->
+
+> **Short:** [What Nobody Has Touched in Six Months](https://www.youtube.com/shorts/iKoVopCU3-0)
+
 <!-- /video -->
 
 <!-- video: 23-inventory-08-count.mp4 -->
@@ -2583,6 +2604,9 @@ _(2026-10-29)_ The preview now sits directly under the controls instead of a scr
 ### Before you print _(2026-10-27)_
 
 <!-- video: 8as-label-room-vertical.mp4 -->
+
+> **Short:** [Label a Whole Storeroom in One Go](https://www.youtube.com/shorts/SYFtb2NyGW8)
+
 <!-- /video -->
 
 A web page cannot choose the printer's paper. The printer feeds whatever stock
@@ -2647,6 +2671,9 @@ and storage-area labels.
 ### Choosing which items to label
 
 <!-- video: 8as-label-room-vertical.mp4 -->
+
+> **Short:** [Label a Whole Storeroom in One Go](https://www.youtube.com/shorts/SYFtb2NyGW8)
+
 <!-- /video -->
 
 **Select every matching item from the list.** Filter the item list the way you
@@ -3767,6 +3794,9 @@ off, the checklist entries disappear rather than showing errors.
 ### Checklist permissions
 
 <!-- video: 03-admin-24-wildcard.mp4 -->
+
+> **Video:** [Checklists and the Inventory Wildcard](https://www.youtube.com/watch?v=lWHBHuGcnkU)
+
 <!-- /video -->
 
 | Permission (as shown on Role Management)       | What it allows                  |
@@ -4651,6 +4681,9 @@ do not know them.
 ### Lists that fail to load _(2026-12-10)_
 
 <!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+
+> **Short:** [When a List Won't Load](https://www.youtube.com/shorts/8Sird-7wTaw)
+
 <!-- /video -->
 
 When one of these screens cannot load its list, it now shows the reason with

@@ -226,6 +226,9 @@ Its two lists are derived from `ONBOARDING_STEPS` (`optional: false` vs
 ### Organization Setup (`/onboarding/start`)
 
 <!-- video: 02-setup-01-organization.mp4 -->
+
+> **Video:** [Your Organization and Administrator](https://www.youtube.com/watch?v=wje9jjwgBbI)
+
 <!-- /video -->
 
 **Purpose**: Collect comprehensive organization information and commit to database
@@ -338,6 +341,9 @@ Response: {
 ### Stations (`/onboarding/stations`)
 
 <!-- video: 02-setup-04-stations.mp4 -->
+
+> **Video:** [Stations and Apparatus](https://www.youtube.com/watch?v=ioaouH3VEdA)
+
 <!-- /video -->
 
 **Purpose**: Capture stations beyond headquarters
@@ -771,6 +777,9 @@ the System Owner has not been created yet.
 ### IT & Backup Contacts (`/onboarding/it-team`)
 
 <!-- video: 02-setup-05-integrations.mp4 -->
+
+> **Video:** [IT Contacts, Email and Storage](https://www.youtube.com/watch?v=OcxJmV1jT90)
+
 <!-- /video -->
 
 **Purpose**: Configure IT team contact and backup access. Titled **IT &
@@ -815,6 +824,9 @@ Body: {
 ### Positions (`/onboarding/positions`)
 
 <!-- video: 02-setup-03-positions.mp4 -->
+
+> **Video:** [Ranks, Tiers and Positions](https://www.youtube.com/watch?v=I6l8ElKcUEQ)
+
 <!-- /video -->
 
 **Purpose**: Describe the department's membership ladder, rank ladder and positions
@@ -997,6 +1009,9 @@ positions are protected by the handler rather than by an empty request.
 ### Module Overview (`/onboarding/modules`)
 
 <!-- video: 02-setup-02-modules.mp4 -->
+
+> **Video:** [The Encryption Key and Your Modules](https://www.youtube.com/watch?v=w0GOYdyHEvU)
+
 <!-- /video -->
 
 **Purpose**: Select and configure optional modules
@@ -1084,6 +1099,9 @@ redirect to `/onboarding/modules` for a session restored from an older client.
 ### Setup Complete (`/onboarding/complete`)
 
 <!-- video: 02-setup-06-finish.mp4 -->
+
+> **Video:** [Sign-In, Layout and Finishing Setup](https://www.youtube.com/watch?v=ZIS5rg4SQoI)
+
 <!-- /video -->
 
 **Purpose**: Close the wizard and hand off to the department setup checklist

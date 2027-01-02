@@ -251,6 +251,9 @@ it again.
 ### When the builder finds a problem _(2026-11-23)_
 
 <!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+
+> **Short:** [When the Skill Sheet Won't Save](https://www.youtube.com/shorts/A6Ef1QHf_eI)
+
 <!-- /video -->
 
 The builder marks every problem on the control it belongs to, and lists them
@@ -357,6 +360,9 @@ and the **Archived** filter still finds it.
 ### Who can run a test
 
 <!-- video: 15i-any-member-examines-vertical.mp4 -->
+
+> **Short:** [You Don't Have to Be an Officer to Run a Skills Test](https://www.youtube.com/shorts/_clTlVuDNsU)
+
 <!-- /video -->
 
 <!-- video: 27-testing-04-skills-test-phone.mp4 -->
@@ -430,6 +436,9 @@ why it does not need access to the member directory.
 ### Separation of Duties
 
 <!-- video: 15j-not-your-own-vertical.mp4 -->
+
+> **Short:** [You Can't Sign Off Your Own Skills Test](https://www.youtube.com/shorts/_UAe4DAh7oY)
+
 <!-- /video -->
 
 The examiner and the candidate on an **official** test must be different
@@ -477,6 +486,9 @@ allowed.
 <!-- /video -->
 
 <!-- video: 15e-autosave-vertical.mp4 -->
+
+> **Short:** [Stop Losing Scoring When Your Phone Locks](https://www.youtube.com/shorts/Tx0RFHr7UcE)
+
 <!-- /video -->
 
 While a test is in progress, the scoring screen **saves on its own**, every
@@ -548,6 +560,9 @@ don't have to do anything.
 ### The timer records what you measured
 
 <!-- video: 15f-seven-hours-vertical.mp4 -->
+
+> **Short:** [Why Your Old Test Says Seven Hours](https://www.youtube.com/shorts/MExA8X3G_co)
+
 <!-- /video -->
 
 The examiner's stopwatch reading is what gets recorded. A test begun at 09:00
@@ -692,6 +707,9 @@ Two things make this readable:
 #### A failed step that costs points without ending the test
 
 <!-- video: 15k-deduct-not-fail-vertical.mp4 -->
+
+> **Short:** [A Lost Point Is Not a Failed Test](https://www.youtube.com/shorts/geQ8D1dvX8Q)
+
 <!-- /video -->
 
 A step set to **Deducts points — taken off if failed** costs a fixed number of
@@ -1050,6 +1068,9 @@ _(2026-12-08)_ Three more screens do the same:
 <!-- /video -->
 
 <!-- video: 15a-my-results-vertical.mp4 -->
+
+> **Short:** [Your Skills Test Results Are on My Training Now](https://www.youtube.com/shorts/sM6eOcnW15U)
+
 <!-- /video -->
 
 **My Training** has a **Skills Tests** section. It lists the member's own
@@ -1087,6 +1108,9 @@ are told how it went.
 <!-- /video -->
 
 <!-- video: 15g-snapshot-vertical.mp4 -->
+
+> **Short:** [Editing a Skill Sheet Used to Rewrite Old Scorecards](https://www.youtube.com/shorts/DpHysY1pI-Q)
+
 <!-- /video -->
 
 Every test keeps a copy of the template it was scored against, taken when the
@@ -1351,6 +1375,9 @@ NREMT rules.
 <!-- /video -->
 
 <!-- video: 15h-practice-vertical.mp4 -->
+
+> **Short:** [Any Member Can Run a Practice Test](https://www.youtube.com/shorts/lmqelwZpWag)
+
 <!-- /video -->
 
 A **Practice Run** is for training. It never touches official records or
@@ -1391,6 +1418,9 @@ the candidate's own drill notes, not the department's evaluation record.
 #### Who can see a sheet _(2026-12-12)_
 
 <!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
+
+> **Short:** [Who Can See a Skill Sheet](https://www.youtube.com/shorts/tzF83YCLDNw)
+
 <!-- /video -->
 
 - **All Members**: every member, in the templates list and when a test is
@@ -1431,6 +1461,9 @@ The third is set on the template or the test.
 ### What the member sees: Results disclosure
 
 <!-- video: 15d-scores-only-vertical.mp4 -->
+
+> **Short:** [Your Notes Aren't Always for the Candidate](https://www.youtube.com/shorts/zZbLVdKv-Xc)
+
 <!-- /video -->
 
 | Setting                                                  | The candidate sees                                   |
@@ -1442,6 +1475,9 @@ The third is set on the template or the test.
 ### When they see it: Release
 
 <!-- video: 15c-deliver-in-person-vertical.mp4 -->
+
+> **Short:** [Deliver a Failure in Person](https://www.youtube.com/shorts/t-5O3hC2lXQ)
+
 <!-- /video -->
 
 | Setting                                         | What happens                                                  |
@@ -1600,6 +1636,9 @@ so nobody goes looking for notes that were held back on purpose.
 <!-- /video -->
 
 <!-- video: 15b-void-cancel-delete-vertical.mp4 -->
+
+> **Short:** [Void, Cancel, Delete: Which One?](https://www.youtube.com/shorts/IFChB5OvPqQ)
+
 <!-- /video -->
 
 Three different things can go wrong with a test, and each has its own action.

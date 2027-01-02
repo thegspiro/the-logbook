@@ -5,6 +5,9 @@ Read this before pulling a new version into a running deployment.
 ## Check the configuration before you restart
 
 <!-- video: 03-admin-22-preflight.mp4 -->
+
+> **Video:** [Ask Before You Restart](https://www.youtube.com/watch?v=4W0lbHn_dwI)
+
 <!-- /video -->
 
 A configuration problem is normally discovered when the container refuses to
@@ -119,9 +122,15 @@ check before each upgrade.
 ## Before every upgrade: back up, and do not downgrade to fix a fork
 
 <!-- video: 01-install-05-tls-upgrades.mp4 -->
+
+> **Video:** [TLS and Safe Upgrades](https://www.youtube.com/watch?v=VywsX9wZBE8)
+
 <!-- /video -->
 
 <!-- video: 03-admin-12-operations.mp4 -->
+
+> **Video:** [Upgrade Boundaries and Reset Limits](https://www.youtube.com/watch?v=SNt0ZkCBPC4)
+
 <!-- /video -->
 
 The backend applies database migrations itself when it starts, so the restart

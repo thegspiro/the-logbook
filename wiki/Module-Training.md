@@ -17,21 +17,39 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- /video -->
 
 <!-- video: 8ci-waiver-report-vertical.mp4 -->
+
+> **Short:** [Every Waiver Request in One Report](https://www.youtube.com/shorts/6DKLLF8wSGI)
+
 <!-- /video -->
 
 <!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+
+> **Short:** [Can't Make Training? Ask to Be Excused](https://www.youtube.com/shorts/VWYB68NIpVY)
+
 <!-- /video -->
 
 <!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+
+> **Short:** [Ask Before You Decide a Waiver](https://www.youtube.com/shorts/PMF0QtBfJ6Y)
+
 <!-- /video -->
 
 <!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+
+> **Short:** [When Nobody Decides a Waiver](https://www.youtube.com/shorts/zBs2JdZglG8)
+
 <!-- /video -->
 
 <!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+
+> **Short:** [When the President Asks to Be Excused](https://www.youtube.com/shorts/yrHIzAR3GN0)
+
 <!-- /video -->
 
 <!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+
+> **Short:** [Declined, but Not Excused](https://www.youtube.com/shorts/Aych_9qLQ4k)
+
 <!-- /video -->
 
 - **Training Requirements**: Hours, courses, certifications, shifts, calls,
@@ -263,7 +281,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 <!-- video: 05-officer-04-programs.mp4 -->
 
-> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=Q-E-K_oSiG0)
 
 <!-- /video -->
 
@@ -300,6 +318,9 @@ fall short. Certification-style requirements now match records by the stored
 ### Types, frequency and targeting
 
 <!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+
+> **Short:** [Attend 60% of the Drills](https://www.youtube.com/shorts/IUFhklLhEL4)
+
 <!-- /video -->
 
 A requirement has a `requirement_type` (hours, courses, certification, shifts,
@@ -398,6 +419,9 @@ registries) a citation link.
 ### Course-library links
 
 <!-- video: 8z-course-ids-vertical.mp4 -->
+
+> **Short:** [Your Course Requirement Shows Everyone Incomplete](https://www.youtube.com/shorts/EwEfSF8ofSk)
+
 <!-- /video -->
 
 Course and certification requirements pick from the department's course catalog
@@ -418,6 +442,9 @@ checklist and knowledge test) is limited to legacy records
 ### Course Links: records that name no course _(2026-11-16, #4345)_
 
 <!-- video: 8ff-course-links-vertical.mp4 -->
+
+> **Short:** [Training Records That Name No Course](https://www.youtube.com/shorts/t-kSaiWNL4Q)
+
 <!-- /video -->
 
 Compliance credits a course or certification requirement only through a
@@ -489,6 +516,9 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
 ### Freshness window
 
 <!-- video: 8y-freshness-vertical.mp4 -->
+
+> **Short:** [Taken Within the Last 180 Days](https://www.youtube.com/shorts/b77qUUnLYHE)
+
 <!-- /video -->
 
 `recency_days` demands that the completion itself be recent ("CPR taken within
@@ -543,6 +573,9 @@ forecast print N/A where a requirement does not apply.
 ## Training Records
 
 <!-- video: 05-officer-02-recording.mp4 -->
+
+> **Video:** [Recording Training](https://www.youtube.com/watch?v=1wBzEUPT1u0)
+
 <!-- /video -->
 
 - **Paging.** `GET /training/records` pages with `skip`/`limit` (at most 500)
@@ -588,6 +621,9 @@ forecast print N/A where a requirement does not apply.
 ### Attachments
 
 <!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+
+> **Short:** [Remove a File From a Training Record](https://www.youtube.com/shorts/UVmzgd45_WI)
+
 <!-- /video -->
 
 `POST /training/records/{id}/attachments` stores the uploaded file (≤25MB; PDF,
@@ -613,6 +649,9 @@ server-computed `can_remove`; see
 ## Training Sessions & Attendance Credit
 
 <!-- video: 05-officer-06-sign-off.mp4 -->
+
+> **Video:** [Finalizing a Session with Sign-off](https://www.youtube.com/watch?v=BIiHcqpMZCo)
+
 <!-- /video -->
 
 <!-- video: 16-training-01-events.mp4 -->
@@ -622,6 +661,9 @@ server-computed `can_remove`; see
 <!-- /video -->
 
 <!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+
+> **Short:** [Let the Course Fill In the Session](https://www.youtube.com/shorts/JF1MflaynwA)
+
 <!-- /video -->
 
 **Event attendance is the source of training credit.** A Training event's
@@ -711,6 +753,9 @@ records are filed under the event's title. Developer detail is in
 ## Self-Reported Training
 
 <!-- video: 05-officer-03-submissions.mp4 -->
+
+> **Video:** [Member Submissions and Fixing Mistakes](https://www.youtube.com/watch?v=wfmKAo4qhHQ)
+
 <!-- /video -->
 
 `/training/submit` asks for the training, a start time and a length (a
@@ -1066,6 +1111,9 @@ so later cohorts of the same course reuse it.
 <!-- /video -->
 
 <!-- video: 8bs-late-recruit-vertical.mp4 -->
+
+> **Short:** [Added a Recruit Late? Decide the Classes They Missed](https://www.youtube.com/shorts/sgCSzcRwc4Y)
+
 <!-- /video -->
 
 | Action                  | Effect                                                                                                                       |
@@ -1757,6 +1805,9 @@ as a printable grid:
 ### Members on leave
 
 <!-- video: 8fi-months-on-leave-vertical.mp4 -->
+
+> **Short:** [How Months on Leave Count](https://www.youtube.com/shorts/r71nkmccwEc)
+
 <!-- /video -->
 
 Only the **quantitative** requirements bend for leave: a waiver lowers that
@@ -1891,9 +1942,15 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 ## Training, compliance and waivers, 2026-11-23
 
 <!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+
+> **Short:** [One Tap Excuses the Whole Series](https://www.youtube.com/shorts/BHq1I30h2U4)
+
 <!-- /video -->
 
 <!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+
+> **Short:** [Copy Waiver Decisions to Your Captains](https://www.youtube.com/shorts/kMttsIsCe4s)
+
 <!-- /video -->
 
 <!-- video: 19-events-15-waivers.mp4 -->
@@ -2290,6 +2347,9 @@ revision `561a3e9f4165`, joining two heads that both landed that day.
 ## Compliance, member files and templates, 2026-11-20 – 21
 
 <!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+
+> **Short:** [Reading a Requirement Card](https://www.youtube.com/shorts/KQLBxYvdZ_o)
+
 <!-- /video -->
 
 **Monthly average on hours requirements** (#4454, owner decision 2026-11-20).
@@ -2527,6 +2587,9 @@ heat map (`GET /training/competency/department`) and the per-position
 ## Permissions
 
 <!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+
+> **Short:** [Find the Requests You Decide](https://www.youtube.com/shorts/jLr-pxvZeZs)
+
 <!-- /video -->
 
 | Permission                | Scope                                                                                                                          |

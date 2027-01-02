@@ -347,6 +347,9 @@ every gate above it also opens.**
 ## Members settings moved onto the sectioned frame _(2026-09-06 → 09-11)_
 
 <!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+
+> **Short:** [Decide What a Suspension Blocks](https://www.youtube.com/shorts/hueZH1lSK9E)
+
 <!-- /video -->
 
 Five settings that lived in three different places are now sections of one

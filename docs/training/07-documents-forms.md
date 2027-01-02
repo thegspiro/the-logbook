@@ -68,6 +68,9 @@ and [Suggestion Boxes](#suggestion-boxes).
 ## Documents Overview
 
 <!-- video: 6-member-06-documents.mp4 -->
+
+> **Video:** [Documents, Directory & Elections](https://www.youtube.com/watch?v=M_OwZsFrxn4)
+
 <!-- /video -->
 
 Select **Documents** in the menu. The page is called **Documents & Files**. It
@@ -123,6 +126,9 @@ document managers can add more.
 ### Built-in folders
 
 <!-- video: 03-admin-23-folder-rights.mp4 -->
+
+> **Video:** [Who Opens the Built-in Folders](https://www.youtube.com/watch?v=Ste6DHndqac)
+
 <!-- /video -->
 
 Each built-in folder opens to the people who use that part of The Logbook, not
@@ -752,6 +758,9 @@ from members, use public access with sign-in required, below.
 ### Public Forms
 
 <!-- video: 8be-public-form-vertical.mp4 -->
+
+> **Short:** [Your Public Form Asks Visitors to Sign In](https://www.youtube.com/shorts/NJ9-2229NoE)
+
 <!-- /video -->
 
 Anyone with a public form's link can **open** it. Whether they can **send** it
@@ -1390,6 +1399,9 @@ Use it for standing notices, such as "SCBA annual inspection mandatory by March
 ### Member notification controls
 
 <!-- video: 8ax-email-choices-vertical.mp4 -->
+
+> **Short:** [Turn Off Just the Emails You Don't Need](https://www.youtube.com/shorts/IKC7fyiofQk)
+
 <!-- /video -->
 
 Members choose how they are reached under **My Account → Notifications**:
@@ -1423,6 +1435,9 @@ The in-app notification always arrives, whatever these settings say.
 #### Which emails are required: Member Emails & Texts
 
 <!-- video: 8ay-required-email-vertical.mp4 -->
+
+> **Short:** [Make an Optional Email Required](https://www.youtube.com/shorts/9hP_xTnxNl4)
+
 <!-- /video -->
 
 <!-- video: 26-communications-05-optout.mp4 -->
@@ -1469,6 +1484,9 @@ requires cannot be made optional. Each change is recorded in the audit log.
 <!-- /video -->
 
 <!-- video: 8az-compliance-box-vertical.mp4 -->
+
+> **Short:** [Your Department Already Has a Compliance Box](https://www.youtube.com/shorts/8Q5vn5paV3k)
+
 <!-- /video -->
 
 <!-- video: 26-communications-14-suggestions.mp4 -->
@@ -1656,6 +1674,9 @@ shows the same history when you open it with its follow-up key.
 ### What "anonymous" means here
 
 <!-- video: 8ar-suggestion-box-vertical.mp4 -->
+
+> **Short:** [A Suggestion Box Nobody Can Trace](https://www.youtube.com/shorts/mwT8VLUJawk)
+
 <!-- /video -->
 
 It is built into what is saved, not just hidden on screen:
@@ -1699,6 +1720,9 @@ it.
 ### The idea board
 
 <!-- video: 8ba-idea-board-vertical.mp4 -->
+
+> **Short:** [Vote on What Gets Done](https://www.youtube.com/shorts/6hjh8ZuS-i8)
+
 <!-- /video -->
 
 Some boxes have an **Idea board** tab on the Suggestions page. It shows ideas

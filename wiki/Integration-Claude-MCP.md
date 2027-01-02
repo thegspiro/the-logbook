@@ -67,6 +67,9 @@ meetings."_, _"Which shifts next week still have an open driver seat?"_
 ## Setting it up
 
 <!-- video: 03-admin-13-claude.mp4 -->
+
+> **Video:** [Claude (MCP): An Integration That Is Off](https://www.youtube.com/watch?v=mIXxwsAaUP0)
+
 <!-- /video -->
 
 1. **Connect the integration** — Administration → Organization Settings →

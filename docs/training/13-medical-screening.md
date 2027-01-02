@@ -8,6 +8,9 @@ Logbook records each result, tracks when it expires, and shows who is behind.
 ## Lesson at a Glance
 
 <!-- video: 21-physicals-12-routine.mp4 -->
+
+> **Video:** [Your Weekly, Monthly and Yearly Routine](https://www.youtube.com/watch?v=oh78r9ZyYy4)
+
 <!-- /video -->
 
 |                     |                                                                                                         |
@@ -62,6 +65,9 @@ seat to a member who is not.
 ## Medical Screening Overview
 
 <!-- video: 21-physicals-01-job.mp4 -->
+
+> **Video:** [Your Job in Medical Screening](https://www.youtube.com/watch?v=LQ1yVsIGt-4)
+
 <!-- /video -->
 
 **Where to find it:** **Administration → Members → Medical Screening**.
@@ -93,6 +99,9 @@ nothing expiring.
 ### Permissions
 
 <!-- video: 21-physicals-02-who-sees.mp4 -->
+
+> **Video:** [Who Can See the Results](https://www.youtube.com/watch?v=liR6vws4om0)
+
 <!-- /video -->
 
 Three permissions control this module. Role Management lists them under
@@ -232,6 +241,9 @@ such as **NFPA 1582**.
 ## Creating Requirements
 
 <!-- video: 21-physicals-03-require.mp4 -->
+
+> **Video:** [Set Up What Your Department Requires](https://www.youtube.com/watch?v=Mbo8lbErNQs)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
@@ -426,9 +438,15 @@ Plan renewals before the due date anyway: the
 ### Required for Duty _(2026-12-14)_
 
 <!-- video: 8cj-required-for-duty-vertical.mp4 -->
+
+> **Short:** [Which Screenings Decide Who Rides](https://www.youtube.com/shorts/KD3iBoca36I)
+
 <!-- /video -->
 
 <!-- video: 21-physicals-04-cleared.mp4 -->
+
+> **Video:** [Decide Who's Cleared for Duty](https://www.youtube.com/watch?v=0qMOQf06YFw)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
@@ -467,6 +485,9 @@ Clearance is used in two places:
 ### Starting From a Standard (NFPA 1582) _(2026-12-14)_
 
 <!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+
+> **Short:** [Start Your Screenings From NFPA 1582](https://www.youtube.com/shorts/UnGgUxpE6R0)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
@@ -529,6 +550,9 @@ deactivate or delete like any other. It starts:
 ### Prices and Billing
 
 <!-- video: 21-physicals-11-cost.mp4 -->
+
+> **Video:** [What Physicals Cost](https://www.youtube.com/watch?v=ursWkF2ObdU)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
@@ -635,6 +659,9 @@ record is **Self-recorded** (see below).
 ## Recording a Screening
 
 <!-- video: 21-physicals-08-result.mp4 -->
+
+> **Video:** [Record the Result](https://www.youtube.com/watch?v=Vn_YGr_RC9U)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
@@ -694,6 +721,9 @@ Things to know about the form:
 ### Self-Recorded Screenings
 
 <!-- video: 21-physicals-06-members-book.mp4 -->
+
+> **Video:** [Let Members Book Their Own](https://www.youtube.com/watch?v=i98hOOVGy_A)
+
 <!-- /video -->
 
 A screening manager may record their own screening. In a small department, the
@@ -744,6 +774,9 @@ Scheduled → Completed → Waiting on the Doctor → Passed / Failed
 ### The Email a Member Gets When You Schedule a Screening
 
 <!-- video: 21-physicals-07-book.mp4 -->
+
+> **Video:** [Book a Physical and Let the Reminders Work](https://www.youtube.com/watch?v=PYwsvk1Ir3U)
+
 <!-- /video -->
 
 _(2026-12-02)_ When you save a member's record as **Scheduled** with a
@@ -827,6 +860,9 @@ no office posted, the email gives only the screening, the date and the link.
 #### The reminder the day before _(2026-12-05)_
 
 <!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
+
+> **Short:** [The Reminder the Day Before a Physical](https://www.youtube.com/shorts/MJdfk_voxA4)
+
 <!-- /video -->
 
 Once a day, in the morning (between 06:00 and noon on your department's
@@ -868,6 +904,9 @@ already did.
 #### The reminder on the day _(2026-12-07)_
 
 <!-- video: 8eg-screening-day-of-reminder-vertical.mp4 -->
+
+> **Short:** [The Reminder on the Day of a Physical](https://www.youtube.com/shorts/aOLCvb1QElM)
+
 <!-- /video -->
 
 Some appointments never get the day-before reminder: one booked after the
@@ -896,6 +935,9 @@ day-before one.
 #### The email an applicant gets _(2026-12-05)_
 
 <!-- video: 8dy-applicant-screening-email-vertical.mp4 -->
+
+> **Short:** [Directions for an Applicant's Physical](https://www.youtube.com/shorts/jcNxY-UQNiY)
+
 <!-- /video -->
 
 A prospect's record works the same way: saving it as **Scheduled** for today
@@ -1053,6 +1095,9 @@ phone, the phone and email icons sit level with their links.
 ### Booking and marking done your own physical _(2026-12-07)_
 
 <!-- video: 8cf-book-your-physical-vertical.mp4 -->
+
+> **Short:** [Booked Your Physical? Put It In](https://www.youtube.com/shorts/Lrtrk7TgvA4)
+
 <!-- /video -->
 
 **Who can use it:** every signed-in member, for each screening requirement
@@ -1134,6 +1179,9 @@ What happens:
 ### What Members See of Their Own Screenings _(2026-12-14)_
 
 <!-- video: 8cl-my-screenings-vertical.mp4 -->
+
+> **Short:** [How Much Members See of Their Screenings](https://www.youtube.com/shorts/lbqF_2tmqPI)
+
 <!-- /video -->
 
 **Who can change it:** roles that can **manage** member medical screenings.
@@ -1175,6 +1223,9 @@ what members see** confirms it.
 ### Editing the page
 
 <!-- video: 21-physicals-05-page.mp4 -->
+
+> **Video:** [Write the Page That Answers the Phone](https://www.youtube.com/watch?v=dtG4FIZglbs)
+
 <!-- /video -->
 
 1. Open **Administration → Members → Medical Screening** and select the
@@ -1254,6 +1305,9 @@ The tab tells you how many files are listed now.
 ### The applicant's copy of the page _(2026-12-05)_
 
 <!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
+
+> **Short:** [When an Applicant's Physicals Link Stops Working](https://www.youtube.com/shorts/nHiH8UXwKPg)
+
 <!-- /video -->
 
 An applicant has no account, so the scheduled-screening email sends them to a
@@ -1286,6 +1340,9 @@ with no **Edit this page** button. Its forms download straight from the page.
 ## Compliance Dashboard
 
 <!-- video: 21-physicals-09-behind.mp4 -->
+
+> **Video:** [Find Out Who's Behind](https://www.youtube.com/watch?v=VcxKuZjlUik)
+
 <!-- /video -->
 
 The **Compliance** tab shows who meets every requirement, who does not, and
@@ -1502,6 +1559,9 @@ listed, and no reminder is sent about them.
 ### Reminder Emails _(2026-11-10)_
 
 <!-- video: 8fe-screening-reminder-emails-vertical.mp4 -->
+
+> **Short:** [When a Medical Screening Falls Due](https://www.youtube.com/shorts/SM6DMFZeJv4)
+
 <!-- /video -->
 
 Members are emailed before one of their screenings falls due: 90, 60, 30 and 7
@@ -1530,6 +1590,9 @@ email once, not three emails on one morning.
 ### Daily Clearance Digest _(2026-12-15)_
 
 <!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+
+> **Short:** [Who Is Scheduled but Not Cleared](https://www.youtube.com/shorts/YH2Oc1Hkeco)
+
 <!-- /video -->
 
 **Who receives it:** every current member who can view medical screening.
@@ -1581,6 +1644,9 @@ phone number.
 ## Prospect Screening
 
 <!-- video: 21-physicals-10-applicants.mp4 -->
+
+> **Video:** [Physicals for New Applicants](https://www.youtube.com/watch?v=Y6kTS1zxjOw)
+
 <!-- /video -->
 
 You can record screenings for **prospective members** before they join. This

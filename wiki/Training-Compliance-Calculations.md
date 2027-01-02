@@ -302,6 +302,9 @@ with nothing in it yet. A certificate no requirement reads does not.
 ## Waivers and leave
 
 <!-- video: 8fa-leave-reminders-vertical.mp4 -->
+
+> **Short:** [When a Leave Is Ending](https://www.youtube.com/shorts/Ghy-jTrmWUU)
+
 <!-- /video -->
 
 A training waiver or a leave of absence **reduces the target** of Hours,

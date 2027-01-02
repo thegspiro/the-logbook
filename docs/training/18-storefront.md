@@ -256,6 +256,9 @@ footer**.
 ### Unpaid orders: your department's rule
 
 <!-- video: 13g-unpaid-rule-vertical.mp4 -->
+
+> **Short:** [Your Department's Rule on Unpaid Orders](https://www.youtube.com/shorts/rXHEyxXZI5Q)
+
 <!-- /video -->
 
 Departments really do differ on this, so pick the rule that matches yours.
@@ -295,6 +298,9 @@ paid or the balance is waived. The message gives the balance.
 ### Notifications
 
 <!-- video: 13j-nine-emails-vertical.mp4 -->
+
+> **Short:** [The Nine Emails Your Store Sends](https://www.youtube.com/shorts/ootaLVANT7g)
+
 <!-- /video -->
 
 The **Notifications** section lists every email the store can send, in two
@@ -361,6 +367,9 @@ come from your department's email branding.
 ### Seeing one before you send it
 
 <!-- video: 13k-preview-email-vertical.mp4 -->
+
+> **Short:** [Preview Your Store Email Before You Send It](https://www.youtube.com/shorts/TNP8UocEf2Y)
+
 <!-- /video -->
 
 Every switch has a **Preview** button. It opens the actual email: subject,
@@ -394,6 +403,9 @@ touch a window or email anybody, including you.
 ### Sending it to yourself
 
 <!-- video: 13l-test-to-me-vertical.mp4 -->
+
+> **Short:** [Mail Yourself a Test Before Anyone Else Gets It](https://www.youtube.com/shorts/e4Ajmy-__gs)
+
 <!-- /video -->
 
 Inside the preview, **Send this to me** emails you the same notice with the
@@ -413,6 +425,9 @@ Message History** like any other email.
 ### Rewriting one properly
 
 <!-- video: 13m-rewrite-store-email-vertical.mp4 -->
+
+> **Short:** [Rewrite What Your Store Emails Say](https://www.youtube.com/shorts/1XtYeuFNrw8)
+
 <!-- /video -->
 
 The switches, previews and test sends are in the Notifications section. The
@@ -455,6 +470,9 @@ time zone from **Organization Settings → General → Profile**.
 ### When it doesn't do what you expect
 
 <!-- video: 13n-reworded-never-arrived-vertical.mp4 -->
+
+> **Short:** [Why Your Reworded Email Never Arrived](https://www.youtube.com/shorts/DSoEgJ0RWts)
+
 <!-- /video -->
 
 | What you did                                     | What happens                                                                         | What to do                                                                                                                  |
@@ -552,6 +570,9 @@ alphabetically.
 ## Personalization
 
 <!-- video: 8aq-thread-colour-vertical.mp4 -->
+
+> **Short:** [Thread Colour on a Brass Plate](https://www.youtube.com/shorts/erIgWVHAwuc)
+
 <!-- /video -->
 
 For items with a name embroidered or engraved on them. On the item:
@@ -658,6 +679,9 @@ Closing times in these emails use your department's time zone.
 ### Cancelling or deleting a window _(2026-12-12)_
 
 <!-- video: 8cr-cancel-or-delete-window-vertical.mp4 -->
+
+> **Short:** [Cancel a Store Window, or Delete It](https://www.youtube.com/shorts/uspArz5xZC4)
+
 <!-- /video -->
 
 A window you no longer want can be called off from its row. Which button you
@@ -773,12 +797,21 @@ showing an empty catalog.
 ## Paying (Member View)
 
 <!-- video: 13a-pay-from-phone-vertical.mp4 -->
+
+> **Short:** [Pay Your Store Order From Your Phone](https://www.youtube.com/shorts/Zlq4l7QYTGM)
+
 <!-- /video -->
 
 <!-- video: 13b-no-zelle-button-vertical.mp4 -->
+
+> **Short:** [Why There's No Zelle Button](https://www.youtube.com/shorts/0Yqos2pLANM)
+
 <!-- /video -->
 
 <!-- video: 13c-sent-not-paid-vertical.mp4 -->
+
+> **Short:** ["I've Sent Payment" Doesn't Mean Paid](https://www.youtube.com/shorts/VTCv4utVYEs)
+
 <!-- /video -->
 
 **My Orders** shows each order with its balance and a button for every payment
@@ -918,6 +951,9 @@ a refused order is skipped and listed, and the rest move.
 ### Cancelling an order _(2026-11-14)_
 
 <!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+
+> **Short:** [Cancel an Order That Won't Be Filled](https://www.youtube.com/shorts/p_u-DrHMM1E)
+
 <!-- /video -->
 
 Use the **Cancel order** section at the bottom of the order, for an order that
@@ -946,6 +982,9 @@ for each item ordered.
 ### Two statuses, not one
 
 <!-- video: 13f-two-statuses-vertical.mp4 -->
+
+> **Short:** [Paid But Not Ordered — Why Two Statuses](https://www.youtube.com/shorts/j10wDL0p8dk)
+
 <!-- /video -->
 
 Every order has an **order status** and a **payment status**, and they move
@@ -971,6 +1010,9 @@ there is no amount to mistype.
 ### Record how they _actually_ paid
 
 <!-- video: 13h-record-how-paid-vertical.mp4 -->
+
+> **Short:** [They Said Venmo and Paid Cash — Record It Right](https://www.youtube.com/shorts/tjGOfFoI-Ew)
+
 <!-- /video -->
 
 **Paid by** starts on the method the member chose at checkout. Change it if
@@ -1029,6 +1071,9 @@ leaves the order **Paid**. The member sees the amount as **Owed to you** on
 ### Recording a refund _(2026-11-18)_
 
 <!-- video: 8dh-record-a-refund-vertical.mp4 -->
+
+> **Short:** [Cancel a Paid Order, Then Record the Refund](https://www.youtube.com/shorts/MUeD047Dx10)
+
 <!-- /video -->
 
 **Refund** is its own section of the order, shown whenever money has been
@@ -1057,6 +1102,9 @@ confirmation.
 <!-- /video -->
 
 <!-- video: 13e-paypal-marks-paid-vertical.mp4 -->
+
+> **Short:** [Let PayPal Mark Your Orders Paid](https://www.youtube.com/shorts/vIMWQ27iIcc)
+
 <!-- /video -->
 
 This is optional. If your department has a PayPal **Business** account, an
@@ -1102,6 +1150,9 @@ Payments tab.
 ## Telling the Vendor, and Telling the Members
 
 <!-- video: 13i-tell-vendor-members-vertical.mp4 -->
+
+> **Short:** [Tell the Vendor, Tell the Members, One Click](https://www.youtube.com/shorts/JLlYxYwpbNY)
+
 <!-- /video -->
 
 Once you have the Tally, place the order with your vendor. Then come back and
@@ -1150,6 +1201,9 @@ email, so nobody is told twice.
 <!-- /video -->
 
 <!-- video: 13d-close-the-window-vertical.mp4 -->
+
+> **Short:** [Close a Window, Get Your Vendor Order](https://www.youtube.com/shorts/_LgUjYDsIu8)
+
 <!-- /video -->
 
 1. **Close ordering.** No new orders; existing ones keep moving.

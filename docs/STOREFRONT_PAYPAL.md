@@ -85,6 +85,9 @@ verification.
 <!-- /video -->
 
 <!-- video: 13e-paypal-marks-paid-vertical.mp4 -->
+
+> **Short:** [Let PayPal Mark Your Orders Paid](https://www.youtube.com/shorts/vIMWQ27iIcc)
+
 <!-- /video -->
 
 A payment is applied automatically only when **both** hold:
@@ -162,9 +165,15 @@ resolved itself. Each entry offers:
 ## Payment buttons (all methods)
 
 <!-- video: 13a-pay-from-phone-vertical.mp4 -->
+
+> **Short:** [Pay Your Store Order From Your Phone](https://www.youtube.com/shorts/Zlq4l7QYTGM)
+
 <!-- /video -->
 
 <!-- video: 13b-no-zelle-button-vertical.mp4 -->
+
+> **Short:** [Why There's No Zelle Button](https://www.youtube.com/shorts/0Yqos2pLANM)
+
 <!-- /video -->
 
 Separately from reconciliation, a member with a balance due sees a button for

@@ -118,6 +118,9 @@ out in the same second get distinct numbers rather than one of them getting a 50
 <!-- /video -->
 
 <!-- video: 13d-close-the-window-vertical.mp4 -->
+
+> **Short:** [Close a Window, Get Your Vendor Order](https://www.youtube.com/shorts/_LgUjYDsIu8)
+
 <!-- /video -->
 
 A window is an ordering period. Statuses: `draft` → `scheduled` → `open` →
@@ -182,9 +185,15 @@ and silently under-reported any window larger than that.
 <!-- /video -->
 
 <!-- video: 13f-two-statuses-vertical.mp4 -->
+
+> **Short:** [Paid But Not Ordered — Why Two Statuses](https://www.youtube.com/shorts/j10wDL0p8dk)
+
 <!-- /video -->
 
 <!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+
+> **Short:** [Cancel an Order That Won't Be Filled](https://www.youtube.com/shorts/p_u-DrHMM1E)
+
 <!-- /video -->
 
 **Fulfillment status** (`store_orders.status`): `submitted`,
@@ -377,6 +386,9 @@ never hidden — including when no method is configured at all.
 ### Payment policy
 
 <!-- video: 13g-unpaid-rule-vertical.mp4 -->
+
+> **Short:** [Your Department's Rule on Unpaid Orders](https://www.youtube.com/shorts/rXHEyxXZI5Q)
+
 <!-- /video -->
 
 `StoreSettings.payment_policy` decides what an unpaid order is allowed to do.
@@ -419,6 +431,9 @@ does.
 ### The vendor order
 
 <!-- video: 13i-tell-vendor-members-vertical.mp4 -->
+
+> **Short:** [Tell the Vendor, Tell the Members, One Click](https://www.youtube.com/shorts/JLlYxYwpbNY)
+
 <!-- /video -->
 
 `POST /store/windows/{id}/vendor-order` records that the bulk order has gone
@@ -458,12 +473,21 @@ recorded there.
 ### Recording money
 
 <!-- video: 13c-sent-not-paid-vertical.mp4 -->
+
+> **Short:** ["I've Sent Payment" Doesn't Mean Paid](https://www.youtube.com/shorts/VTCv4utVYEs)
+
 <!-- /video -->
 
 <!-- video: 13h-record-how-paid-vertical.mp4 -->
+
+> **Short:** [They Said Venmo and Paid Cash — Record It Right](https://www.youtube.com/shorts/tjGOfFoI-Ew)
+
 <!-- /video -->
 
 <!-- video: 8dh-record-a-refund-vertical.mp4 -->
+
+> **Short:** [Cancel a Paid Order, Then Record the Refund](https://www.youtube.com/shorts/MUeD047Dx10)
+
 <!-- /video -->
 
 | Action         | Endpoint                            | Effect                                                                                                                                                                         |
@@ -555,6 +579,9 @@ being stored and served back to members.
 ## Personalization
 
 <!-- video: 8aq-thread-colour-vertical.mp4 -->
+
+> **Short:** [Thread Colour on a Brass Plate](https://www.youtube.com/shorts/erIgWVHAwuc)
+
 <!-- /video -->
 
 Per-product: enable it, optionally require it, set the label the member sees
@@ -570,6 +597,9 @@ listed separately.
 ## Notifications
 
 <!-- video: 13j-nine-emails-vertical.mp4 -->
+
+> **Short:** [The Nine Emails Your Store Sends](https://www.youtube.com/shorts/ootaLVANT7g)
+
 <!-- /video -->
 
 Email via `storefront_notification_service.py`. Every notice the module sends
@@ -626,9 +656,15 @@ address is never disclosed to the rest of the department.
 ### Previewing a notice
 
 <!-- video: 13k-preview-email-vertical.mp4 -->
+
+> **Short:** [Preview Your Store Email Before You Send It](https://www.youtube.com/shorts/TNP8UocEf2Y)
+
 <!-- /video -->
 
 <!-- video: 13l-test-to-me-vertical.mp4 -->
+
+> **Short:** [Mail Yourself a Test Before Anyone Else Gets It](https://www.youtube.com/shorts/e4Ajmy-__gs)
+
 <!-- /video -->
 
 `GET /store/settings/notifications/{notice}/preview` (permission
@@ -680,6 +716,9 @@ audited as `store_notification_test_sent`.
 ### Wording and templates
 
 <!-- video: 13n-reworded-never-arrived-vertical.mp4 -->
+
+> **Short:** [Why Your Reworded Email Never Arrived](https://www.youtube.com/shorts/DSoEgJ0RWts)
+
 <!-- /video -->
 
 Every notice is editable in **Communications → Email Templates**, as

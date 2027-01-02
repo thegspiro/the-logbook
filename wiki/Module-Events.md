@@ -488,6 +488,9 @@ skip dates are matched against the department's calendar day.
 ### Series management
 
 <!-- video: 8bm-drill-time-vertical.mp4 -->
+
+> **Short:** [Your Weekly Drill Stays at 7 PM](https://www.youtube.com/shorts/D1zk5QY67hs)
+
 <!-- /video -->
 
 <!-- video: 19-events-10-changes.mp4 -->
@@ -678,6 +681,9 @@ all read `getEventUrgency`, so they agree.
 ## RSVP, Attendees and the Waitlist
 
 <!-- video: 6-member-03-events.mp4 -->
+
+> **Video:** [Events & RSVPs](https://www.youtube.com/watch?v=ve9YgyDWtv8)
+
 <!-- /video -->
 
 <!-- video: 19-events-06-rsvp.mp4 -->
@@ -686,9 +692,15 @@ all read `getEventUrgency`, so they agree.
 ### RSVP
 
 <!-- video: 8a-rsvp-vertical.mp4 -->
+
+> **Short:** [RSVP in 30 Seconds](https://www.youtube.com/shorts/_zK4iIi1I0Y)
+
 <!-- /video -->
 
 <!-- video: 8ds-saved-event-needs-vertical.mp4 -->
+
+> **Short:** [Type Your Event Needs Once](https://www.youtube.com/shorts/WdUkoGnStA8)
+
 <!-- /video -->
 
 - **Responses:** Going / Maybe / Not Going (the set an event accepts is
@@ -846,6 +858,9 @@ header button did)_.
 ### Capacity and guests
 
 <!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
+
+> **Short:** [Volunteers for an Event You Created](https://www.youtube.com/shorts/3lXq1PufFTQ)
+
 <!-- /video -->
 
 Capacity (`max_attendees`) is a **sum of seats** — each Going RSVP counts
@@ -919,6 +934,9 @@ nobody new.
 ### Who's going
 
 <!-- video: 8au-whos-going-vertical.mp4 -->
+
+> **Short:** [Who's Going, and Your Place on the Waitlist](https://www.youtube.com/shorts/8hlIIciACdA)
+
 <!-- /video -->
 
 What an ordinary member may see of the attendee list is configurable:
@@ -957,12 +975,21 @@ Administration's **Create Session** shows them a notice instead of a form.
 ### Manager tools on the detail page
 
 <!-- video: 8de-postpone-an-event-vertical.mp4 -->
+
+> **Short:** [Postpone an Event, Keep the RSVPs](https://www.youtube.com/shorts/t1tIihRPVu8)
+
 <!-- /video -->
 
 <!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
+
+> **Short:** [Members' Requests, Kept Off the Screen](https://www.youtube.com/shorts/X6dtHj6RVes)
+
 <!-- /video -->
 
 <!-- video: 8ew-who-runs-attendance-vertical.mp4 -->
+
+> **Short:** [Run Your Own Event's Attendance](https://www.youtube.com/shorts/jyE4iWK656Y)
+
 <!-- /video -->
 
 **The header** _(2026-11-26)_. For someone holding `events.manage` the header
@@ -1114,6 +1141,9 @@ calculates durations for members who never checked out.
 ### QR code and self check-in
 
 <!-- video: 8d-qr-check-in-vertical.mp4 -->
+
+> **Short:** [QR Check-In](https://www.youtube.com/shorts/KwwVbYDtwcU)
+
 <!-- /video -->
 
 - `/events/:id/qr-code` shows the check-in QR code. Outside the check-in
@@ -1167,6 +1197,9 @@ scheduled start it was.
 <!-- /video -->
 
 <!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+
+> **Short:** [Checked In Late by an Officer](https://www.youtube.com/shorts/ZGKTZL8DH64)
+
 <!-- /video -->
 
 <!-- video: 19-events-09-door.mp4 -->
@@ -1381,6 +1414,9 @@ very visitors the page exists for. The backing endpoints are
 ### What gets written
 
 <!-- video: 8eo-signing-in-a-walk-in-vertical.mp4 -->
+
+> **Short:** [Sign In a Walk-In Yourself](https://www.youtube.com/shorts/EGI6Pl2jabs)
+
 <!-- /video -->
 
 | Record                     | When                                                                                                                          |
@@ -1525,6 +1561,9 @@ order.
 ### Finalizing
 
 <!-- video: 8bd-finalize-drill-vertical.mp4 -->
+
+> **Short:** [Did the Drill Count? Finalize It](https://www.youtube.com/shorts/MHtOLmA_hNs)
+
 <!-- /video -->
 
 `POST /events/{id}/finalize-attendance` (`finalize_event_attendance()`)
@@ -1590,6 +1629,9 @@ times and sends only a box the manager changed. The outreach sign-up mirror
 ### Editing a finalized event
 
 <!-- video: 8bu-finalized-typo-vertical.mp4 -->
+
+> **Short:** [Fix a Typo on a Finalized Event](https://www.youtube.com/shorts/acc42kmu98o)
+
 <!-- /video -->
 
 Finalizing locks the fields credited hours were calculated from:
@@ -1856,6 +1898,9 @@ large messages.
 ## Training and Admin Hours Integration
 
 <!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+
+> **Short:** [Excused, Then the Drill Moved](https://www.youtube.com/shorts/YqzCFZ_Yqrc)
+
 <!-- /video -->
 
 <!-- video: 19-events-13-hours.mp4 -->
@@ -2125,9 +2170,15 @@ opt-out applies. `GET /member-audience/options` and `POST
 <!-- /video -->
 
 <!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+
+> **Short:** [Reminders Before and After an Outreach Event](https://www.youtube.com/shorts/4fPx6-p5nyI)
+
 <!-- /video -->
 
 <!-- video: 8dv-outreach-close-out-vertical.mp4 -->
+
+> **Short:** [Write Up How an Outreach Event Went](https://www.youtube.com/shorts/x_rxyQpE_-w)
+
 <!-- /video -->
 
 - **`/events/analytics`** (`EventAnalyticsPage`, `analytics.view`) — summary
@@ -2259,6 +2310,9 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
 ## Public Outreach Request Pipeline
 
 <!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+
+> **Short:** [Volunteers Arrive Before the Public](https://www.youtube.com/shorts/rUZL0tjjrNE)
+
 <!-- /video -->
 
 <!-- video: 20-outreach-02-requests-open.mp4 -->
@@ -2297,6 +2351,9 @@ event type is not on it.
 ### Pipeline features
 
 <!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+
+> **Short:** [A Request Taken by Phone](https://www.youtube.com/shorts/HCc2J9rTEy8)
+
 <!-- /video -->
 
 - **Requests taken by phone** _(2026-11-21)_ — **New request** on the

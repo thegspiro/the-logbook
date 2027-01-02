@@ -29,19 +29,577 @@ beside the guide section it demonstrates. See docs-site/README.md.
 
 !youtube _mSMqeXZKQU Closing, Results and Quorum
 
+## First-Time Setup
+
+!youtube wje9jjwgBbI Your Organization and Administrator
+
+!youtube w0GOYdyHEvU The Encryption Key and Your Modules
+
+!youtube I6l8ElKcUEQ Ranks, Tiers and Positions
+
+!youtube ioaouH3VEdA Stations and Apparatus
+
+!youtube OcxJmV1jT90 IT Contacts, Email and Storage
+
+!youtube ZIS5rg4SQoI Sign-In, Layout and Finishing Setup
+
+## IT Manager & System Admin
+
+!youtube SNt0ZkCBPC4 Upgrade Boundaries and Reset Limits
+
+!youtube mIXxwsAaUP0 Claude (MCP): An Integration That Is Off
+
+!youtube vBaZBBmyrXs Brute-Force Protection
+
+## IT Manager & System Administrator
+
+!youtube Ste6DHndqac Who Opens the Built-in Folders
+
+## IT Manager Guide
+
+!youtube al1b9Uet-lM Organization Settings
+
+!youtube RsoAQ1J40ww Members & Bulk Import
+
+!youtube w7dJYOBiTbA Positions & Permissions
+
+!youtube aZjwE28XlFI Security Configuration
+
+!youtube cxsIM4mP8gg Module Configuration
+
+!youtube xOMvtWkndOA External Integrations
+
+!youtube A4VYBnnM5yw Platform Analytics & Monitoring
+
+!youtube Sn5hFZhq9Ho Maintenance & Operations
+
+!youtube ICzorcv8PaY Privacy, Retention & Member Data Rights
+
+!youtube GVueRh6tDGk Common Admin Tasks Quick Reference
+
+!youtube AXzYZ98wzS0 Directory and Scanner Are Different Permissions
+
+!youtube vrPA7BatG9M Managing Member ID Cards
+
+!youtube qomNAG9Za6o Historical Data Import
+
+!youtube iHwH4eO62-g Salesforce Service-Account Sync
+
+!youtube lcYTQzl9XwE Gmail Service Account and Cloudflare Email
+
+!youtube 0uuQxCBBcdY Who Is Getting What: The Recipients Tab
+
+!youtube 8DUIVb5DEoY Microsoft 365: Moving Off the App Password
+
+!youtube 9WOcGoLBUkI Web Push, App Icons, TLS and Sentry
+
+!youtube 4W0lbHn_dwI Ask Before You Restart
+
+!youtube lWHBHuGcnkU Checklists and the Inventory Wildcard
+
 ## Installing The Logbook
 
-!youtube ysX1e0CS2uo Manual Docker Setup
+!youtube es-ZGI2Q7f0 What You Need and the One-Line Install
+
+!youtube ScMw6zgsp88 Manual Docker Setup
+
+!youtube W3R5FbiBQxg Platform-Specific Notes
+
+!youtube KWRS_H_gy4g Verifying Your Installation
+
+!youtube VywsX9wZBE8 TLS and Safe Upgrades
 
 ## Member Guide
 
-!youtube TQhQRMcWh4g Your Profile & Personal Settings
+!youtube IvPWyT4J_hQ Signing In & Your Dashboard
+
+!youtube ve9YgyDWtv8 Events & RSVPs
+
+!youtube 6i2-uIWYwjY Training & Certifications
+
+!youtube y51F4JZglbM Scheduling, Shifts & Your Gear
+
+!youtube M_OwZsFrxn4 Documents, Directory & Elections
+
+!youtube xuRgf_kAjYk Your Profile & Personal Settings
+
+!youtube H1Oke6rjRcs Your Dashboard and Your Data
+
+!youtube MrLZYsD4r8M The Hours Board
+
+!youtube Um8gnwIFlrI Online Knowledge Tests
+
+!youtube PbjiMBjQvAk Reimbursement Requests
 
 ## Overview
 
 !youtube 2IpX0L0YqGU The Logbook in 30 seconds
 
 !youtube hDuN_dWOHOk The Binder Retires: The Logbook in 60 seconds
+
+## Quick Tips
+
+!youtube-short QZAH9A5XKaI Why Can't This Member Vote?
+
+!youtube-short WBQJlUku6bQ Test Ballots: Practice Without Polluting the Results
+
+!youtube-short oYvrmJJ0DVU Closed Early? Your Results Are Already Out
+
+!youtube-short -H4fs4jA96c Your Vote Receipt: Proof Without Exposure
+
+!youtube-short rqz45pq1UVI Proxy Voting in Under a Minute
+
+!youtube-short nR9Mrga5W04 Nobody Won: Automatic Runoffs
+
+!youtube-short gN7hcO6h7gM Quorum: Making Elections Count
+
+!youtube-short 4iS0dmPawOI Why You Can't Reopen a Closed Election
+
+!youtube-short hBZpvj1rdf8 Investigating a Disputed Election
+
+!youtube-short bAv3WCk9dsw Choosing a Voting Method
+
+!youtube-short c97b1SxFc0s The Pre-Meeting Package
+
+!youtube-short HHgTA1nsQfk Why Isn't My Paper Batch Counting? Attestation
+
+!youtube-short gEQcoUI4ClM Nominated? You Have to Accept
+
+!youtube-short 7bwOwINfwbk The Election That Runs Itself
+
+!youtube-short 5R7h5MfJapM Ties: Decide the Rule Before the Vote
+
+!youtube-short rkFwvX627r0 Three Spellings, One Candidate: Merging Write-Ins
+
+!youtube-short 3t-lLKo92uI The Certified Results Package
+
+!youtube-short Zlq4l7QYTGM Pay Your Store Order From Your Phone
+
+!youtube-short 0Yqos2pLANM Why There's No Zelle Button
+
+!youtube-short VTCv4utVYEs "I've Sent Payment" Doesn't Mean Paid
+
+!youtube-short _LgUjYDsIu8 Close a Window, Get Your Vendor Order
+
+!youtube-short vIMWQ27iIcc Let PayPal Mark Your Orders Paid
+
+!youtube-short j10wDL0p8dk Paid But Not Ordered — Why Two Statuses
+
+!youtube-short rXHEyxXZI5Q Your Department's Rule on Unpaid Orders
+
+!youtube-short tjGOfFoI-Ew They Said Venmo and Paid Cash — Record It Right
+
+!youtube-short JLlYxYwpbNY Tell the Vendor, Tell the Members, One Click
+
+!youtube-short ootaLVANT7g The Nine Emails Your Store Sends
+
+!youtube-short TNP8UocEf2Y Preview Your Store Email Before You Send It
+
+!youtube-short e4Ajmy-__gs Mail Yourself a Test Before Anyone Else Gets It
+
+!youtube-short 1XtYeuFNrw8 Rewrite What Your Store Emails Say
+
+!youtube-short DSoEgJ0RWts Why Your Reworded Email Never Arrived
+
+!youtube-short sM6eOcnW15U Your Skills Test Results Are on My Training Now
+
+!youtube-short IFChB5OvPqQ Void, Cancel, Delete: Which One?
+
+!youtube-short t-5O3hC2lXQ Deliver a Failure in Person
+
+!youtube-short zZbLVdKv-Xc Your Notes Aren't Always for the Candidate
+
+!youtube-short Tx0RFHr7UcE Stop Losing Scoring When Your Phone Locks
+
+!youtube-short MExA8X3G_co Why Your Old Test Says Seven Hours
+
+!youtube-short DpHysY1pI-Q Editing a Skill Sheet Used to Rewrite Old Scorecards
+
+!youtube-short lmqelwZpWag Any Member Can Run a Practice Test
+
+!youtube-short _clTlVuDNsU You Don't Have to Be an Officer to Run a Skills Test
+
+!youtube-short _UAe4DAh7oY You Can't Sign Off Your Own Skills Test
+
+!youtube-short geQ8D1dvX8Q A Lost Point Is Not a Failed Test
+
+!youtube-short _zK4iIi1I0Y RSVP in 30 Seconds
+
+!youtube-short 6uERbmK--_I Change Your Email Footer Once, Not Thirty-Five Times
+
+!youtube-short ADV961569bM You Used the Last One — Tell the Truck
+
+!youtube-short 1PgU7Q_rGHE Log a Whole Delivery in One Screen
+
+!youtube-short jjpDExMBOO0 Why Your Reorder Alert Never Fired
+
+!youtube-short 7ShvvKNssAk Three Boxes, Three Expiry Dates, One Bracket
+
+!youtube-short 3ZFImh71Vwo Print a Room QR Code, and Know When It Stops Working
+
+!youtube-short fVD12yshFO8 Claim a Shift in One Tap
+
+!youtube-short FXLT7x6wEYo Every Tuesday Night, Once
+
+!youtube-short XEPGbCbuZPs The Seal Says Nothing Was Touched — Not That It's Full
+
+!youtube-short vv5u9e0KNVI Print the Roster at the Watch Desk
+
+!youtube-short Bgm1Kq13COU Who Do I Ask About This?
+
+!youtube-short q2LSoq2ofCE The Ballot That Skipped the Life Members
+
+!youtube-short OJ886z4qXMM Where Did the Testing Checklist Go?
+
+!youtube-short ZigxePyvAjs Build a Check Template in One List
+
+!youtube-short erIgWVHAwuc Thread Colour on a Brass Plate
+
+!youtube-short mwT8VLUJawk A Suggestion Box Nobody Can Trace
+
+!youtube-short SYFtb2NyGW8 Label a Whole Storeroom in One Go
+
+!youtube-short Z6vlnjwW_iU Applicants Move When You Close the Event Out
+
+!youtube-short 8hlIIciACdA Who's Going, and Your Place on the Waitlist
+
+!youtube-short T10kKq0Cm5o Your Old Email Wording Is Still There
+
+!youtube-short 7xxLlhhooAg Your Emailed Links Open Localhost
+
+!youtube-short IKC7fyiofQk Turn Off Just the Emails You Don't Need
+
+!youtube-short 9hP_xTnxNl4 Make an Optional Email Required
+
+!youtube-short 8Q5vn5paV3k Your Department Already Has a Compliance Box
+
+!youtube-short atuyyfoEicY Are Your Certs Current?
+
+!youtube-short 6hjh8ZuS-i8 Vote on What Gets Done
+
+!youtube-short 09-JvgdPZBI Bring a Former Member Back
+
+!youtube-short K1wI5mJg7mU Hours Sent Back? Fix and Resubmit
+
+!youtube-short MHtOLmA_hNs Did the Drill Count? Finalize It
+
+!youtube-short NJ9-2229NoE Your Public Form Asks Visitors to Sign In
+
+!youtube-short vCCp1Js4G2I Scan the Shelf, Then the Gear
+
+!youtube-short iKoVopCU3-0 What Nobody Has Touched in Six Months
+
+!youtube-short FpfyWc01gFo An Applicant Is Waiting on Your Signature
+
+!youtube-short RcKIs4rkj2E Can't Find It? Look Under More
+
+!youtube-short -KhV-ScL4Uc You'll Hear Back About Your Gear Request
+
+!youtube-short myVK52yfVZQ A Leave Covers Meetings and Shifts Together
+
+!youtube-short D1zk5QY67hs Your Weekly Drill Stays at 7 PM
+
+!youtube-short 2k-Vg5zg1cI Rode With Another Department? Log It
+
+!youtube-short j_EjbGxcMDo Your Badge Has a New Code
+
+!youtube-short C3mM-pIb5fE "Not Eligible" Before You Tap
+
+!youtube-short zNa1Xv-rPeg Offline Items On Hold: Send As Me or Discard
+
+!youtube-short DrHtWXyaxjE Sign-Out Didn't Go Through
+
+!youtube-short sgCSzcRwc4Y Added a Recruit Late? Decide the Classes They Missed
+
+!youtube-short 3IWkhnunt2I Who Is This Approval Waiting On?
+
+!youtube-short acc42kmu98o Fix a Typo on a Finalized Event
+
+!youtube-short ltdumddNsf0 Tick the Checklist, Then Advance
+
+!youtube-short Dgt0RJ3uFHE Who Ran the Most Calls This Year?
+
+!youtube-short Y4SQobZHdw8 Your Written Test Is Waiting on an Officer
+
+!youtube-short sT4Vp-RxKCU Ask Before You Pay for That Class
+
+!youtube-short YFS3YzUdqG0 Your Emails Follow Dark Mode
+
+!youtube-short nSK5RFiS3pg Swap a Shift
+
+!youtube-short rUZL0tjjrNE Volunteers Arrive Before the Public
+
+!youtube-short y1JPBoCq66k One Short Link for the Open House Flyer
+
+!youtube-short 9ynBPQK8ZwE Pause Recruitment Without Losing Applicants
+
+!youtube-short hueZH1lSK9E Decide What a Suspension Blocks
+
+!youtube-short elsGegDoztQ Only Cleared Members in the Firefighter Seat
+
+!youtube-short Lrtrk7TgvA4 Booked Your Physical? Put It In
+
+!youtube-short BHq1I30h2U4 One Tap Excuses the Whole Series
+
+!youtube-short kcNoMx1_4CI See Who Reports to Whom
+
+!youtube-short 6DKLLF8wSGI Every Waiver Request in One Report
+
+!youtube-short KD3iBoca36I Which Screenings Decide Who Rides
+
+!youtube-short vzyK5yAjEAI Turn On the Support Page
+
+!youtube-short lbqF_2tmqPI How Much Members See of Their Screenings
+
+!youtube-short _gCB2DHkP_I Why a Shift Isn't on Your Schedule
+
+!youtube-short xsGVuW0_Bww Preview Your Website Before It Goes Live
+
+!youtube-short tzF83YCLDNw Who Can See a Skill Sheet
+
+!youtube-short Et_dp8UFULM A Trainer for Your Rescue Swimmer Seat
+
+!youtube-short YH2Oc1Hkeco Who Is Scheduled but Not Cleared
+
+!youtube-short uspArz5xZC4 Cancel a Store Window, or Delete It
+
+!youtube-short G5cccVICO5E Remove a Campaign Entered by Mistake
+
+!youtube-short HvpkV_dUPYk Training Done This Month, With the Month Left Out
+
+!youtube-short BTirwyX3pXo Withdraw the Whole Series at Once
+
+!youtube-short BtDih094SC4 Can You Vote? Check Your Profile
+
+!youtube-short 4fPx6-p5nyI Reminders Before and After an Outreach Event
+
+!youtube-short qeLUtac8gSI Using the App With a Screen Reader
+
+!youtube-short CG0fMD7cjYQ Who Sees the Hours Board
+
+!youtube-short Xac4h9ZApNc Export the Audit Log
+
+!youtube-short KwwVbYDtwcU QR Check-In
+
+!youtube-short jHpRQ3DVA7c Every Meeting Waiver in One Report
+
+!youtube-short UnGgUxpE6R0 Start Your Screenings From NFPA 1582
+
+!youtube-short 8Sird-7wTaw When a List Won't Load
+
+!youtube-short VLHtKgFQB_s Send a Report to Google Sheets
+
+!youtube-short t1tIihRPVu8 Postpone an Event, Keep the RSVPs
+
+!youtube-short -yxQD2P3iTA Approve Donor Names Before They Go Public
+
+!youtube-short pMGuKwbrNEs Who Counts Toward Quorum
+
+!youtube-short MUeD047Dx10 Cancel a Paid Order, Then Record the Refund
+
+!youtube-short IQEdgvCGu8g Seat a Member by Officer Override
+
+!youtube-short -s8w82slEzw Run the Vote From Your Phone
+
+!youtube-short A6Ef1QHf_eI When the Skill Sheet Won't Save
+
+!youtube-short gWuEUt-aDIU Admin Hours for Your Physical
+
+!youtube-short HCc2J9rTEy8 A Request Taken by Phone
+
+!youtube-short YP5JybRE_rc Spot the Evaluator Who Grades Everyone the Same
+
+!youtube-short cZfmjgEZ8Ck Set Goals, Each With Its Own Date
+
+!youtube-short FQk_fQdypgY Volunteer for an Outreach Event
+
+!youtube-short -M_U10LwuEw Can't Make the Meeting? Ask in the RSVP
+
+!youtube-short nAj1oKMzrrg Hand Over a Departing Evaluator's Work
+
+!youtube-short WdUkoGnStA8 Type Your Event Needs Once
+
+!youtube-short X6dtHj6RVes Members' Requests, Kept Off the Screen
+
+!youtube-short jgHgai9tr5Y See a Member's Reviews Over the Years
+
+!youtube-short x_rxyQpE_-w Write Up How an Outreach Event Went
+
+!youtube-short tG3LNkMGlqo When the Only Captain Wrote the Review
+
+!youtube-short ZGKTZL8DH64 Checked In Late by an Officer
+
+!youtube-short jcNxY-UQNiY Directions for an Applicant's Physical
+
+!youtube-short utp4xQnyrU4 Every Signed Review in One Download
+
+!youtube-short weSj0Ib9_kI Run an Election
+
+!youtube-short w10gzomccwY Put a Campaign on Your Website
+
+!youtube-short vIrUUapU72A Who May Vote, by Member Type
+
+!youtube-short MJdfk_voxA4 The Reminder the Day Before a Physical
+
+!youtube-short bl9JayStP00 Their Self-Evaluation Beside Your Ratings
+
+!youtube-short CDBBENkcumw Rate Last Year's Goals
+
+!youtube-short KT7wJPXqLXw Who Came to Meetings, Before the Vote
+
+!youtube-short aOLCvb1QElM The Reminder on the Day of a Physical
+
+!youtube-short Ih5i8DC_CA8 An Applicant's Documents
+
+!youtube-short vbnn-PT36l4 Donor Names Waiting for Review
+
+!youtube-short JeNlEWlA0gk Every Firehouse, Past and Present
+
+!youtube-short zoqdgDnBv7E Put Your Minutes on the Website
+
+!youtube-short 40KRgVZ5hC0 Put Your History on the Website
+
+!youtube-short nHiH8UXwKPg When an Applicant's Physicals Link Stops Working
+
+!youtube-short VWYB68NIpVY Can't Make Training? Ask to Be Excused
+
+!youtube-short EGI6Pl2jabs Sign In a Walk-In Yourself
+
+!youtube-short PMF0QtBfJ6Y Ask Before You Decide a Waiver
+
+!youtube-short 0v2t-7UQdXI Who Tapped a Card
+
+!youtube-short zBs2JdZglG8 When Nobody Decides a Waiver
+
+!youtube-short UVmzgd45_WI Remove a File From a Training Record
+
+!youtube-short yrHIzAR3GN0 When the President Asks to Be Excused
+
+!youtube-short mvQTbK8teXw Pause a Shift Pattern
+
+!youtube-short jLr-pxvZeZs Find the Requests You Decide
+
+!youtube-short jyE4iWK656Y Run Your Own Event's Attendance
+
+!youtube-short kMttsIsCe4s Copy Waiver Decisions to Your Captains
+
+!youtube-short wAWRWBzUBJc Manage Every ID Card at Once
+
+!youtube-short GucWwUvS_co Sign In With a Passkey
+
+!youtube-short i3L1lAMoNas Add a New Member
+
+!youtube-short Ghy-jTrmWUU When a Leave Is Ending
+
+!youtube-short Aych_9qLQ4k Declined, but Not Excused
+
+!youtube-short p_u-DrHMM1E Cancel an Order That Won't Be Filled
+
+!youtube-short 1phQj1mxQlM An Election's Page, Section by Section
+
+!youtube-short SM6DMFZeJv4 When a Medical Screening Falls Due
+
+!youtube-short t-kSaiWNL4Q Training Records That Name No Course
+
+!youtube-short T4qHDp8sO04 Your Events on the Public Website
+
+!youtube-short 3lXq1PufFTQ Volunteers for an Event You Created
+
+!youtube-short r71nkmccwEc How Months on Leave Count
+
+!youtube-short w9PTjfgpqKw News Posts on Your Public Website
+
+!youtube-short YqzCFZ_Yqrc Excused, Then the Drill Moved
+
+!youtube-short iyIc8wONjpI A Join Page on Your Public Website
+
+!youtube-short KQLBxYvdZ_o Reading a Requirement Card
+
+!youtube-short 0dtV6H_y230 A Waived Meeting and the Voting Rule
+
+!youtube-short S1LlLRj_isc Graded by Section
+
+!youtube-short evDUwbP6TkE Your Public Website's Address
+
+!youtube-short 343UuqWfCIA Write Your Department's History
+
+!youtube-short 7AUx305DWco Keep the Department's Papers
+
+!youtube-short VirncxlfgyM The Trucks and Days That Made Us
+
+!youtube-short IUFhklLhEL4 Attend 60% of the Drills
+
+!youtube-short b3TvF41cuLE See Last Year's Review While You Write This One
+
+!youtube-short JF1MflaynwA Let the Course Fill In the Session
+
+!youtube-short UF4nbCfTWNU Figures on the Form
+
+!youtube-short D8JjDkh8bF4 Ask Before You Excuse a Meeting
+
+!youtube-short 00xawS0H6N4 Mandatory For, From Your Ticks
+
+!youtube-short QHukUxgomOU History on Your Website
+
+!youtube-short ki69XhFx76M Turn On Two-Factor
+
+!youtube-short n5HyKh3FbEM Your Leave, Beside Your Hours
+
+!youtube-short EJSAAQSwx8Y When a Session You Asked About Moves
+
+!youtube-short Wxr_ekrqVGo Evaluating Shifts With Another Agency
+
+!youtube-short ZQd3tiLa_2I A Compliance Profile for One Position
+
+!youtube-short UpmxtAxCzuo Every NFC Tag in One List
+
+!youtube-short 7QKHzpbnbAI Declined the Meeting? A Reminder to Ask
+
+!youtube-short qQMj5TouIhg When Nobody Decides a Meeting Waiver
+
+!youtube-short HX-9s6TglDU The Department's Default Voter Rules
+
+!youtube-short _JUEXnmVvKo An Applicant of Your Own
+
+!youtube-short QsYERQVZeyY Prep Work Before Check-In Opens
+
+!youtube-short BOdt60RsaNk Reading an Applicant's Follow-up Answers
+
+!youtube-short sOfkvas2qPA Read the Schedule Board
+
+!youtube-short bZHS5HDPce4 Shifts in Your Phone Calendar
+
+!youtube-short PQvkzMpaJBM Require End-of-Shift Checks
+
+!youtube-short VGCHAkbqyfE Download Your Whole Record
+
+!youtube-short Mauv_mlsRtU Setting How Many Members Make a Quorum
+
+!youtube-short d7_0JM1DXoY Why Am I Not Cleared to Staff?
+
+!youtube-short kFo7bzTwF04 Not Getting Department Texts?
+
+!youtube-short 4nobJPGqUgo You Waived Dues by Mistake? Undo It
+
+!youtube-short NEStXQ0xMKo Recording a Dues Payment Twice Won't Charge Twice
+
+!youtube-short kaXA6hZ2Huc Department Alerts on Your Lock Screen
+
+!youtube-short ZT36q1s2QT4 Everything's Within Thumb Reach
+
+!youtube-short JCTUtuI2_XY Fix the Whole CSV Before You Import
+
+!youtube-short m-NLslC5gxA Don't Email Sixty People a Password by Accident
+
+!youtube-short ib_11IBpohs Can't Delete This Member? Here's Why
+
+!youtube-short UT454SM2vOM Sign Your Notices With the Right Officer's Name
+
+!youtube-short U-1gP_cKNNA An Applicant Can't Read Their Own File
+
+!youtube-short b77qUUnLYHE Taken Within the Last 180 Days
+
+!youtube-short EwEfSF8ofSk Your Course Requirement Shows Everyone Incomplete
 
 ## Secretary & Administrative Officer
 
@@ -53,7 +611,45 @@ beside the guide section it demonstrates. See docs-site/README.md.
 
 !youtube X3-RAT0PYCM The Secretary's Weekly Workflow
 
+## The Physicals Coordinator's Guide
+
+!youtube LQ1yVsIGt-4 Your Job in Medical Screening
+
+!youtube liR6vws4om0 Who Can See the Results
+
+!youtube Mbo8lbErNQs Set Up What Your Department Requires
+
+!youtube 0qMOQf06YFw Decide Who's Cleared for Duty
+
+!youtube dtG4FIZglbs Write the Page That Answers the Phone
+
+!youtube i98hOOVGy_A Let Members Book Their Own
+
+!youtube PYwsvk1Ir3U Book a Physical and Let the Reminders Work
+
+!youtube Vn_YGr_RC9U Record the Result
+
+!youtube VcxKuZjlUik Find Out Who's Behind
+
+!youtube Y6kTS1zxjOw Physicals for New Applicants
+
+!youtube ursWkF2ObdU What Physicals Cost
+
+!youtube oh78r9ZyYy4 Your Weekly, Monthly and Yearly Routine
+
 ## Training Officer, Part 1
 
-!youtube PAQM-Ibk_Gk Training Programs and Requirements
+!youtube jmoMHiFoipQ The Training Officer Dashboard
+
+!youtube 1wBzEUPT1u0 Recording Training
+
+!youtube wfmKAo4qhHQ Member Submissions and Fixing Mistakes
+
+!youtube Q-E-K_oSiG0 Training Programs and Requirements
+
+!youtube bIux4RVSY58 Introduction and What's Next
+
+!youtube BIiHcqpMZCo Finalizing a Session with Sign-off
+
+!youtube sONOYkwfaGQ Clear Recruits When They Finish School
 <!-- videos:end -->

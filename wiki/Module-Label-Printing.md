@@ -118,6 +118,9 @@ Chosen per printer when you register it.
 ## Registering a printer
 
 <!-- video: 8al-watch-desk-printer-vertical.mp4 -->
+
+> **Short:** [Print the Roster at the Watch Desk](https://www.youtube.com/shorts/vv5u9e0KNVI)
+
 <!-- /video -->
 
 **Organization Settings → Organization → Label Printers** (`/settings`).
@@ -149,6 +152,9 @@ when the server tries to connect.
 ## Printing labels
 
 <!-- video: 8as-label-room-vertical.mp4 -->
+
+> **Short:** [Label a Whole Storeroom in One Go](https://www.youtube.com/shorts/SYFtb2NyGW8)
+
 <!-- /video -->
 
 1. Open the module's print page with the records selected.

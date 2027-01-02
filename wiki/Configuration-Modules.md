@@ -93,6 +93,9 @@ Some modules provide enhanced functionality when used together:
 ## Module-Specific Configuration
 
 <!-- video: 03-admin-05-modules.mp4 -->
+
+> **Video:** [Module Configuration](https://www.youtube.com/watch?v=cxsIM4mP8gg)
+
 <!-- /video -->
 
 Each module may have its own settings page accessible after enabling:

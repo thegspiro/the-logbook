@@ -230,11 +230,11 @@ A move uses the **same rule as the barcode Put away panel** on Storage Areas:
 **Start tapping tags**, tap the shelf (or pick it), tap every item on it, then
 **Finish audit**. The audit is saved, and shows:
 
-| List           | Means                                             | What happens                                                                      |
-| -------------- | ------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Missing**    | Recorded on this shelf, not tapped                | Listed only. **Never marked lost**: look for it, then update it yourself          |
+| List           | Means                                                                                                | What happens                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Missing**    | Recorded on this shelf, not tapped                                                                   | Listed only. **Never marked lost**: look for it, then update it yourself          |
 | **Unexpected** | Tapped here, recorded somewhere else (or nowhere), or recorded here but signed out or out of service | Tick and **Move selected**: uses the put-away rule, so assigned items are refused |
-| **Found**      | Recorded here, tapped                             | Nothing                                                                           |
+| **Found**      | Recorded here, tapped                                                                                | Nothing                                                                           |
 
 - The audit covers **exactly** the storage area tapped, not the bins inside
   it. Audit each bin on its own.
@@ -439,6 +439,9 @@ through `POST /member-badges/resolve`; see
 ### Items not seen
 
 <!-- video: 8bg-not-seen-vertical.mp4 -->
+
+> **Short:** [What Nobody Has Touched in Six Months](https://www.youtube.com/shorts/iKoVopCU3-0)
+
 <!-- /video -->
 
 **Inventory → Administration → Items Not Seen** (`/inventory/admin/not-seen`)
@@ -488,6 +491,9 @@ record**: the log tracks equipment, not where members were.
 ## The NFC Tag Register _(2026-10-24)_
 
 <!-- video: 8ge-nfc-tag-register-vertical.mp4 -->
+
+> **Short:** [Every NFC Tag in One List](https://www.youtube.com/shorts/UpmxtAxCzuo)
+
 <!-- /video -->
 
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)

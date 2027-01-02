@@ -159,6 +159,9 @@ SMTP_FROM_NAME="Your Organization"
 ### Links inside emails _(2026-09-24)_
 
 <!-- video: 8aw-email-links-vertical.mp4 -->
+
+> **Short:** [Your Emailed Links Open Localhost](https://www.youtube.com/shorts/7xxLlhhooAg)
+
 <!-- /video -->
 
 Delivery settings get the message into the inbox; `FRONTEND_URL` decides

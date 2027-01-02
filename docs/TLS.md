@@ -80,6 +80,9 @@ Healthchecks use the container's own socket (MySQL) or the health script
 ## Refusing plaintext
 
 <!-- video: 01-install-05-tls-upgrades.mp4 -->
+
+> **Video:** [TLS and Safe Upgrades](https://www.youtube.com/watch?v=VywsX9wZBE8)
+
 <!-- /video -->
 
 TLS being _available_ protects nothing against a client that never asks for it.

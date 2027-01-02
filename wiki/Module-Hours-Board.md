@@ -16,6 +16,9 @@ The member-facing walkthrough is in
 ## Screens
 
 <!-- video: 6-member-09-hours-board.mp4 -->
+
+> **Video:** [The Hours Board](https://www.youtube.com/watch?v=MrLZYsD4r8M)
+
 <!-- /video -->
 
 | Route                                 | Page                           | Who                                                                   |
@@ -31,6 +34,9 @@ member.
 ## Settings
 
 <!-- video: 8bw-hours-board-vertical.mp4 -->
+
+> **Short:** [Who Ran the Most Calls This Year?](https://www.youtube.com/shorts/Dgt0RJ3uFHE)
+
 <!-- /video -->
 
 Stored in `Organization.settings["hours_board"]` and written **only** through
@@ -68,6 +74,9 @@ the defaults below.
 <!-- /video -->
 
 <!-- video: 8cy-hours-board-vertical.mp4 -->
+
+> **Short:** [Who Sees the Hours Board](https://www.youtube.com/shorts/CG0fMD7cjYQ)
+
 <!-- /video -->
 
 - Lists set to **Every member** are shown to every signed-in member.

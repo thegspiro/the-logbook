@@ -220,6 +220,9 @@ From left to right, the bar holds five items:
 ### The Top Bar and the Menu
 
 <!-- video: 8bj-look-under-more-vertical.mp4 -->
+
+> **Short:** [Can't Find It? Look Under More](https://www.youtube.com/shorts/RcKIs4rkj2E)
+
 <!-- /video -->
 
 The bar at the top of a phone screen shows your department's logo and name.
@@ -300,6 +303,9 @@ a row that leads to an "Access Denied" page.
 ### Choosing Your Bottom-Bar Tabs
 
 <!-- video: 8s-bottom-bar-vertical.mp4 -->
+
+> **Short:** [Everything's Within Thumb Reach](https://www.youtube.com/shorts/ZT36q1s2QT4)
+
 <!-- /video -->
 
 You choose the two tabs either side of **Add**:
@@ -916,6 +922,9 @@ sign out mid-shift.
 ### Queued Work Is Sent Only by the Member Who Saved It
 
 <!-- video: 8bq-held-offline-vertical.mp4 -->
+
+> **Short:** [Offline Items On Hold: Send As Me or Discard](https://www.youtube.com/shorts/zNa1Xv-rPeg)
+
 <!-- /video -->
 
 Every queued equipment check, shift report, training submission, RSVP, NFC
@@ -1003,6 +1012,9 @@ switches save as soon as you change them.
 ### Turning On Push
 
 <!-- video: 8r-push-vertical.mp4 -->
+
+> **Short:** [Department Alerts on Your Lock Screen](https://www.youtube.com/shorts/kaXA6hZ2Huc)
+
 <!-- /video -->
 
 1. Open **My Account → Notifications**.

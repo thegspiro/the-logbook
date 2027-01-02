@@ -544,6 +544,9 @@ shipped. Three behaviors are worth knowing:
 ### 17.1 Every Test Freezes Its Template
 
 <!-- video: 15g-snapshot-vertical.mp4 -->
+
+> **Short:** [Editing a Skill Sheet Used to Rewrite Old Scorecards](https://www.youtube.com/shorts/DpHysY1pI-Q)
+
 <!-- /video -->
 
 Criterion identity is **positional** (`criterion-{section}-{index}`), and
@@ -575,6 +578,9 @@ edits.
 ### 17.2 The Examiner's Stopwatch Is Trusted
 
 <!-- video: 15f-seven-hours-vertical.mp4 -->
+
+> **Short:** [Why Your Old Test Says Seven Hours](https://www.youtube.com/shorts/MExA8X3G_co)
+
 <!-- /video -->
 
 `complete_test` unconditionally overwrote `elapsed_seconds` with
@@ -591,6 +597,9 @@ as absent. Reopening an in-progress test restores the on-screen timer from
 ### 17.3 Autosave
 
 <!-- video: 15e-autosave-vertical.mp4 -->
+
+> **Short:** [Stop Losing Scoring When Your Phone Locks](https://www.youtube.com/shorts/Tx0RFHr7UcE)
+
 <!-- /video -->
 
 The active test screen persisted only on an explicit **Save** or on entering

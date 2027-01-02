@@ -62,6 +62,9 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 ## Member Directory
 
 <!-- video: 6-member-06-documents.mp4 -->
+
+> **Video:** [Documents, Directory & Elections](https://www.youtube.com/watch?v=M_OwZsFrxn4)
+
 <!-- /video -->
 
 Select **Members** in the menu to see your department's roster. Every member
@@ -264,6 +267,9 @@ every field.
 ### Scan Member ID
 
 <!-- video: 03-admin-11-scanner.mp4 -->
+
+> **Video:** [Directory and Scanner Are Different Permissions](https://www.youtube.com/watch?v=AXzYZ98wzS0)
+
 <!-- /video -->
 
 **Scan Member ID** looks a member up from their badge. It lives under
@@ -388,6 +394,9 @@ only, so they look the same on a black-only ribbon as on a colour one.
 ### Managing NFC ID Cards for the Department _(2026-10-25)_
 
 <!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+
+> **Short:** [Manage Every ID Card at Once](https://www.youtube.com/shorts/wAWRWBzUBJc)
+
 <!-- /video -->
 
 If your department issues NFC ID cards, **ID Cards** under **Members** in the
@@ -420,6 +429,9 @@ a card an officer suspended or reported lost stays that way.
 ### Badge Codes
 
 <!-- video: 8bo-new-badge-code-vertical.mp4 -->
+
+> **Short:** [Your Badge Has a New Code](https://www.youtube.com/shorts/j_EjbGxcMDo)
+
 <!-- /video -->
 
 Every badge carries a **badge code**, such as `MB-7KQ2W9HXRT`. That includes
@@ -674,6 +686,9 @@ scheduling officers. See [Scheduling](./03-scheduling.md).
 **Reporting Lines** _(2026-12-16)_
 
 <!-- video: 8ch-reporting-lines-vertical.mp4 -->
+
+> **Short:** [See Who Reports to Whom](https://www.youtube.com/shorts/kcNoMx1_4CI)
+
 <!-- /video -->
 
 Officers who can manage members can see the whole picture at
@@ -889,6 +904,9 @@ can always see both.
 ## Adding Members
 
 <!-- video: 8f-new-member-vertical.mp4 -->
+
+> **Short:** [Add a New Member](https://www.youtube.com/shorts/i3L1lAMoNas)
+
 <!-- /video -->
 
 **Who can do this:** officers who can create new users (**Create new users**
@@ -1173,9 +1191,15 @@ hire date.
 ## Importing Members from CSV
 
 <!-- video: 03-admin-02-members.mp4 -->
+
+> **Video:** [Members & Bulk Import](https://www.youtube.com/watch?v=RsoAQ1J40ww)
+
 <!-- /video -->
 
 <!-- video: 8t-csv-import-vertical.mp4 -->
+
+> **Short:** [Fix the Whole CSV Before You Import](https://www.youtube.com/shorts/JCTUtuI2_XY)
+
 <!-- /video -->
 
 **Who can do this:** officers who can create new users.
@@ -1325,6 +1349,9 @@ any corrections you checked on the page, and the reasons in a new first column c
 ### Welcome Emails Are Off by Default for Imports
 
 <!-- video: 8u-quiet-import-vertical.mp4 -->
+
+> **Short:** [Don't Email Sixty People a Password by Accident](https://www.youtube.com/shorts/m-NLslC5gxA)
+
 <!-- /video -->
 
 Creating a member emails them a temporary password and a sign-in link
@@ -1711,6 +1738,9 @@ their old access went beyond yours, they come back without it; see
 ### When Deletion Is Refused
 
 <!-- video: 8v-cant-delete-vertical.mp4 -->
+
+> **Short:** [Can't Delete This Member? Here's Why](https://www.youtube.com/shorts/ib_11IBpohs)
+
 <!-- /video -->
 
 Some records must keep their owner. Clearing the owner would hide who asked
@@ -1914,6 +1944,9 @@ More detail is in
 #### Documents
 
 <!-- video: 8eh-applicant-documents-vertical.mp4 -->
+
+> **Short:** [An Applicant's Documents](https://www.youtube.com/shorts/Ih5i8DC_CA8)
+
 <!-- /video -->
 
 The **Documents** area is in the applicant's drawer, below Linked Events.
@@ -2407,6 +2440,9 @@ confirm clearance are told that the member is ready.
 ### How class and status affect elections
 
 <!-- video: 8an-life-members-ballot-vertical.mp4 -->
+
+> **Short:** [The Ballot That Skipped the Life Members](https://www.youtube.com/shorts/q2LSoq2ofCE)
+
 <!-- /video -->
 
 The built-in voter groups for ballots read both class and status:
@@ -2856,6 +2892,9 @@ station. See
 ### What a Suspension Blocks _(2026-12-16)_
 
 <!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+
+> **Short:** [Decide What a Suspension Blocks](https://www.youtube.com/shorts/hueZH1lSK9E)
+
 <!-- /video -->
 
 **Who can do this:** officers who can manage members or the department's
@@ -2965,6 +3004,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 ## Cleared to Staff _(2026-12-27)_
 
 <!-- video: 8ku-why-am-i-not-cleared-vertical.mp4 -->
+
+> **Short:** [Why Am I Not Cleared to Staff?](https://www.youtube.com/shorts/d7_0JM1DXoY)
+
 <!-- /video -->
 
 Whether a member may take a seat on a shift is separate from their status. A
@@ -3256,6 +3298,9 @@ before and after the leave stay open to them _(2026-12-27)_. See
 ### Managing Leaves
 
 <!-- video: 8bl-leave-covers-vertical.mp4 -->
+
+> **Short:** [A Leave Covers Meetings and Shifts Together](https://www.youtube.com/shorts/myVK52yfVZQ)
+
 <!-- /video -->
 
 You create and list leaves on the **Waivers** page: **Members >
@@ -3357,6 +3402,9 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 ### Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
 
 <!-- video: 8fa-leave-reminders-vertical.mp4 -->
+
+> **Short:** [When a Leave Is Ending](https://www.youtube.com/shorts/Ghy-jTrmWUU)
+
 <!-- /video -->
 
 Set in **Members Admin → Settings → Leave of Absence**
@@ -3894,6 +3942,9 @@ Confirm it, and they are listed for Life.
 ### Former Members Who Rejoin
 
 <!-- video: 8bb-former-member-vertical.mp4 -->
+
+> **Short:** [Bring a Former Member Back](https://www.youtube.com/shorts/09-JvgdPZBI)
+
 <!-- /video -->
 
 Bringing a former member back starts a new stint. This happens when you
@@ -4254,6 +4305,9 @@ admin-hours check can tell a station tap from a member's own scan.
 ### The Member ID Cards page
 
 <!-- video: 03-admin-15-id-cards.mp4 -->
+
+> **Video:** [Managing Member ID Cards](https://www.youtube.com/watch?v=vrPA7BatG9M)
+
 <!-- /video -->
 
 **Who can do this:** officers with the **Issue and revoke member ID card (NFC)
@@ -4307,6 +4361,9 @@ lost or revoked stays as it is.
 ## Hours Board _(2026-12-16)_
 
 <!-- video: 8cy-hours-board-vertical.mp4 -->
+
+> **Short:** [Who Sees the Hours Board](https://www.youtube.com/shorts/CG0fMD7cjYQ)
+
 <!-- /video -->
 
 The Hours Board shows each member's hours and calls for the year, side by side.
@@ -4381,6 +4438,9 @@ it _(2026-12-23)_. Renaming a rank's code carries the lists along with it.
 ### Reading the Board
 
 <!-- video: 6-member-09-hours-board.mp4 -->
+
+> **Video:** [The Hours Board](https://www.youtube.com/watch?v=MrLZYsD4r8M)
+
 <!-- /video -->
 
 Open **Hours Board** in the menu (`/members/hours-board`). The page says
@@ -4763,6 +4823,9 @@ list and submit the record again.
 ### Documents _(2026-11-14)_
 
 <!-- video: 8fr-history-documents-vertical.mp4 -->
+
+> **Short:** [Keep the Department's Papers](https://www.youtube.com/shorts/7AUx305DWco)
+
 <!-- /video -->
 
 <!-- video: 18-historian-08-papers.mp4 -->
@@ -4815,6 +4878,9 @@ See the [History wiki page](../../wiki/Module-History.md) and
 ### Events, Apparatus and the Timeline _(2026-11-21)_
 
 <!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+
+> **Short:** [The Trucks and Days That Made Us](https://www.youtube.com/shorts/VirncxlfgyM)
+
 <!-- /video -->
 
 <!-- video: 18-historian-09-big-days.mp4 -->
@@ -4867,6 +4933,9 @@ also a record of its own; see [Stations](#stations-2026-12-07).
 ### Articles _(2026-11-23)_
 
 <!-- video: 8fq-articles-vertical.mp4 -->
+
+> **Short:** [Write Your Department's History](https://www.youtube.com/shorts/343UuqWfCIA)
+
 <!-- /video -->
 
 <!-- video: 18-historian-11-article.mp4 -->
@@ -4931,6 +5000,9 @@ Articles are not placed on the timeline or in **Today in history**.
 ### Stations _(2026-12-07)_
 
 <!-- video: 8ej-history-stations-vertical.mp4 -->
+
+> **Short:** [Every Firehouse, Past and Present](https://www.youtube.com/shorts/JeNlEWlA0gk)
+
 <!-- /video -->
 
 <!-- video: 18-historian-09-big-days.mp4 -->
@@ -5035,6 +5107,9 @@ station on that list now has an **Open record** button.
 ### The Public Website _(2026-11-24)_
 
 <!-- video: 8fz-history-on-your-website-vertical.mp4 -->
+
+> **Short:** [History on Your Website](https://www.youtube.com/shorts/QHukUxgomOU)
+
 <!-- /video -->
 
 <!-- video: 18-historian-13-share.mp4 -->

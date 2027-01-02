@@ -424,6 +424,9 @@ and TLS to both.
 ## Updating in Production
 
 <!-- video: 03-admin-08-maintenance.mp4 -->
+
+> **Video:** [Maintenance & Operations](https://www.youtube.com/watch?v=Sn5hFZhq9Ho)
+
 <!-- /video -->
 
 ```bash

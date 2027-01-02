@@ -146,6 +146,9 @@ integration itself uses the standard `/api/v1/integrations/{id}/…` routes.
 ## Reports to Google Sheets _(2026-12-12)_
 
 <!-- video: 8dd-report-to-google-sheets-vertical.mp4 -->
+
+> **Short:** [Send a Report to Google Sheets](https://www.youtube.com/shorts/VLHtKgFQB_s)
+
 <!-- /video -->
 
 The same integration can send Reports page reports to a folder in a Shared
