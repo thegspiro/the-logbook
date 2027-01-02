@@ -105,6 +105,7 @@ exclude_docs: |
   /docs/evaluations/
   /docs/backend/
   /docs/module-audit/
+  /docs/print/
   /docs/rules/
   /docs/security/RED_TEAM_REVIEW_*.md
   /docs/security-review/

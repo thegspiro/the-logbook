@@ -164,3 +164,9 @@ export const INSTALL_BANNER_SNOOZE_DAYS = 30;
  * somebody at a shared station taps "Connect to Wi-Fi".
  */
 export const CAPTIVE_PORTAL_CHECK_URL = 'http://network-test.debian.org/nm';
+
+/**
+ * The paper setup checklist, a static file in `public/`. Printed from
+ * `docs/print/department-setup-checklist.html`; see that file to rebuild it.
+ */
+export const SETUP_CHECKLIST_PDF_PATH = '/department-setup-checklist.pdf';

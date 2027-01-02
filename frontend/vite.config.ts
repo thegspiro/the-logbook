@@ -244,6 +244,10 @@ export default defineConfig({
         // /go/ is the link shortener's redirect, also the backend's: the app
         // shell there would show a member "page not found" instead of sending
         // them to the link's destination.
+        //
+        // A PDF in public/ (the paper setup checklist) opens in its own tab,
+        // which is a navigation; the app shell would answer it with "page not
+        // found".
         navigateFallbackDenylist: [
           /^\/api/,
           /^\/embed\//,
@@ -251,6 +255,7 @@ export default defineConfig({
           /^\/forgot-password/,
           /^\/\.well-known\//,
           /^\/go\//,
+          /\.pdf$/,
         ],
         runtimeCaching: [
           {

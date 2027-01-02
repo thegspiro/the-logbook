@@ -78,4 +78,13 @@ describe('DepartmentSetupPage', () => {
     await waitFor(() => expect(organizationService.getSetupChecklist).toHaveBeenCalledTimes(2));
     expect(screen.getByText('Review Enabled Modules')).toBeInTheDocument();
   });
+
+  it('links to the paper checklist', async () => {
+    renderWithRouter(<DepartmentSetupPage />);
+
+    expect(await screen.findByRole('link', { name: 'Paper checklist (PDF)' })).toHaveAttribute(
+      'href',
+      '/department-setup-checklist.pdf'
+    );
+  });
 });

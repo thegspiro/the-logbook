@@ -83,4 +83,13 @@ describe('SetupPrerequisites', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith('/onboarding/start');
   });
+
+  it('links to the paper checklist', () => {
+    renderPage();
+
+    expect(screen.getByRole('link', { name: 'Paper checklist (PDF)' })).toHaveAttribute(
+      'href',
+      '/department-setup-checklist.pdf'
+    );
+  });
 });
