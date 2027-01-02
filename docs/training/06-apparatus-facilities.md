@@ -142,6 +142,15 @@ cannot load.
 
 - **Only the fields marked \* are needed to start.** The form says so.
   Everything else can be filled in later with **Edit**.
+- **A vehicle already on your setup list** _(2027-01-01)_. First-time setup
+  keeps its own short vehicle list, and a shift template made before you add the
+  vehicle here uses that list. When you add or save an apparatus with the same
+  unit number, its shift templates, standing shifts, upcoming shifts and any
+  shift under way move to this record, and the setup record is retired. Nobody
+  comes off a shift, and a shift keeps its seats and minimum staffing. Shifts
+  that have ended keep the record they ran on. Equipment counts your crews recorded for the
+  vehicle on a shared checklist move too, unless this record already has its own
+  count. The message after you save says how many shifts and templates moved.
 - **Status and reason.** Some statuses need a reason. **Out of Service** does,
   out of the box. When you pick one, fill in **Reason** (for example "Pump seal
   leaking, at the shop"). The reason shows next to the status on the vehicle's

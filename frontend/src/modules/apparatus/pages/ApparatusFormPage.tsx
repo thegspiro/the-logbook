@@ -29,6 +29,7 @@ import { useApparatusStore } from '../store/apparatusStore';
 import { apparatusService, evocLevelService } from '../services/api';
 import { useApparatusNfpaSettings } from '../hooks/useApparatusNfpaSettings';
 import { FUEL_TYPE_LABELS, STATUS_REASON_MAX } from '../types';
+import { setupSwitchText } from '../utils/setupSwitch';
 import type { Apparatus, ApparatusCreate, ApparatusUpdate, EvocLevel, FuelType } from '../types';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 
@@ -621,6 +622,9 @@ export const ApparatusFormPage: React.FC = () => {
             update[key] = null;
           }
         });
+        // Kept from whichever request made the switch: a save that holds back a
+        // refused field sends a second one.
+        let moved = '';
         const { refused } = await saveExceptRefused<ApparatusFormField, unknown>({
           payload: Object.fromEntries(Object.entries(update)),
           refused: problems,
@@ -629,7 +633,11 @@ export const ApparatusFormPage: React.FC = () => {
           // marked Out of Service with no record of why.
           // A lowered reading waits for its reason the same way.
           keysFor: (field) => HELD_WITH[field] ?? [field],
-          send: (body) => apparatusService.updateApparatus(id, body),
+          send: async (body) => {
+            const saved = await apparatusService.updateApparatus(id, body);
+            moved = setupSwitchText(saved.setupSwitch) || moved;
+            return saved;
+          },
           place: (err) => placeApiError(APPARATUS_FORM_FIELDS, err),
         });
         const first = firstRefused(FIELD_ORDER, refused);
@@ -649,14 +657,17 @@ export const ApparatusFormPage: React.FC = () => {
             (Object.keys(refused) as ApparatusFormField[]).flatMap((field) => HELD_WITH[field] ?? [field])
           );
           clearedNumbers.current = new Set([...clearedNumbers.current].filter((key) => unsaved.has(key)));
-          setSavedExcept(`Apparatus saved, except ${FIELD_LABELS[first].toLowerCase()}. Fix it and save again.`);
+          setSavedExcept(
+            `Apparatus saved, except ${FIELD_LABELS[first].toLowerCase()}. Fix it and save again.${moved}`
+          );
           setSummaryFocus((n) => n + 1);
           return;
         }
-        toast.success('Apparatus updated');
+        toast.success(moved ? `Apparatus updated.${moved}` : 'Apparatus updated');
       } else {
-        await apparatusService.createApparatus(cleanedData as ApparatusCreate);
-        toast.success('Apparatus added');
+        const created = await apparatusService.createApparatus(cleanedData as ApparatusCreate);
+        const moved = setupSwitchText(created.setupSwitch);
+        toast.success(moved ? `Apparatus added.${moved}` : 'Apparatus added');
       }
 
       setBaseline(formData);

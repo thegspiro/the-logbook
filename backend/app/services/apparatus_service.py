@@ -62,6 +62,10 @@ from app.schemas.apparatus import (
     ApparatusTypeUpdate,
     ApparatusUpdate,
 )
+from app.services.apparatus_setup_switch import (
+    SetupSwitch,
+    switch_from_setup_records,
+)
 from app.services.apparatus_unavailable_notice import (
     notify_schedulers_rig_unavailable,
     went_unavailable,
@@ -202,6 +206,8 @@ class ApparatusService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        #: What the last create or update moved off the setup list, if anything.
+        self.setup_switch: Optional[SetupSwitch] = None
 
     # =========================================================================
     # Apparatus Type Methods
@@ -600,11 +606,14 @@ class ApparatusService:
         )
 
         self.db.add(apparatus)
+        await self.db.flush()
+        self.setup_switch = await switch_from_setup_records(
+            self.db, apparatus, str(organization_id), created_by
+        )
         await self.db.commit()
         await self.db.refresh(apparatus)
 
-        # Create initial status history entry. No out-of-service notice, even
-        # for an unavailable starting status: a new rig has no shifts.
+        # Create initial status history entry.
         status_history = ApparatusStatusHistory(
             organization_id=organization_id,
             apparatus_id=apparatus.id,
@@ -628,6 +637,17 @@ class ApparatusService:
             self.db.add(location_history)
 
         await self.db.commit()
+
+        # A new rig has shifts only when it took them over from setup.
+        if self.setup_switch and self.setup_switch.shifts:
+            apparatus_id = str(apparatus.id)
+            await self._notify_if_gone_unavailable(
+                apparatus, None, status, organization_id
+            )
+            # A failed notice rolls back, which expires the row.
+            reread = await self.get_apparatus(apparatus_id, organization_id)
+            if reread is not None:
+                return reread
 
         return apparatus
 
@@ -946,10 +966,23 @@ class ApparatusService:
             apparatus.unit_number,
             slug=f"apparatus-{apparatus.id}",
         )
+        # A department may hold both records from before the switch existed,
+        # or have just corrected the unit number to match.
+        self.setup_switch = await switch_from_setup_records(
+            self.db, apparatus, str(organization_id), updated_by
+        )
 
         await self.db.commit()
 
-        if new_status and status_changed:
+        if self.setup_switch and self.setup_switch.shifts:
+            # Shifts that were not on this rig until now: its schedulers have
+            # not been told, whenever it went down.
+            current = await self._current_status(apparatus, organization_id)
+            if current:
+                await self._notify_if_gone_unavailable(
+                    apparatus, None, current, organization_id
+                )
+        elif new_status and status_changed:
             await self._notify_if_gone_unavailable(
                 apparatus, previous_status, new_status, organization_id
             )

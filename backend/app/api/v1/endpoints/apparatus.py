@@ -5,6 +5,7 @@ Endpoints for apparatus/vehicle management including CRUD operations,
 maintenance tracking, equipment, operators, and fleet management.
 """
 
+from dataclasses import asdict
 from datetime import date, datetime
 from typing import Literal, Optional
 
@@ -87,6 +88,7 @@ from app.schemas.apparatus import (  # Apparatus Type; Apparatus Status; Main Ap
     ApparatusServiceProviderResponse,
     ApparatusServiceProviderUpdate,
     ApparatusServiceReport,
+    ApparatusSetupSwitch,
     ApparatusStatusChange,
     ApparatusStatusCreate,
     ApparatusStatusListItem,
@@ -543,6 +545,16 @@ async def list_apparatus(
     )
 
 
+def _with_setup_switch(
+    apparatus: Apparatus, service: ApparatusService
+) -> ApparatusResponse:
+    """The apparatus, and what this save moved to it from the setup list."""
+    response = ApparatusResponse.model_validate(apparatus)
+    if service.setup_switch:
+        response.setup_switch = ApparatusSetupSwitch(**asdict(service.setup_switch))
+    return response
+
+
 @router.post(
     "",
     response_model=ApparatusResponse,
@@ -563,11 +575,14 @@ async def create_apparatus(
     **Permissions required:** apparatus.create or apparatus.manage
     """
     service = ApparatusService(db)
+    # Read before the call: a failed out-of-service notice rolls the session
+    # back, which expires current_user.
+    organization_id = current_user.organization_id
 
     try:
         created = await service.create_apparatus(
             apparatus_data=apparatus_data,
-            organization_id=current_user.organization_id,
+            organization_id=organization_id,
             created_by=current_user.id,
         )
     except ValueError as e:
@@ -576,13 +591,14 @@ async def create_apparatus(
         )
 
     # Reload with relations
-    return ensure_found(
+    apparatus = ensure_found(
         await service.get_apparatus(
             apparatus_id=created.id,
-            organization_id=current_user.organization_id,
+            organization_id=organization_id,
         ),
         "Apparatus",
     )
+    return _with_setup_switch(apparatus, service)
 
 
 @router.get("/summary", response_model=ApparatusFleetSummary, tags=["Apparatus"])
@@ -3773,7 +3789,7 @@ async def update_apparatus(
         organization_id=organization_id,
     )
 
-    return apparatus
+    return _with_setup_switch(ensure_found(apparatus, "Apparatus"), service)
 
 
 @router.delete(

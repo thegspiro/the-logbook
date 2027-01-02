@@ -275,6 +275,16 @@ export interface Apparatus {
   apparatusType?: ApparatusType;
   statusRecord?: ApparatusStatus;
   requiredEvocLevel?: EvocLevelListItem;
+
+  /** Sent only by the create or update that made the switch. */
+  setupSwitch?: ApparatusSetupSwitch | null;
+}
+
+/** What moved to an apparatus from its record on the setup list. */
+export interface ApparatusSetupSwitch {
+  templates: number;
+  shifts: number;
+  standingShifts: number;
 }
 
 export interface ApparatusListItem {
