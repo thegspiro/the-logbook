@@ -1809,7 +1809,7 @@ up** for Follow up with a key), so they usually all fit.
 
 ## External Integrations
 
-**Where to find it:** **Administration → Forms & Comms → Integrations**. You
+**Where to find it:** **Administration → Organization Settings → Integrations**. You
 need full settings access, and the Integrations module must be on.
 
 External integrations connect The Logbook to other services. They are

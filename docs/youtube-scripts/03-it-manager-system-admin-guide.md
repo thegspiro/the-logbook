@@ -805,7 +805,8 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > `03-admin-16-historical-import`, which follows the app, not the narration
 > below:
 >
-> - The card is at the top of the **Integrations** page, not the dashboard.
+> - The card is among the others on the **Integrations** page, under **Data**
+>   (2027-01-02; it was a panel at the top), not on the dashboard.
 > - Shift and on-call rows do not become one batch a month. They go to review
 >   in batches of whole months, packed to about 5,000 rows each, so the demo
 >   file's 7,360 rows make two.

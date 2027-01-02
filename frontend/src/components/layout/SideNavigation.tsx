@@ -726,16 +726,6 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
               ...(isModuleOn('links')
                 ? [{ label: 'Short Links', path: '/links', icon: Link2, anyPermission: [...LINKS_ENTRY_PERMISSIONS] }]
                 : []),
-              ...(isModuleOn('integrations')
-                ? [
-                    {
-                      label: 'Integrations',
-                      path: '/integrations',
-                      icon: Plug,
-                      anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS],
-                    },
-                  ]
-                : []),
             ],
           } as NavItem,
           ...(isModuleOn('reports')
@@ -766,6 +756,16 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 icon: Shield,
                 permission: 'positions.manage_permissions',
               },
+              ...(isModuleOn('integrations')
+                ? [
+                    {
+                      label: 'Integrations',
+                      path: '/integrations',
+                      icon: Plug,
+                      anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS],
+                    },
+                  ]
+                : []),
               // Behind no module: every deployment publishes /privacy and /terms.
               {
                 label: 'Legal Documents',

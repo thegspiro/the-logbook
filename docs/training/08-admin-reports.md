@@ -2593,7 +2593,7 @@ page is off, there is no feed and no link to one.
 **Who can open it:** officers with **integrations.manage** ("Manage third-party
 integrations"), with the **External Integrations** module turned on.
 
-Open **Administration > Forms & Comms > Integrations** to connect The Logbook
+Open **Administration > Organization Settings > Integrations** to connect The Logbook
 to other systems. Each integration is covered in
 [Integrations](./16-integrations.md).
 
@@ -5410,6 +5410,8 @@ have moved, been renamed or work differently.
   **Administration** part of the menu _(2026-12-30)_. Finance setup and approvals are
   under **Finance Administration**; Short Links is under **Forms & Comms**; Legal
   Documents is under **Organization Settings**. The pages' addresses did not change.
+- **Integrations** is under **Organization Settings**, not **Forms & Comms**
+  _(2027-01-02)_. The page's address did not change.
 - **Contact Visibility and Membership IDs** are under **Members →
   Administration → Settings**, not Organization Settings. Old links still arrive
   at them.

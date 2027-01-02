@@ -77,7 +77,7 @@ describe('Integrations navigation', () => {
     const { unmount } = renderWithRouter(
       <SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
     );
-    await user.click(screen.getByRole('button', { name: 'Forms & Comms' }));
+    await user.click(screen.getByRole('button', { name: 'Organization Settings' }));
     expect(Boolean(screen.queryByRole('link', { name: 'Integrations' }))).toBe(visible);
     unmount();
 

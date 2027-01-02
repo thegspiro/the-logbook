@@ -55,7 +55,7 @@ Most members never open this page. The parts a member may meet are the
 <!-- video: 03-admin-06-integrations.mp4 -->
 <!-- /video -->
 
-Open **Administration → Forms & Comms → Integrations**. The menu entry appears
+Open **Administration → Organization Settings → Integrations**. The menu entry appears
 only when the Integrations module is turned on for your department.
 
 Who can do what:
@@ -1116,7 +1116,8 @@ delivery and whether it worked.
 the system the department used before The Logbook: shifts on a unit, on-call
 (recall) time, training and administrative hours, from one CSV export (up to
 200,000 rows or 40 MB). Only the **IT Manager** can open it by default
-(`integrations.historical_import`).
+(`integrations.historical_import`). Its card sits with the other integrations,
+under **Data**; select **Open** _(2027-01-02; it was a panel above them)_.
 
 1. **Upload** the export and name the source system. Use the same name every
    time; rows already brought in are then recognised and skipped. Times in
@@ -2281,7 +2282,7 @@ in Slack. He also wants members to see their shifts in their own calendars.
 
 ### Part 1: Connecting Slack (Monday Morning)
 
-1. Steve opens **Administration → Forms & Comms → Integrations**.
+1. Steve opens **Administration → Organization Settings → Integrations**.
 2. He finds **Slack** in the Messaging category and selects **Connect**.
 3. In another browser tab, he opens Oakville FD's Slack workspace settings. He
    creates an incoming webhook for the `#department-alerts` channel and copies
