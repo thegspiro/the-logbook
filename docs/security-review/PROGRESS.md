@@ -91,6 +91,18 @@ denial's own instruction. **PR #5989 is fully green, clean and
 thread-clear and needs a maintainer's direct merge (or a session whose
 auto-mode permits arming auto-merge).**
 
+**Watchdog tend (2027-01-02, ~05:32 UTC):** this same session, woken by
+`check_suite.completed` on the head this tend's own bookkeeping commit
+produced (`08643197460d81947ded42ca0d0b6779968062e0`). All 25 check-runs
+`success`, `mergeable: true`, `mergeable_state: clean`,
+`ccr/review_threads` `[]`, both Codex reviews completed with no findings.
+Nothing here differs in substance from the ~05:04 tend above — this is
+the same green/clean/thread-clear state, carried forward onto the new
+head that tend's own commit produced — so per that tend's own reasoning
+and the skill's "don't retry the call in a loop" guidance, auto-merge was
+not re-attempted. **PR #5989 is unchanged: fully green, clean and
+thread-clear, still needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 25, Messaging & notifications,
 pass 20, PR #5966), preserved for history</summary>
