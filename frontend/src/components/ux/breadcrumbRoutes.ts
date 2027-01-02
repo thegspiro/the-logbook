@@ -122,6 +122,11 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
     label: 'Historical Data Import',
     permissions: ['integrations.historical_import'],
   },
+  // Likewise: title case would give "Mysql Database".
+  '/integrations/mysql-database': {
+    label: 'MySQL Database',
+    permissions: ['integrations.historical_import'],
+  },
   '/inventory': { permissions: ['inventory.manage'] },
   '/ip-security': { permissions: ['security.manage', 'settings.manage'] },
   '/learning': {},

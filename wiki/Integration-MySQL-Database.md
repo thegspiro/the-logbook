@@ -1,0 +1,45 @@
+# MySQL Database
+
+**Integrations → MySQL Database** reads another application's MySQL or MariaDB
+database, for a department running The Logbook and that application at the same
+time while it moves over. Traffic is one way: nothing is ever written to the
+other application.
+
+The step-by-step guide for administrators is in the training guide,
+[MySQL Database: Another Application's Records](../docs/training/16-integrations.md#mysql-database-another-applications-records).
+This page covers how it works.
+
+## Access
+
+| Action                         | Permission                                                     |
+| ------------------------------ | -------------------------------------------------------------- |
+| Connect, change, disconnect    | `integrations.manage`, and entering your own password again    |
+| Open the page, look at a table | `integrations.historical_import` (IT Manager only, by default) |
+
+## How the connection is made
+
+- **Read-only, whatever the login allows.** The session runs
+  `SET SESSION TRANSACTION READ ONLY` before anything else, so the other server
+  refuses a write with error 1792. Every statement is a `SELECT` or `SHOW`
+  written in `outside_database.py`. No SQL comes from a user, and table and
+  column names are used only after they were found in `information_schema`.
+- **Encrypted, or not at all.** A server that does not offer TLS is refused
+  before the login is sent. The driver would otherwise continue in plain text.
+- **The name is looked up once**, and the connection is made to that answer.
+  Private addresses are refused unless the operator sets
+  `OUTSIDE_DATABASE_ALLOW_PRIVATE_ADDRESS=true`; cloud-metadata addresses are
+  always refused.
+- **The password** is stored encrypted, never returned by the API, and has to
+  be entered again when the server address, port or username changes.
+- **Limits:** 15 seconds to connect, 30 seconds for each query, 300 tables,
+  5 example rows.
+
+## API
+
+Mounted at `/api/v1/integrations/outside-database`:
+
+| Route              | What it does                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `GET /`            | Whether a connection is set up, and to which server                                              |
+| `POST /look`       | Tables and columns, the address the other server sees, and whether the login can write           |
+| `POST /look/table` | One table's row count and first rows (audited as `integration.outside_table_viewed`; not stored) |

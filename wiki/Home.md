@@ -121,6 +121,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Salesforce](Integration-Salesforce)** - Bidirectional CRM sync
 - **[Cal.com](Integration-Calcom)**, **[Documenso](Integration-Documenso)**, **[PayPal](Integration-PayPal)** and **[Zeffy](Integration-Zeffy)**
 - **[Claude (MCP)](Integration-Claude-MCP)** - Letting Claude read department records
+- **[MySQL Database](Integration-MySQL-Database)** - Reading another application's database during a transition
 - **[Historical Data Import](Integration-Historical-Data-Import)** and **[Scheduling History Import](Scheduling-History-Import)**
 
 ### 🔐 Security

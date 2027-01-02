@@ -1946,6 +1946,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['integrations.historical_import'],
     expectText: 'Historical Data Import',
   },
+  {
+    path: '/integrations/mysql-database',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['integrations.historical_import'],
+    expectText: 'Prepare the other server',
+  },
   { path: '/admin/public-portal', maxSmallTargets: 0, maxTinyText: 0, permissions: ['settings.manage'] },
   {
     path: '/admin/public-website',

@@ -160,6 +160,18 @@ async def test_integration_connection(integration: Integration) -> str:
         except Microsoft365Error as exc:
             raise Exception(str(exc)) from exc
 
+    if itype == "mysql-database":
+        from app.services.integration_services.outside_database import (
+            OutsideDatabaseError,
+            check_outside_database,
+        )
+
+        # Hand-written messages, re-raised bare like the directories' above.
+        try:
+            return await check_outside_database(integration)
+        except OutsideDatabaseError as exc:
+            raise Exception(str(exc)) from exc
+
     if itype == "ical":
         return "iCal feeds are read-only — no connection test needed"
 

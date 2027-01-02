@@ -813,6 +813,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
   },
   {
+    path: '/integrations/mysql-database',
+    source: 'src/modules/integrations/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
     path: '/integrations/historical-import/:importId',
     source: 'src/modules/integrations/routes.tsx',
     coverage: 'exempt',

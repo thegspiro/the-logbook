@@ -1010,6 +1010,77 @@ describe('IntegrationsPage', () => {
     });
   });
 
+  describe('MySQL Database', () => {
+    const mysql = {
+      id: 'my-1',
+      organization_id: 'org-1',
+      integration_type: 'mysql-database',
+      name: 'MySQL Database',
+      description: "Look inside another application's MySQL database",
+      category: 'Data',
+      status: 'available' as const,
+      config: {},
+      enabled: false,
+      contains_phi: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    };
+
+    it('connects with the strictest encryption unless another is chosen', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([mysql]);
+      mockConnectIntegration.mockResolvedValue({ ...mysql, status: 'connected', enabled: true });
+
+      renderPage();
+      const card = await screen.findByTestId('integration-card-mysql-database');
+      await user.click(within(card).getByText('Connect'));
+      await user.type(screen.getByLabelText('Server address'), 'db.example.org');
+      await user.type(screen.getByLabelText('Database name'), 'rescue_app');
+      await user.type(screen.getByLabelText('Username'), 'reader');
+      await user.type(screen.getByLabelText('Password'), 'long one');
+      await user.click(screen.getByTestId('connect-submit'));
+
+      expect(mockConnectIntegration).toHaveBeenCalledWith('my-1', {
+        host: 'db.example.org',
+        port: '3306',
+        database: 'rescue_app',
+        username: 'reader',
+        password: 'long one',
+        tls_mode: 'verify',
+        ca_certificate: '',
+      });
+    });
+
+    it('will not save a new server address without its password', async () => {
+      const user = userEvent.setup();
+      const connected = {
+        ...mysql,
+        status: 'connected' as const,
+        enabled: true,
+        config: { host: 'db.example.org', port: 3306, database: 'rescue_app', username: 'reader', tls_mode: 'verify' },
+      };
+      mockGetIntegrations.mockResolvedValue([connected]);
+      mockUpdateIntegration.mockResolvedValue(connected);
+
+      renderPage();
+      const card = await screen.findByTestId('integration-card-mysql-database');
+      await user.click(within(card).getByRole('button', { name: 'MySQL Database settings' }));
+      const host = screen.getByLabelText('Server address');
+      expect(host).toHaveValue('db.example.org');
+      await user.clear(host);
+      await user.type(host, 'new.example.org');
+      await user.click(screen.getByTestId('settings-submit'));
+      expect(mockUpdateIntegration).not.toHaveBeenCalled();
+
+      await user.type(screen.getByLabelText('Password'), 'typed again');
+      await user.click(screen.getByTestId('settings-submit'));
+      expect(mockUpdateIntegration).toHaveBeenCalledWith(
+        'my-1',
+        expect.objectContaining({ host: 'new.example.org', password: 'typed again' })
+      );
+    });
+  });
+
   // These forms open only from Connect, on a card that is not connected, and a
   // stored secret is never sent back. So a placeholder claiming a key is
   // already stored was false on every first connection.

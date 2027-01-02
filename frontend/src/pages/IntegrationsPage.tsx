@@ -78,6 +78,13 @@ import { formatDateTime } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import { MySQLDatabaseForm } from './integrations/outsideDatabase/MySQLDatabaseForm';
+import {
+  MYSQL_DATABASE_TYPE,
+  mysqlConfigFromForm,
+  mysqlFormFrom,
+  mysqlNeedsPassword,
+} from './integrations/outsideDatabase/mysqlDatabaseConfig';
 
 /** The events a Generic Webhook can be sent (backend WEBHOOK_EVENT_TYPES). */
 const WEBHOOK_EVENT_OPTIONS = [
@@ -125,6 +132,12 @@ const INTEGRATION_UI: Record<string, { icon: React.ReactNode; color: string; bgC
     color: 'text-emerald-700 dark:text-emerald-400',
     bgColor: 'bg-emerald-500/10',
     features: ['Member import', 'Training export', 'Inventory export'],
+  },
+  'mysql-database': {
+    icon: <Database className="h-6 w-6" />,
+    color: 'text-sky-700 dark:text-sky-400',
+    bgColor: 'bg-sky-500/10',
+    features: ['Reads only', 'Encrypted connection', 'For running two systems at once'],
   },
   'historical-import': {
     icon: <History className="h-6 w-6" />,
@@ -384,6 +397,7 @@ const CONFIG_TYPES = new Set([
   'claude-mcp',
   'google-workspace',
   'microsoft-365',
+  'mysql-database',
 ]);
 
 // Connected by a provider sign-in rather than a form: the card body
@@ -558,6 +572,7 @@ const IntegrationsPage: React.FC = () => {
   const [paypalAutoApply, setPaypalAutoApply] = useState(true);
   const [paypalMeUrl, setPaypalMeUrl] = useState('');
   const [paypalAccountEmail, setPaypalAccountEmail] = useState('');
+  const [mysqlForm, setMysqlForm] = useState(() => mysqlFormFrom({}));
   const [zeffyApiKey, setZeffyApiKey] = useState('');
   const [zeffyWebhookSecret, setZeffyWebhookSecret] = useState('');
   const [mcpAccessMode, setMcpAccessMode] = useState<'read_only' | 'read_write'>('read_only');
@@ -792,6 +807,7 @@ const IntegrationsPage: React.FC = () => {
     setPaypalAutoApply(stored['auto_apply_payments'] !== false);
     setPaypalMeUrl(typeof stored['paypal_me_url'] === 'string' ? stored['paypal_me_url'] : '');
     setPaypalAccountEmail(typeof stored['account_email'] === 'string' ? stored['account_email'] : '');
+    setMysqlForm(mysqlFormFrom(stored));
     setZeffyApiKey('');
     setZeffyWebhookSecret('');
     // Every switch on this add-on defaults to off; reopening the form on a
@@ -904,6 +920,8 @@ const IntegrationsPage: React.FC = () => {
           api_key: zeffyApiKey.trim() || undefined,
           webhook_secret: zeffyWebhookSecret.trim() || undefined,
         };
+      case MYSQL_DATABASE_TYPE:
+        return mysqlConfigFromForm(mysqlForm);
       case 'google-workspace':
         return {
           service_account_key: gwsServiceAccountKey || undefined,
@@ -1032,6 +1050,10 @@ const IntegrationsPage: React.FC = () => {
           ? { baseUrl: documensoBaseUrl, credential: documensoApiToken, noun: 'token' }
           : null;
     if (salesforceCredentialsMismatched(integration.integration_type)) return;
+    if (integration.integration_type === MYSQL_DATABASE_TYPE && mysqlNeedsPassword(mysqlForm, integration.config)) {
+      toast.error('Enter the password again when you change the server address, port or username.');
+      return;
+    }
     if (baseUrlCredential) {
       const storedBaseUrl = integration.config?.['api_base_url'];
       const newBaseUrl = baseUrlCredential.baseUrl.trim();
@@ -2666,6 +2688,9 @@ const IntegrationsPage: React.FC = () => {
           </div>
         );
 
+      case MYSQL_DATABASE_TYPE:
+        return <MySQLDatabaseForm value={mysqlForm} onChange={setMysqlForm} editing={editingSettings} />;
+
       default:
         return null;
     }
@@ -2872,6 +2897,15 @@ const IntegrationsPage: React.FC = () => {
                       <span>Open</span>
                     </RouterLink>
                   )}
+                  {integration.integration_type === MYSQL_DATABASE_TYPE && canImportHistory && (
+                    <RouterLink
+                      to="/integrations/mysql-database"
+                      aria-label={`Open ${integration.name}`}
+                      className="touch:min-h-11 flex items-center rounded-lg bg-indigo-600/20 px-4 py-1.5 text-sm text-indigo-700 transition-colors hover:bg-indigo-600/30"
+                    >
+                      <span>Open</span>
+                    </RouterLink>
+                  )}
                   {integration.status !== 'coming_soon' && !historicalImport && canManage && (
                     <RouterLink
                       to={`/integrations/${integration.id}`}
@@ -2901,6 +2935,7 @@ const IntegrationsPage: React.FC = () => {
                         integration.integration_type === 'ical' ||
                         integration.integration_type === 'generic-webhook' ||
                         integration.integration_type === 'zeffy' ||
+                        integration.integration_type === MYSQL_DATABASE_TYPE ||
                         integration.integration_type === 'paypal' ||
                         integration.integration_type === 'calcom' ||
                         integration.integration_type === 'documenso' ||
@@ -3562,13 +3597,15 @@ const IntegrationsPage: React.FC = () => {
                                     ? 'Saved settings apply to the next payment PayPal reports. The webhook address does not change.'
                                     : selectedIntegration.integration_type === 'zeffy'
                                       ? 'A new key or signing secret is used from the next sync or webhook message. Linked campaigns and the webhook address do not change.'
-                                      : selectedIntegration.integration_type === 'calcom'
-                                        ? 'A new key or base URL is used from the next booking lookup, and a new webhook secret from the next message Cal.com sends. The webhook address does not change.'
-                                        : selectedIntegration.integration_type === 'salesforce'
-                                          ? 'Saved settings apply from the next sync. The connected org does not change: to move to another org, disconnect and connect again.'
-                                          : selectedIntegration.integration_type === 'documenso'
-                                            ? 'A new token or base URL is used from the next request to Documenso, and a new webhook secret from the next message Documenso sends. The webhook address does not change.'
-                                            : "Saved settings apply to the next request a client makes. The service key and members' connections are kept."
+                                      : selectedIntegration.integration_type === MYSQL_DATABASE_TYPE
+                                        ? 'Saved settings are used the next time The Logbook reads the other database.'
+                                        : selectedIntegration.integration_type === 'calcom'
+                                          ? 'A new key or base URL is used from the next booking lookup, and a new webhook secret from the next message Cal.com sends. The webhook address does not change.'
+                                          : selectedIntegration.integration_type === 'salesforce'
+                                            ? 'Saved settings apply from the next sync. The connected org does not change: to move to another org, disconnect and connect again.'
+                                            : selectedIntegration.integration_type === 'documenso'
+                                              ? 'A new token or base URL is used from the next request to Documenso, and a new webhook secret from the next message Documenso sends. The webhook address does not change.'
+                                              : "Saved settings apply to the next request a client makes. The service key and members' connections are kept."
                               : activation
                                 ? 'Activating turns this feature on for your organization. You can deactivate it at any time.'
                                 : 'Connecting turns this integration on for your organization. You can disconnect it at any time.'}

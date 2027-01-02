@@ -20,6 +20,7 @@ const HistoricalImportPage = lazyWithRetry(
 const HistoricalImportDetailPage = lazyWithRetry(
   () => import('../../pages/integrations/historicalImport/HistoricalImportDetailPage')
 );
+const OutsideDatabasePage = lazyWithRetry(() => import('../../pages/integrations/outsideDatabase/OutsideDatabasePage'));
 
 export const INTEGRATIONS_ENTRY_PERMISSIONS = ['integrations.manage', 'integrations.mcp_keys'] as const;
 
@@ -67,6 +68,20 @@ export const getIntegrationsRoutes = () => {
           >
             <Suspense fallback={null}>
               <HistoricalImportDetailPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/integrations/mysql-database"
+        element={
+          <ProtectedRoute
+            requiredModule="integrations"
+            moduleLabel="Integrations"
+            requiredPermission="integrations.historical_import"
+          >
+            <Suspense fallback={null}>
+              <OutsideDatabasePage />
             </Suspense>
           </ProtectedRoute>
         }

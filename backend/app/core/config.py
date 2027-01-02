@@ -426,6 +426,13 @@ class Settings(BaseSettings):
     # signed requests at any internal service. Cloud-metadata hosts stay
     # blocked either way.
     S3_ALLOW_PRIVATE_ENDPOINT: bool = False
+    # Explicit operator risk acceptance: allow the MySQL Database integration
+    # to connect to a private address (the same building, or a VPN). A
+    # department administrator types the address, not the operator, so the
+    # default stays closed: open, it lets that administrator reach any MySQL
+    # server on this network they hold a login for. Cloud-metadata addresses
+    # stay blocked either way.
+    OUTSIDE_DATABASE_ALLOW_PRIVATE_ADDRESS: bool = False
     # The self-hosted S3/MinIO endpoints a department may store files at,
     # comma-separated (e.g. ``http://minio:9000,https://s3.example.org``).
     # Owner decision 2026-11-01 (clarified 2026-11-03): a custom endpoint is

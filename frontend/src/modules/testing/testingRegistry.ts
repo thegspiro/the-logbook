@@ -1706,6 +1706,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         module: 'integrations',
       },
       {
+        path: '/integrations/mysql-database',
+        label: "MySQL Database — another application's tables",
+        permission: 'integrations.historical_import',
+        module: 'integrations',
+        note: 'IT Manager only by default',
+      },
+      {
         path: '/claude/authorize',
         label: 'Connect Claude (consent)',
         module: 'integrations',

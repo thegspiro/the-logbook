@@ -37,16 +37,17 @@ Most members never open this page. The parts a member may meet are the
 10. [Calendar Integrations](#calendar-integrations)
 11. [Messaging Integrations](#messaging-integrations)
 12. [Historical Data Import](#historical-data-import)
-13. [Weather Alerts](#weather-alerts)
-14. [EMS & Fire Reporting](#ems--fire-reporting)
-15. [Generic Webhooks](#generic-webhooks)
-16. [NFC ID Cards](#nfc-id-cards-tap-in-attendance)
-17. [Training Provider Integrations](#training-provider-integrations)
-18. [Claude (MCP)](#claude-mcp-asking-questions-of-your-logbook)
-19. [Monitoring Integration Health](#monitoring-integration-health)
-20. [Troubleshooting](#troubleshooting)
-21. [Realistic Example](#realistic-example-connecting-slack-and-the-shift-feed)
-22. [If You Learned an Older Version](#if-you-learned-an-older-version)
+13. [MySQL Database: Another Application's Records](#mysql-database-another-applications-records)
+14. [Weather Alerts](#weather-alerts)
+15. [EMS & Fire Reporting](#ems--fire-reporting)
+16. [Generic Webhooks](#generic-webhooks)
+17. [NFC ID Cards](#nfc-id-cards-tap-in-attendance)
+18. [Training Provider Integrations](#training-provider-integrations)
+19. [Claude (MCP)](#claude-mcp-asking-questions-of-your-logbook)
+20. [Monitoring Integration Health](#monitoring-integration-health)
+21. [Troubleshooting](#troubleshooting)
+22. [Realistic Example](#realistic-example-connecting-slack-and-the-shift-feed)
+23. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
 
@@ -115,6 +116,7 @@ search", as if none existed.
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
 | **Payments**       | Zeffy              | Reads donations, event tickets and memberships sold through Zeffy into fundraising and dues      |
+| **Data**           | MySQL Database     | Looks inside another application's database while the department runs both; reads only           |
 | **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event or shift is created                        |
 | **Safety**         | NWS Weather Alerts | Shows severe weather alerts for your zone on the dashboard, in the bell or by email              |
 | **Access Control** | NFC ID Cards       | ID cards with a tap-in chip, and a check-in station that reads them                              |
@@ -1452,6 +1454,80 @@ scheduling reports see anyone's. See
 [Member Profiles](./01-membership.md#member-profiles). Imported training
 appears in the member's training records, and administrative hours in their
 **Administrative Hours**.
+
+## MySQL Database: Another Application's Records
+
+For a department that runs The Logbook and another application at the same time
+while it moves over. The Logbook connects to the other application's MySQL (or
+MariaDB) database and shows what is in it. It only reads. Nothing is written to
+the other application, and looking saves nothing in The Logbook.
+
+**Who can do this:** connecting needs **Manage integrations**. Opening the page
+needs the historical import permission, which only the IT Manager has by
+default, because the example values are another system's personal records.
+
+### What the other server needs
+
+Give these steps to whoever runs the other application's server. The same list,
+with your database's name filled in, is on the page under **Prepare the other
+server**.
+
+1. **Accept only The Logbook.** In that server's firewall, allow the MySQL port
+   (usually 3306) from The Logbook's address and from nowhere else on the
+   internet. After the first connection, the page shows the address the other
+   server sees. If your internet provider changes your address from time to
+   time, the rule has to be changed with it.
+2. **Offer an encrypted connection.** The Logbook refuses to send the login
+   without one. MySQL 5.7 and later offer it by default. Copy the file `ca.pem`
+   from MySQL's data folder and paste it into the connection settings.
+3. **Make a login that can only read.** The page has the two commands to run.
+
+If the only login you can get is also able to change data, it will work. The
+Logbook puts its connection in MySQL's read-only mode, so the other server
+refuses any change sent over it, and the page warns you that the login could do
+more.
+
+### Connecting
+
+1. Open **Administration → Organization Settings → Integrations** and press
+   **Connect** on **MySQL Database**.
+2. Enter the server address (a name or an IP address, with no `http://`), the
+   port, the database name, the username and the password. The password is
+   stored encrypted and is never shown again. Do not send it by email or chat.
+3. Choose the encryption setting:
+
+   | Setting                           | Use it when                                                                                                           |
+   | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+   | Check certificate and server name | The server has a certificate from a public authority, or from a hosting company whose certificate you paste           |
+   | Check the certificate only        | The server made its own certificate, as MySQL does by default. Paste its `ca.pem`                                     |
+   | Encrypt without checking          | You cannot get the certificate. The password is encrypted, but The Logbook cannot tell if it reached the right server |
+
+4. Press **Connect**, then **Test**. The message says how many tables were
+   found, or what to fix.
+
+Changing the server address, port or username later asks for the password
+again, so a saved password is never sent to a different server.
+
+### Looking inside
+
+Press **Open** on the card, then **Look inside**. The page lists each table with
+its number of rows and columns. Open a table to see every column with a few
+example values. Columns named like a password, a date of birth or a Social
+Security number say only that they are filled in, and pictures are not read.
+Each look is recorded in the audit log.
+
+### When it does not connect
+
+| Message                                       | What to do                                                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nothing answered                              | Check the address and port, and that the firewall lets The Logbook in                                                                                              |
+| Does not accept connections from this address | Allow the address the message names, for that user                                                                                                                 |
+| Refused the username or password              | Enter them again. MySQL gives the same answer when the user is allowed only from another address                                                                   |
+| The certificate does not name the server      | Choose **Check the certificate only** and paste `ca.pem`                                                                                                           |
+| Does not offer an encrypted connection        | Turn on TLS for MySQL on that server                                                                                                                               |
+| Is a private network address                  | The server is in your building or on a VPN. Whoever runs The Logbook's server can allow that with the `OUTSIDE_DATABASE_ALLOW_PRIVATE_ADDRESS` environment setting |
+
+---
 
 ## Weather Alerts
 

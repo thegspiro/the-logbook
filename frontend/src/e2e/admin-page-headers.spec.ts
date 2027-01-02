@@ -136,6 +136,7 @@ const PAGES: [string, string][] = [
   [`/inventory/admin/clearances/${RECORD_ID}`, 'Departure clearance'],
   ['/integrations/historical-import', 'Historical Data Import'],
   [`/integrations/historical-import/${RECORD_ID}`, 'Historical Import'],
+  ['/integrations/mysql-database', 'MySQL Database'],
   [`/integrations/${RECORD_ID}`, 'Integration'],
   ['/communications/member-emails/opt-outs', 'Member Email Opt-Outs'],
   [`/admin-hours/categories/${RECORD_ID}/qr-code`, 'Admin Hours QR Code'],
@@ -239,6 +240,14 @@ Object.assign(EMPTY_BY_PATH, {
     outcomes: [],
   },
   '/api/v1/integrations/historical-imports': { imports: [] },
+  '/api/v1/integrations/outside-database': {
+    connected: true,
+    host: 'db.example.org',
+    port: 3306,
+    database: 'rescue_app',
+    username: 'logbook_reader',
+    tls_mode: 'verify_ca',
+  },
 });
 
 /**

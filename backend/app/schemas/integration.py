@@ -5,12 +5,14 @@ Request/response schemas for the integrations API.
 Includes per-integration-type config schemas with strict validation.
 """
 
+import ipaddress
 import json
 import re
+import ssl
 from datetime import date, datetime
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
 from app.core.utils import list_within_detail_limit
@@ -639,6 +641,103 @@ class Microsoft365Config(BaseModel):
         return groups
 
 
+_HOST_RE = re.compile(
+    r"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$"
+)
+# One or two certificates are a few KB; a provider's whole bundle (Amazon RDS's
+# is about 165 KB) still fits.
+MAX_CA_CERTIFICATE_BYTES = 256 * 1024
+
+
+class MySQLDatabaseConfig(BaseModel):
+    """Another application's MySQL database, read and never written.
+
+    See ``app/services/integration_services/outside_database.py`` for what the
+    connection will and will not do.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    host: str
+    port: int = Field(default=3306, ge=1, le=65535)
+    database: str = Field(min_length=1, max_length=64)
+    username: str = Field(min_length=1, max_length=128)
+    # Stored encrypted; blank keeps the saved one.
+    password: str = Field(default="", max_length=256)
+    tls_mode: Literal["verify", "verify_ca", "encrypt_only"] = "verify"
+    # A certificate is public; its private key is not, and is refused.
+    ca_certificate: str = ""
+
+    @field_validator("host")
+    @classmethod
+    def _check_host(cls, value: str) -> str:
+        cleaned = value.strip().rstrip(".").lower()
+        try:
+            return str(ipaddress.ip_address(cleaned))
+        except ValueError:
+            pass
+        if not _HOST_RE.match(cleaned):
+            raise ValueError(
+                "enter only the server's name or IP address, such as "
+                "db.example.org, with no http:// and no port"
+            )
+        return cleaned
+
+    @field_validator("database", "username")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("this is required")
+        if any(ord(ch) < 32 for ch in cleaned):
+            raise ValueError("this contains control characters")
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str) -> str:
+        # The MySQL driver encodes the password as latin-1.
+        try:
+            value.encode("latin-1")
+        except UnicodeEncodeError:
+            raise ValueError("use only Latin letters, numbers and symbols") from None
+        return value
+
+    @field_validator("ca_certificate")
+    @classmethod
+    def _check_certificate(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            return ""
+        if len(cleaned.encode("utf-8")) > MAX_CA_CERTIFICATE_BYTES:
+            raise ValueError("this is too large to be a CA certificate")
+        if "PRIVATE KEY" in cleaned:
+            raise ValueError(
+                "this contains a private key. Paste only the certificate, "
+                "usually a file named ca.pem"
+            )
+        try:
+            ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(
+                cadata=cleaned
+            )
+        except (ssl.SSLError, ValueError):
+            raise ValueError(
+                "paste the whole certificate, from BEGIN CERTIFICATE to "
+                "END CERTIFICATE"
+            ) from None
+        return cleaned
+
+    @model_validator(mode="after")
+    def _certificate_for_mode(self) -> "MySQLDatabaseConfig":
+        if self.tls_mode == "verify_ca" and not self.ca_certificate:
+            raise ValueError(
+                "Paste the server's CA certificate, or choose another "
+                "encryption setting"
+            )
+        return self
+
+
 # Map integration_type → config schema for strict validation
 INTEGRATION_CONFIG_SCHEMAS: Dict[str, type[BaseModel]] = {
     "slack": SlackConfig,
@@ -661,6 +760,7 @@ INTEGRATION_CONFIG_SCHEMAS: Dict[str, type[BaseModel]] = {
     "claude-mcp": ClaudeMcpConfig,
     "google-workspace": GoogleWorkspaceConfig,
     "microsoft-365": Microsoft365Config,
+    "mysql-database": MySQLDatabaseConfig,
 }
 
 # Fields in config that contain secrets and should be stored encrypted

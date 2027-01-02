@@ -1488,6 +1488,7 @@ switched on under Settings → Modules.
 | `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `integrations.manage`                                |
 | `/integrations/historical-import`           | Historical Data Import — upload a previous system's export       | `integrations.historical_import`                     |
 | `/integrations/historical-import/:importId` | Historical Data Import — columns, sorting, shift batches, log    | `integrations.historical_import`                     |
+| `/integrations/mysql-database`              | MySQL Database — look at another application's tables            | `integrations.historical_import`                     |
 | `/claude/authorize`                         | Connect Claude (consent)                                         | Authenticated                                        |
 | `/claude/connections`                       | My Claude connections                                            | Authenticated                                        |
 

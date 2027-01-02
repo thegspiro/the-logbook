@@ -79,6 +79,10 @@ from app.services.integration_services.microsoft_365_service import (
     client_secret_days_left,
     client_secret_warning_level,
 )
+from app.services.integration_services.outside_database import (
+    DEFAULT_MYSQL_PORT,
+    MYSQL_DATABASE_TYPE,
+)
 from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_timezone import resolve_org_today
 from app.utils.url_validator import validate_integration_url
@@ -152,6 +156,17 @@ INTEGRATION_CATALOG: list[_CatalogEntry] = [
         "name": "Discord",
         "description": "Post updates to Discord servers for volunteer department communication.",
         "category": "Messaging",
+        "status": "available",
+    },
+    {
+        "integration_type": "mysql-database",
+        "name": "MySQL Database",
+        "description": (
+            "Look inside another application's MySQL database while the "
+            "department runs both. The Logbook only reads it: nothing is ever "
+            "written to the other application."
+        ),
+        "category": "Data",
         "status": "available",
     },
     {
@@ -837,6 +852,7 @@ _CREDENTIALS_REQUIRED_TO_CONNECT: dict[str, tuple[str, ...]] = {
     "calcom": ("api_key",),
     "salesforce": ("client_id", "client_secret"),
     "microsoft-365": ("client_id",),
+    "mysql-database": ("password",),
 }
 
 
@@ -862,6 +878,13 @@ _FIELD_LABELS: dict[str, str] = {
     "api_token": "API Token",
     "webhook_secret": "Webhook Secret",
     "refresh_token": "Refresh Token",
+    "host": "Server address",
+    "port": "Port",
+    "database": "Database name",
+    "username": "Username",
+    "password": "Password",
+    "tls_mode": "Encryption",
+    "ca_certificate": "CA certificate",
 }
 
 # Where one integration's form words a setting differently from the default.
@@ -1008,6 +1031,34 @@ def _require_credentials_for_environment_change(
             detail=(
                 "Changing PayPal between sandbox and live needs the Client ID "
                 "and Client Secret of that environment's app"
+            ),
+        )
+
+
+def _require_password_for_server_change(
+    integration: Integration, config: dict[str, Any]
+) -> None:
+    """Refuse to send a stored database password to a different server.
+
+    The password is never echoed back, so a save that changes where it goes, or
+    whose it is, without it would hand the saved one to an address its owner
+    never gave it to. ``config`` is the validated save, so the comparison is
+    between cleaned values.
+    """
+    if integration.integration_type != MYSQL_DATABASE_TYPE:
+        return
+    if config.get("password") or not integration.get_secret("password"):
+        return
+    stored = {"port": DEFAULT_MYSQL_PORT, **(integration.config or {})}
+    if any(
+        key in config and config[key] != stored.get(key)
+        for key in ("host", "port", "username")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                "Enter the password again when you change the server address, "
+                "port or username"
             ),
         )
 
@@ -1416,6 +1467,7 @@ async def connect_integration(
     _require_credentials_for_environment_change(integration, config)
     # Validate config schema
     config = _validate_config(integration.integration_type, config)
+    _require_password_for_server_change(integration, config)
     _require_destination(integration, config)
     await _check_directory_ready(db, integration, config)
     # Validate URLs for SSRF
@@ -1642,6 +1694,7 @@ async def update_integration(
     _reject_oauth_managed_keys(integration, config)
     validation_config = {**_stored_config_for_validation(integration), **config}
     config = _validate_config(integration.integration_type, validation_config)
+    _require_password_for_server_change(integration, config)
     if integration.status == "connected":
         _require_destination(integration, config)
     await _check_directory_ready(db, integration, config)
