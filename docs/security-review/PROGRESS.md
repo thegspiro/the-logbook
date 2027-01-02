@@ -75,6 +75,22 @@ checked via `git branch -r`/`git fetch --prune` before naming it).
 Row 26 → ✅ (pending this PR's merge). Next is Feature 27 (Integrations) —
 re-check `gh api .../pulls` fresh rather than trusting this note.
 
+**Watchdog tend (2027-01-02, ~05:04 UTC):** this same session, woken by
+`check_suite.completed` on PR #5989's head (`29d482a9ac`). All 25
+check-runs `success` (`CI Success: success`), `mergeable: true`,
+`mergeable_state: clean`, `ccr/review_threads` `[]`, and Codex's own
+code-review and security-review both completed with no findings
+(`has_any_findings: false`/`null`). Every Step 0 bullet 5 precondition
+met, so this tend tried to arm auto-merge (`gh api
+repos/thegspiro/the-logbook/pulls/5989/ccr/auto_merge -X PUT -f
+merge_method=squash`). Refused, unconditionally, by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by
+GitHub — the same refusal recorded against every PR this rotation has
+opened. Not retried under a different tool or smaller step, per the
+denial's own instruction. **PR #5989 is fully green, clean and
+thread-clear and needs a maintainer's direct merge (or a session whose
+auto-mode permits arming auto-merge).**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 25, Messaging & notifications,
 pass 20, PR #5966), preserved for history</summary>
