@@ -4907,3 +4907,304 @@ CLAUDE.md requires it be accounted for rather than silently filtered past.
 
 Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
 rather than trusting this note.
+
+## Pass 20 (2026-12-31) — real delta (ack-again, per-member clear, medical clearance digest, inventory request notices, Send Log for email), 2 fixed, 1 new flag
+
+Step 0 (race guard): `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` returned zero `claude/security-review-*` heads.
+Row 25 confirmed the next `🔄`-able row in `PROGRESS.md`'s rotation table
+against a freshly fetched `origin/main` before anything else.
+
+**Baseline:** pass 19's own merge, PR #5298, `c12b48d566` (confirmed an
+ancestor of the current head). `git diff --stat c12b48d566..origin/main`
+restricted to this feature's declared files, then full reads of every file it
+names, plus a repo-wide search for anything new that touches
+`NotificationTrigger`/`EmailTemplateType`/`SMSService`/`notification_rules`
+(the mechanism, not the file list, is what Pitfalls #18/#19 are checked
+against) — this is how `notification_push.py` and
+`medical_clearance_digest_service.py`/`inventory_request_notifications.py`
+(both outside this feature's own files, but built on its shared infra) were
+found and reviewed; the task's given file list did not name them, consistent
+with the instruction to re-enumerate rather than trust it.
+
+Real delta, all already built and tested before this pass began (owner
+decisions 2026-12-14 through 2026-12-26): a per-message "ask members to
+acknowledge again" flow (MSG2-16) with its own numbered email-delivery
+channels (`ack_email_<n>`); a per-member "clear from my dashboard" for
+standing notices (MSG2-14); a stuck-retry fix that retires a delivery whose
+channel no longer applies and stops charging the hourly cap for a skipped send
+(MSG2-12); the audience-picker statuses trimmed to the three that actually
+reach someone (MSG2-13); a new daily "medical clearance digest" email+bell
+(owner decision 2026-12-14); a new "tell the quartermaster" bell+email for
+gear requests and returns (owner request 2026-12-22); a Send Log addition
+that lets a member see their own past emails, built from two new
+`message_history` columns (`recipient_user_ids`/`failed_user_ids`) backfilled
+only going forward (pitfall #35 — rows already stored stay `NULL` on purpose,
+since an address can have changed hands since); a per-footer optimistic-
+concurrency version to stop two editors erasing each other's save; a medical-
+template edit gate (`medical_screening.view`) on top of `settings.manage`;
+an ADV3-1 fix closing a raw-HTML-injection path through `schedule_email`'s
+client-supplied `context`; one-email-template-per-type with a careful
+existing-row settlement migration; and a global web-push auto-dispatch
+(`notification_push.py`, a SQLAlchemy `after_insert`/`after_commit` listener)
+so every `NotificationLog` insert across the whole app reaches a device, not
+only ones routed through `log_notification` (owner decision 2026-12-16,
+NOTIF2-14).
+
+### Re-enumerated: route count, by AST — the tracker was stale
+
+A from-scratch `ast.walk` over each of the four files' `@router.get/post/
+put/patch/delete` decorators: **57 routes** — `messages.py` **14** (up from
+13: `POST /{message_id}/clear`), `message_history.py` 3, `notifications.py`
+20, `email_templates.py` 20 — up from 56 at pass 19 by exactly the one new
+route. The row in `PROGRESS.md` before this pass still said "13, unchanged"
+for `messages.py` and "56 total"; both are corrected below. `tests/
+permissionless_route_baseline.txt` already listed `messages.py::
+clear_message` (added when the route itself was built, ahead of this
+review), confirmed self-scoped (`current_user.id`, filtered on
+`organization_id`) by reading `MessagingService.clear_message` directly —
+it also refuses to clear a message requiring acknowledgment that the caller
+has not yet acknowledged. `python3 scripts/check_route_permissions.py
+--strict`: 380 routes app-wide, 0 errors/warnings (up from 355 at pass 19 —
+this feature's own +1, and considerably more from other features' merges in
+the interim, confirmed not this feature's concern by reading the diff
+restricted to this feature's files). Every one of the 57 routes carries
+`Depends(get_current_user)` or `Depends(require_permission(...))` — checked
+by the same AST walk, not sampled.
+
+### Verified good ✅ (new delta, beyond what pass 19 already confirmed)
+
+- **`MessagingService.clear_message`/`_visible_message_or_none`** — org- and
+  self-scoped (XC-3): filters `organization_id == organization_id` and
+  `user_id == current_user.id` on every query, fails closed on a cross-org,
+  revoked, expired, scheduled or deleted message. No IDOR.
+- **`_validate_targeting`/`AudienceError`** — every audience id (member,
+  role) is checked against this org before being stored (XC-1):
+  `_existing_member_ids`/`_existing_role_keys` both filter
+  `organization_id`. A raw API caller cannot persist a foreign id.
+- **Medical clearance digest** (`medical_clearance_digest_service.py`,
+  outside this feature's own files but built on its shared
+  `NotificationRuleResolver`/`EmailService` infra) — re-checked directly
+  against Pitfalls #18, #19, #32, #33, #36 rather than assumed from its own
+  docstring: email-only (no `SMSService` import anywhere in the file), reads
+  `NotificationRuleResolver.is_enabled` before sending (absence means on),
+  uses `ACTIVE_ACCOUNT_STATUSES` (not a bare `== ACTIVE`) when finding
+  assigned members, logs `type(exc).__name__` on every failure path, and its
+  claim table's `(organization_id, recipient_id, digest_date)` unique
+  constraint plus per-recipient commit is a correct at-least-once
+  idempotency key.
+- **`inventory_request_notifications.py`'s `_deliver`** — org-scoped
+  (`EquipmentRequest`/`ReturnRequest`/`User` all filtered on
+  `organization_id`), reads `NotificationRuleResolver.is_enabled` before
+  sending (Pitfall #19), never imports `SMSService` (Pitfall #18), escapes
+  every member-supplied value (`html.escape`) before composing the email,
+  and never quotes a member's own free-text reason/note verbatim (only
+  mentions that one was given) — all confirmed by direct read, not assumed
+  from the module docstring.
+- **`recipient_report_service.py`'s in-app subject filtering** —
+  `SUBJECT_SAFE_CATEGORIES`/`SUBJECT_HIDDEN_CATEGORIES` partition every
+  category the app currently writes (enforced by `tests/
+test_recipient_subject_categories.py`, confirmed present and passing), and
+  an event-title or department-message category additionally re-checks the
+  record is not restricted/not-department-wide before showing its subject,
+  org-scoped on every such lookup (`_unrestricted_event_ids`/
+  `_department_wide_message_ids`).
+- **One email template per type** (`b3f19c7de204`) — the existing-row
+  settlement (Pitfall #35) keeps the most recently edited row, backs up a
+  differing one before deleting it, and re-points every FK (attachments,
+  backups, scheduled emails, pipeline/approval steps) first; idempotent, and
+  does not touch `custom` templates (a generated `single_type` column that is
+  `NULL` for `custom`, which MySQL treats as distinct, carries the unique
+  key).
+- **Push host validation** (`push_service.py`) — the new
+  `.notify.windows.com` suffix match is anchored with a leading dot, so it
+  cannot be defeated by `evilnotify.windows.com` or a lookalike attacker
+  domain; only a genuine subdomain of Microsoft's own `windows.com` matches.
+- **SMS allowlist (Pitfall #18), repo-wide** — `grep -rln "SMSService("
+backend/app/` still returns exactly `notification_channels.py` and
+  `message_delivery_service.py`. Neither the medical clearance digest nor the
+  new inventory-request notices import it.
+- **Config-switch readers (Pitfall #19)** — `INVENTORY_REQUEST_SUBMITTED`
+  and `MEDICAL_CLEARANCE_DIGEST` are both in `ENFORCED_TRIGGERS`
+  (`models/notification.py`) and both have a `_DEFAULT_CONFIG` entry in
+  `notification_rules.py` _and_ a sender that calls
+  `NotificationRuleResolver.is_enabled` before sending — the reader exists
+  before the switch was wired to anything, per Pitfall #19's own rule.
+
+### Fixed this pass
+
+#### MSG2-43 — LOW — A new inventory-request sender logged a transport failure's raw text, which can be the refused address — ✅ FIXED
+
+**What:** `inventory_request_notifications.py`'s three `except Exception`
+handlers (in `_send`, `_deliver`'s bell-entry block, and `_email`) logged the
+caught exception directly (`logger.warning(..., exc)`), the same shape
+MSG2-38/MSG2-42 fixed elsewhere in this exact feature.
+**Where:** `backend/app/services/inventory_request_notifications.py:170`
+(pre-fix), `:265`, `:296`.
+**Failure scenario:** `EmailService.send_inventory_request_submitted_email`
+is called with `to_email` directly from the quartermaster's own address; a
+transport-level exception (an SMTP rejection, a provider timeout carrying the
+recipient) raised past `_email`'s `try` reaches `app.log`/stdout with the
+exception's full text, which commonly **is** the refused address —
+confirmed concretely: a test that makes `EmailService.send_email` raise
+`RuntimeError(f"refused: {to_email}")` showed the quartermaster's address in
+the captured log line before the fix.
+**Impact:** a quartermaster's or officer's own email address, logged in
+plaintext to the application log on every transport failure for this sender —
+low severity (an internal log, not a client response; the address belongs to
+staff, not a vulnerable member), but a repeat of a bug class this feature has
+now fixed four times (MSG2-38, MSG2-39's pattern, MSG2-42, and now this).
+**Fix:** all three sites now log `type(exc).__name__` plus an id
+(`request_id` or `organization_id`) instead of the exception text, matching
+the established convention (`message_delivery_service.py`,
+`scheduled_tasks.py`, `push_dispatch.py`).
+**Test:** `tests/test_inventory_request_notifications.py::TestDelivery::
+test_a_failed_send_logs_the_exception_type_not_the_address` — monkeypatches
+`EmailService.send_email` to raise with the recipient's address embedded,
+captures the loguru sink directly (the established pattern from
+`test_message_delivery_claim_recovery.py`), and asserts the address is absent
+while the exception's type name is present. Confirmed to fail against the
+pre-fix code (the quartermaster's address appeared in the captured log line)
+before the fix, and pass after it.
+
+#### MSG2-44 — LOW — A new Send-Log helper logged a query failure's raw text — ✅ FIXED
+
+**What:** `EmailService._members_by_fingerprint` (new this pass, backs the
+per-member Send Log's email-address-to-member matching) caught its own
+query's exceptions and logged the raw exception (`logger.warning("Could not
+match an email to its members: {}", e)`).
+**Where:** `backend/app/services/email_service.py:2247` (pre-fix).
+**Failure scenario:** a session or driver failure during this lookup reaches
+the log with its full text. Lower severity than MSG2-43: the query's own
+bound parameters are email **fingerprints** (HMAC-style hashes via
+`email_fingerprints()`, not raw addresses) and an org id, not a member's
+address directly — but a SQLAlchemy `OperationalError`'s string form can
+still include the statement and parameter list, and the established
+convention in every comparable catch in this feature logs the exception
+type, not its text.
+**Impact:** low — hashes and an org id in a server log, not PII in the clear,
+but inconsistent with the rest of the feature's own logging discipline.
+**Fix:** logs `type(e).__name__` plus the organization id instead of the
+exception text. No dedicated guard test added: pitfall #33's "log an id, not
+text" half has no AST-enforceable shape (unlike the f-string/double-format
+half `tests/test_log_call_shape.py` checks), and the existing method has no
+prior test file to extend; this is recorded here as review discipline,
+consistent with CLAUDE.md's statement that this half "remains review
+discipline."
+
+### New finding, not fixed
+
+#### MSG2-45 — LOW — The backend accepts "leave"/"inactive" as a message audience status the UI deliberately removed — FLAGGED
+
+**What:** MSG2-13's owner decision ("remove those statuses from the picker")
+was built as a frontend-only fix.
+`frontend/.../MessageComposeForm.tsx`'s `STATUS_OPTIONS` now offers only
+`active`/`probationary`/`retired` — but `_validate_targeting`'s own check
+(`backend/app/services/messaging_service.py:1417`) still accepts **any**
+`UserStatus` enum value (`valid_statuses = {status.value for status in
+UserStatus}`), including `leave`, `inactive`, `suspended`,
+`dropped_voluntary`, `dropped_involuntary` and `archived`.
+**Where:** `backend/app/services/messaging_service.py:1412-1422`.
+**Failure scenario:** a caller with `notifications.manage` who posts
+directly to `POST /messages` with `target_type=statuses,
+target_statuses=["leave"]` (bypassing the UI, or any integration/future
+client that has not adopted the trimmed picker) gets a 201, not a 422 — the
+message is created and "published," and `_targeted_users`'s own
+`User.is_active` + status-matching logic (unchanged by this pass) reaches
+zero members, exactly the silent "posts to nobody, no warning" bug MSG2-13
+described, just reachable one layer lower than before.
+**Impact:** low — gated behind `notifications.manage` (an admin-only
+permission), not a security vulnerability (no cross-tenant or access-control
+issue, no data exposure), and the people who can reach it already hold the
+permission to send department-wide messages. It is a correctness/UX gap: an
+admin using the API directly (or a script, or a future integration) gets no
+indication the message reached nobody.
+**Fix:** not applied. The owner's recorded decision for MSG2-13 was scoped to
+the picker ("remove those statuses from the picker"), not stated as a backend
+contract change, and narrowing `_validate_targeting`'s accepted status set is
+a product decision (which statuses, if any, should the API itself refuse,
+versus leaving the door open for a future audience type) rather than a
+mechanical fix — consistent with this review's "flag, don't guess" rule for
+anything touching behavior the owner has already ruled on once. Mirrored to
+`docs/KNOWN_LIMITATIONS.md`.
+
+**Update, same day:** PR #5961 removed `leave` and `inactive` from `UserStatus`,
+so the API now refuses both. The gap remains for `suspended`,
+`dropped_voluntary`, `dropped_involuntary`, `deceased` and `archived`.
+
+### Also reviewed — carried over from PR #5967, a second pass 20 closed as a duplicate
+
+Two more changes since pass 19, both already built and tested. Neither is a
+finding:
+
+- **PR #5955** — `messaging_service.py` reads `ladder_status(user)` instead of
+  the bare `member_status` when matching an audience, so a Life member marked
+  Retired now matches a message to retired members. It is the shared helper, not
+  a second reading of "is this member retired" (pitfall #29).
+- **PR #5873** — the organization-wide message history and notification log hide
+  `staffing_clearance` rows unless the caller holds `members.confirm_clearance`
+  or `members.manage` (`may_see_clearance_history`). The gate has no
+  single-member way around it: `_resolve_log_scope` maps `mine` only to the
+  caller's own id. The recipient report counts these messages without naming
+  anyone (`_SENSITIVE_KEYS` in `recipient_report_service.py`).
+
+### Confirmed resolved — re-verified against current code, not re-derived from docs
+
+`docs/KNOWN_LIMITATIONS.md`'s MSG2-12 through MSG2-16 are now all marked
+✅ **Resolved**, each with a "Built" date of 2026-12-22. All five were
+re-verified directly against the current code in this pass (not merely
+trusted from the doc): `_retire_unreachable`/`_escalation_throttled` (MSG2-
+12), the trimmed `STATUS_OPTIONS` (MSG2-13), `sync_standing_audience`/
+`DepartmentMessageRecipient.cleared_at` (MSG2-14), `_targeted_users`'s
+author-exclusion (MSG2-15, moved from a `deliver()`-local filter into the
+shared resolver so reports/stats agree with delivery), and `ask_again`/
+`_request_acknowledgment`/`previous_acknowledged_at` (MSG2-16).
+
+### Confirmed still open — re-verified against current code
+
+MSG2-12 above is the department-message-delivery version; the inbox/standing
+items **MSG-3, NOTIF2-3, MSG-12 (original, historical), MSG-15, MSG-16,
+MSG2-23 through MSG2-26** are unchanged, re-confirmed against
+`KNOWN_LIMITATIONS.md` and the code it describes — none of the files behind
+them changed in this pass's diff.
+
+### A stray, unrelated remote ref — not acted on
+
+`git branch -a --contains` surfaced a commit
+(`415e3a6e22`, on `origin/claude/security-review-apparatus-p29`) touching
+this exact feature's `recipient_report_service.py` with a similar-sounding
+title ("List in-app subject lines only for categories read and found
+safe"). `git merge-base origin/main
+origin/claude/security-review-apparatus-p29` returns nothing (exit 1): the
+branch shares **no common ancestor** with `origin/main` and has no PR, open
+or closed, associated with it (`gh api .../pulls -f state=all` returns
+empty for that head). It is disconnected history, not a real competing
+change — the equivalent, more fully-developed mechanism
+(`SUBJECT_SAFE_CATEGORIES`/`shows_subjects`/`SUBJECT_HIDDEN_CATEGORIES`) is
+already present and tested on `origin/main` today, confirmed by reading it
+directly above. Not investigated further and nothing was merged from it;
+recorded here only so a future pass does not waste time chasing the same
+disconnected ref.
+
+## Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                                                                | Result                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pinned 7.4.1)                                                                                                                                                                                                    | ✅ clean                                                                            |
+| `black --check app/ tests/ alembic/` (CI's pinned 26.10.1)                                                                                                                                                                                           | ✅ clean — 4,594 files unchanged                                                    |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                                                                                                                                                                                    | ✅ clean                                                                            |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                    | ✅ PASSED — 996 revisions, single head `2d8f5a1c7e93`                               |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                | ✅ 380 routes, 0 errors/warnings                                                    |
+| `python3 scripts/check_endpoint_permissions.py --strict`                                                                                                                                                                                             | ✅ 2,655 documented route handlers, 0 errors/warnings                               |
+| `python3 scripts/mypy_ratchet.py`                                                                                                                                                                                                                    | ✅ 0 errors, matching the baseline                                                  |
+| `pytest tests/ -q -k "messag or notification or email_template or email_theme or push_service or push_dispatch or screening_schedule_notice or screening_info_page or recipient_report or inventory_request_notif"`                                  | ✅ 3,574 passed, 1 pre-existing environment-only skip (`py_vapid`, same as pass 19) |
+| `npm ci` (repo root, before any frontend check — see CLAUDE.md note on this container's stale `node_modules`)                                                                                                                                        | ✅ ran clean                                                                        |
+| `node scripts/tsc-native.mjs --noEmit`                                                                                                                                                                                                               | ✅ 0 errors                                                                         |
+| `npm run lint`                                                                                                                                                                                                                                       | ✅ 0 errors, 0 warnings, exit 0                                                     |
+| `npx vitest run src/modules/communications src/modules/notifications src/pages/NotificationsPage.test.tsx src/hooks/usePushNotifications.test.ts src/utils/devicePushSubscription.test.ts src/pages/Dashboard.test.tsx src/stores/authStore.test.ts` | ✅ 713 passed (59 files)                                                            |
+
+No test-DB staleness encountered this pass (the dev `intranet_test` database
+already carried the current schema).
+
+Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
+rather than trusting this note.
