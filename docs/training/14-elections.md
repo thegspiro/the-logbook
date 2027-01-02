@@ -105,6 +105,9 @@ two pages are for managers only. To reach **Election Settings**, select
 ### An election's page: the header, the Overview and the sections _(2026-11-15)_
 
 <!-- video: 8fd-an-elections-page-vertical.mp4 -->
+
+> **Short:** [An Election's Page, Section by Section](https://www.youtube.com/shorts/1phQj1mxQlM)
+
 <!-- /video -->
 
 On a tablet or computer, every election's page opens with a **header** that
@@ -155,6 +158,9 @@ the **Results** section shows the results alone.
 ### On a phone, at the meeting _(2026-11-16)_
 
 <!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+
+> **Short:** [Run the Vote From Your Phone](https://www.youtube.com/shorts/-s8w82slEzw)
+
 <!-- /video -->
 
 On a phone, the **Overview** for an officer who can manage elections is a
@@ -192,6 +198,9 @@ member sees, look the same on a phone as before.
 <!-- /video -->
 
 <!-- video: 8e-election-vertical.mp4 -->
+
+> **Short:** [Run an Election](https://www.youtube.com/shorts/weSj0Ib9_kI)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -257,6 +266,9 @@ the dates it fills clear their own error messages.
 ### How is the Winner Determined?
 
 <!-- video: 12j-voting-method-vertical.mp4 -->
+
+> **Short:** [Choosing a Voting Method](https://www.youtube.com/shorts/bAv3WCk9dsw)
+
 <!-- /video -->
 
 This one menu sets both the **voting method** (how people vote) and the
@@ -563,6 +575,9 @@ to one you have already set up.
 <!-- /video -->
 
 <!-- video: 12m-accept-nomination-vertical.mp4 -->
+
+> **Short:** [Nominated? You Have to Accept](https://www.youtube.com/shorts/gEQcoUI4ClM)
+
 <!-- /video -->
 
 > **Note.** This needs the **Nomination phase** feature, which is on unless an
@@ -709,6 +724,9 @@ add or remove one.
 <!-- /video -->
 
 <!-- video: 12a-why-cant-vote-vertical.mp4 -->
+
+> **Short:** [Why Can't This Member Vote?](https://www.youtube.com/shorts/QZAH9A5XKaI)
+
 <!-- /video -->
 
 By default, every active member may vote. You can narrow that:
@@ -778,6 +796,9 @@ item either, until an officer sets their class.
 ### Voter Rules by Member Type _(2026-11-13)_
 
 <!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+
+> **Short:** [Who May Vote, by Member Type](https://www.youtube.com/shorts/vIrUUapU72A)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -969,6 +990,9 @@ in the audit log.
 #### What a member sees on their own profile _(2026-12-15)_
 
 <!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+
+> **Short:** [Can You Vote? Check Your Profile](https://www.youtube.com/shorts/BtDih094SC4)
+
 <!-- /video -->
 
 Every member sees an **Election eligibility** card on the **Voting** tab of their own profile while
@@ -1044,6 +1068,9 @@ eligible total and turnout.
 ## The Pre-Meeting Package
 
 <!-- video: 12k-pre-meeting-package-vertical.mp4 -->
+
+> **Short:** [The Pre-Meeting Package](https://www.youtube.com/shorts/c97b1SxFc0s)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -1309,6 +1336,9 @@ the ballots, hand them out, then enter the totals under
 <!-- /video -->
 
 <!-- video: 12n-runs-itself-vertical.mp4 -->
+
+> **Short:** [The Election That Runs Itself](https://www.youtube.com/shorts/7bwOwINfwbk)
+
 <!-- /video -->
 
 > **Note.** Reminders need the **Non-voter reminders** feature. Scheduled
@@ -1572,6 +1602,9 @@ counted as one).
 ### Officer Attestation
 
 <!-- video: 12l-paper-attest-vertical.mp4 -->
+
+> **Short:** [Why Isn't My Paper Batch Counting? Attestation](https://www.youtube.com/shorts/HHgTA1nsQfk)
+
 <!-- /video -->
 
 Unless you change it, **2 officers other than the recorder** must confirm each
@@ -1643,6 +1676,9 @@ it on in **Election Settings → Proxy Voting** first.
 ### Authorizing a Proxy
 
 <!-- video: 12e-proxy-vertical.mp4 -->
+
+> **Short:** [Proxy Voting in Under a Minute](https://www.youtube.com/shorts/rqz45pq1UVI)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -1763,9 +1799,15 @@ you can make full screen and project in the room:
 ### Closing an Election
 
 <!-- video: 12c-closed-early-vertical.mp4 -->
+
+> **Short:** [Closed Early? Your Results Are Already Out](https://www.youtube.com/shorts/oYvrmJJ0DVU)
+
 <!-- /video -->
 
 <!-- video: 12h-no-reopen-vertical.mp4 -->
+
+> **Short:** [Why You Can't Reopen a Closed Election](https://www.youtube.com/shorts/4iS0dmPawOI)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -1902,6 +1944,9 @@ election, nothing links a vote to a member.
 ## Tie Handling
 
 <!-- video: 12o-tie-rule-vertical.mp4 -->
+
+> **Short:** [Ties: Decide the Rule Before the Vote](https://www.youtube.com/shorts/5R7h5MfJapM)
+
 <!-- /video -->
 
 <!-- video: 12-elections-12-ties.mp4 -->
@@ -1983,6 +2028,9 @@ was marked elected.
 ## Write-In Consolidation
 
 <!-- video: 12p-merge-write-ins-vertical.mp4 -->
+
+> **Short:** [Three Spellings, One Candidate: Merging Write-Ins](https://www.youtube.com/shorts/rkFwvX627r0)
+
 <!-- /video -->
 
 Write-in votes arrive spelled however the voter typed them. "J. Smith", "John
@@ -2037,6 +2085,9 @@ one ballot in its order; it used to fall apart into single rankings.
 <!-- /video -->
 
 <!-- video: 12f-runoffs-vertical.mp4 -->
+
+> **Short:** [Nobody Won: Automatic Runoffs](https://www.youtube.com/shorts/nR9Mrga5W04)
+
 <!-- /video -->
 
 When **Enable Automatic Runoffs** is on and nobody meets the winning rule at
@@ -2093,6 +2144,9 @@ with.
 ### Vote Receipt Verification
 
 <!-- video: 12d-vote-receipt-vertical.mp4 -->
+
+> **Short:** [Your Vote Receipt: Proof Without Exposure](https://www.youtube.com/shorts/-H4fs4jA96c)
+
 <!-- /video -->
 
 Each vote gets a **receipt**, shown when the voter submits. A receipt:
@@ -2140,6 +2194,9 @@ IT manager added in front needs the same change.
 ### Integrity & Audit
 
 <!-- video: 12i-disputed-vertical.mp4 -->
+
+> **Short:** [Investigating a Disputed Election](https://www.youtube.com/shorts/hBZpvj1rdf8)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -2188,6 +2245,9 @@ links to it:
 <!-- /video -->
 
 <!-- video: 12q-certified-results-vertical.mp4 -->
+
+> **Short:** [The Certified Results Package](https://www.youtube.com/shorts/3t-lLKo92uI)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -2252,6 +2312,9 @@ _(2026-11-15; it was a gear button)_. Election Settings has six sections.
 ### Voter Eligibility _(2026-10-29)_
 
 <!-- video: 8gh-default-voter-rules-vertical.mp4 -->
+
+> **Short:** [The Department's Default Voter Rules](https://www.youtube.com/shorts/HX-9s6TglDU)
+
 <!-- /video -->
 
 The department's default voter rules. Each new election copies them when it
@@ -2328,6 +2391,9 @@ anonymous elections: a privacy promise, not a convenience.
 ### Defaults
 
 <!-- video: 12g-quorum-vertical.mp4 -->
+
+> **Short:** [Quorum: Making Elections Count](https://www.youtube.com/shorts/gN7hcO6h7gM)
+
 <!-- /video -->
 
 Where the **Create Election** form starts. An officer can still change any of
@@ -2347,6 +2413,9 @@ vote**, and the new election takes it.
 ### Test Ballot
 
 <!-- video: 12b-test-ballots-vertical.mp4 -->
+
+> **Short:** [Test Ballots: Practice Without Polluting the Results](https://www.youtube.com/shorts/WBQJlUku6bQ)
+
 <!-- /video -->
 
 Choose a draft election and select **Send Test Ballot** to preview voting. See
@@ -2400,6 +2469,9 @@ read-only, so the record of who was checked in can still be read.
 ### The Meeting Attendance page _(2026-11-13)_
 
 <!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+
+> **Short:** [Who Came to Meetings, Before the Vote](https://www.youtube.com/shorts/KT7wJPXqLXw)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.

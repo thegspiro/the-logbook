@@ -63,9 +63,9 @@ curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/u
 | Option               | Effect                                                                                                                                                                                                                             |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--public-url <url>` | Required. Written to `FRONTEND_URL`. Also read from `LOGBOOK_PUBLIC_URL`. Must start with `http://` or `https://`; `localhost`/`127.*` is refused. May be omitted only when an existing `.env` already has a public `FRONTEND_URL` |
-| `--dir <path>`       | Install directory. Default: the current directory when it is empty or a checkout, otherwise `./the-logbook` in it                                                                                                                                     |
+| `--dir <path>`       | Install directory. Default: the current directory when it is empty or a checkout, otherwise `./the-logbook` in it                                                                                                                  |
 | `--profile <name>`   | `minimal`, `standard` (default), `full` or `auto` — see below                                                                                                                                                                      |
-| `--arm`              | Build ARM64 images on another kind of machine                                                                                                                                                                                             |
+| `--arm`              | Build ARM64 images on another kind of machine                                                                                                                                                                                      |
 | `--no-docker`        | Do not install Docker                                                                                                                                                                                                              |
 | `--help`             | Show usage                                                                                                                                                                                                                         |
 
@@ -91,12 +91,12 @@ What it does:
 
 Profiles:
 
-| Profile    | Effect                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------ |
-| `minimal`  | Writes smaller MySQL tuning values to `.env`                                                     |
-| `standard` | Default tuning values                                                                                  |
+| Profile    | Effect                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `minimal`  | Writes smaller MySQL tuning values to `.env`                                                                         |
+| `standard` | Default tuning values                                                                                                |
 | `full`     | Larger tuning values, and also starts Elasticsearch and MinIO (`COMPOSE_PROFILES` and generated passwords in `.env`) |
-| `auto`     | Picks by RAM: under 3 GB `minimal`, under 7 GB `standard`, otherwise `full`                            |
+| `auto`     | Picks by RAM: under 3 GB `minimal`, under 7 GB `standard`, otherwise `full`                                          |
 
 The tuning values (`MYSQL_BUFFER_POOL_SIZE`, `MYSQL_MAX_CONNECTIONS`) are read
 by `docker-compose.prod.yml` and `docker-compose.arm.yml`; the installer does not apply
@@ -170,7 +170,7 @@ See
 
 <!-- video: 01-install-02-manual-docker.mp4 -->
 
-> **Video:** [Manual Docker Setup](https://www.youtube.com/watch?v=ysX1e0CS2uo)
+> **Video:** [Manual Docker Setup](https://www.youtube.com/watch?v=ScMw6zgsp88)
 
 <!-- /video -->
 
@@ -392,6 +392,9 @@ COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.y
 ## ARM and Raspberry Pi
 
 <!-- video: 01-install-03-platforms.mp4 -->
+
+> **Video:** [Platform-Specific Notes](https://www.youtube.com/watch?v=W3R5FbiBQxg)
+
 <!-- /video -->
 
 `docker-compose.arm.yml` builds and runs every service for `linux/arm64` and

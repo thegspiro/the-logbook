@@ -23,6 +23,9 @@ works on this site.
 ### Enrollment (My Account → Security)
 
 <!-- video: 8g-two-factor-vertical.mp4 -->
+
+> **Short:** [Turn On Two-Factor](https://www.youtube.com/shorts/ki69XhFx76M)
+
 <!-- /video -->
 
 1. The member opens **My Account → Security → Authenticator app** and selects

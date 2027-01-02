@@ -749,6 +749,9 @@ number**. The printer you choose is remembered for your position.
 ## Check-In QR Codes
 
 <!-- video: 8af-room-qr-vertical.mp4 -->
+
+> **Short:** [Print a Room QR Code, and Know When It Stops Working](https://www.youtube.com/shorts/3ZFImh71Vwo)
+
 <!-- /video -->
 
 Every station and room gets a kiosk **display code** when it is created. Its
@@ -910,6 +913,9 @@ For setup, see
 ### Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_
 
 <!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+
+> **Short:** [Who Tapped a Card](https://www.youtube.com/shorts/0v2t-7UQdXI)
+
 <!-- /video -->
 
 **Locations → Card Readers** (`/locations/card-readers`) lists every active room

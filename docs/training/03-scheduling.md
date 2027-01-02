@@ -260,6 +260,9 @@ roster locks.
 ## The Schedule Board and Standing Shifts
 
 <!-- video: 6-member-05-scheduling.mp4 -->
+
+> **Video:** [Scheduling, Shifts & Your Gear](https://www.youtube.com/watch?v=y51F4JZglbM)
+
 <!-- /video -->
 
 The **Schedule** tab is a board. It tells you whether each shift still needs
@@ -270,6 +273,9 @@ layout, see
 ### Reading the month
 
 <!-- video: 8h-schedule-board-vertical.mp4 -->
+
+> **Short:** [Read the Schedule Board](https://www.youtube.com/shorts/sOfkvas2qPA)
+
 <!-- /video -->
 
 Each shift carries a small label (a _chip_):
@@ -324,6 +330,9 @@ finalizing all happen in Shift Details.
 ### Standing shifts
 
 <!-- video: 8ai-standing-shift-vertical.mp4 -->
+
+> **Short:** [Every Tuesday Night, Once](https://www.youtube.com/shorts/FXLT7x6wEYo)
+
 <!-- /video -->
 
 A _standing shift_ is a repeating claim on a seat, such as "every Tuesday
@@ -655,6 +664,9 @@ period (see [Reports](./08-admin-reports.md#available-report-types)).
 ### Your shifts on the dashboard
 
 <!-- video: 8bp-not-eligible-vertical.mp4 -->
+
+> **Short:** ["Not Eligible" Before You Tap](https://www.youtube.com/shorts/C3mM-pIb5fE)
+
 <!-- /video -->
 
 The dashboard's **Next 30 Days** list shows your own shifts (marked **Yours**),
@@ -674,6 +686,9 @@ Shifts** for that.
 ## Open Shifts
 
 <!-- video: 8ah-claim-shift-vertical.mp4 -->
+
+> **Short:** [Claim a Shift in One Tap](https://www.youtube.com/shorts/fVD12yshFO8)
+
 <!-- /video -->
 
 The **Open Shifts** tab lists shifts that still need people. The top of the
@@ -904,6 +919,9 @@ member compare lists and see different shifts, that is why.
 ## Shifts with Other Departments
 
 <!-- video: 8bn-outside-shift-vertical.mp4 -->
+
+> **Short:** [Rode With Another Department? Log It](https://www.youtube.com/shorts/2k-Vg5zg1cI)
+
 <!-- /video -->
 
 If you ride a neighbouring department's apparatus, you can log that time so
@@ -1172,6 +1190,9 @@ _(2026-12-16)_ A negative minimum staffing is refused. Before, it was saved.
 ## Printing Station Documents
 
 <!-- video: 8al-watch-desk-printer-vertical.mp4 -->
+
+> **Short:** [Print the Roster at the Watch Desk](https://www.youtube.com/shorts/vv5u9e0KNVI)
+
 <!-- /video -->
 
 Two things crews read on paper can be printed on a **receipt printer** at the
@@ -1675,6 +1696,9 @@ confirm.
 ## Shift Swap Requests
 
 <!-- video: 8c-shift-swap-vertical.mp4 -->
+
+> **Short:** [Swap a Shift](https://www.youtube.com/shorts/nSK5RFiS3pg)
+
 <!-- /video -->
 
 A swap starts from the shift you are giving up.
@@ -2381,6 +2405,9 @@ not touched.
 #### Trainers for other seats _(2026-12-11)_
 
 <!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+
+> **Short:** [A Trainer for Your Rescue Swimmer Seat](https://www.youtube.com/shorts/Et_dp8UFULM)
+
 <!-- /video -->
 
 Any seat can have a trainer, not only the driver's and the officer's. Your
@@ -2421,6 +2448,9 @@ card**. Save.
 ### Close-Out Rules and Other Shift Settings
 
 <!-- video: 8j-end-of-shift-checks-vertical.mp4 -->
+
+> **Short:** [Require End-of-Shift Checks](https://www.youtube.com/shorts/PQvkzMpaJBM)
+
 <!-- /video -->
 
 These settings are under **Scheduling Settings → General**, for administrators
@@ -2458,6 +2488,9 @@ Nobody needs to select **Generate** each cycle.
 #### Subscribe to your shifts in your calendar
 
 <!-- video: 8i-calendar-feed-vertical.mp4 -->
+
+> **Short:** [Shifts in Your Phone Calendar](https://www.youtube.com/shorts/bZHS5HDPce4)
+
 <!-- /video -->
 
 You can see your shifts in Google Calendar, Apple Calendar or Outlook.
@@ -3644,6 +3677,9 @@ passes and asks for 6 more.
 #### Sealed Containers
 
 <!-- video: 8ak-seal-not-full-vertical.mp4 -->
+
+> **Short:** [The Seal Says Nothing Was Touched — Not That It's Full](https://www.youtube.com/shorts/XEPGbCbuZPs)
+
 <!-- /video -->
 
 A drug bag, trauma kit or sealed pack can be marked as **closed with a numbered
@@ -3897,6 +3933,9 @@ things anyone stocks.
 #### Recording what you used, and the report it raises
 
 <!-- video: 8ab-tell-the-truck-vertical.mp4 -->
+
+> **Short:** [You Used the Last One — Tell the Truck](https://www.youtube.com/shorts/ADV961569bM)
+
 <!-- /video -->
 
 Each item offers these actions:
@@ -3925,6 +3964,9 @@ and note. An item with no par clears on any restock.
 #### Lots Aboard
 
 <!-- video: 8ae-lots-aboard-vertical.mp4 -->
+
+> **Short:** [Three Boxes, Three Expiry Dates, One Bracket](https://www.youtube.com/shorts/7ShvvKNssAk)
+
 <!-- /video -->
 
 One item can carry units from several lots with different expiry dates. The
@@ -4041,6 +4083,9 @@ date.
 ### Building a Check Template
 
 <!-- video: 8ap-check-template-vertical.mp4 -->
+
+> **Short:** [Build a Check Template in One List](https://www.youtube.com/shorts/ZigxePyvAjs)
+
 <!-- /video -->
 
 This part is for officers who can create and edit equipment check templates.
@@ -4590,6 +4635,9 @@ you to fill.
 #### Pausing a pattern and reactivating a template _(2026-10-25)_
 
 <!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+
+> **Short:** [Pause a Shift Pattern](https://www.youtube.com/shorts/mvQTbK8teXw)
+
 <!-- /video -->
 
 - **Pause** on a pattern stops it generating shifts, by schedule or by hand;
@@ -5364,6 +5412,9 @@ template or vehicle it comes from, first.
 #### Seating a member by officer override _(2026-11-05)_
 
 <!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+
+> **Short:** [Seat a Member by Officer Override](https://www.youtube.com/shorts/IQEdgvCGu8g)
+
 <!-- /video -->
 
 A seat of your own that **nothing** grants (no rank, no ticked
@@ -5403,9 +5454,15 @@ To stop needing the override, grant the seat: a rank, a certification under
 ### Seats that need medical clearance _(2026-12-14)_
 
 <!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+
+> **Short:** [Only Cleared Members in the Firefighter Seat](https://www.youtube.com/shorts/elsGegDoztQ)
+
 <!-- /video -->
 
 <!-- video: 21-physicals-04-cleared.mp4 -->
+
+> **Video:** [Decide Who's Cleared for Duty](https://www.youtube.com/watch?v=0qMOQf06YFw)
+
 <!-- /video -->
 
 **Who can do this:** officers who can manage schedules.
@@ -5591,6 +5648,9 @@ are not shown.
 #### Which shifts you can open _(2026-12-15)_
 
 <!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+
+> **Short:** [Why a Shift Isn't on Your Schedule](https://www.youtube.com/shorts/_gCB2DHkP_I)
+
 <!-- /video -->
 
 | Who                                                  | Sees on the calendar and lists, and can open                                |
@@ -6270,6 +6330,9 @@ have moved, been renamed or work differently.
 ### Timing work you do before check-in opens
 
 <!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+
+> **Short:** [Prep Work Before Check-In Opens](https://www.youtube.com/shorts/QsYERQVZeyY)
+
 <!-- /video -->
 
 Vehicle check-in opens two hours before a shift. A member who does the

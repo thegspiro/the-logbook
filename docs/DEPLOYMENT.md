@@ -23,6 +23,9 @@ This guide provides step-by-step instructions for deploying The Logbook platform
 ## Quick Start (Docker)
 
 <!-- video: 01-install-01-quick-install.mp4 -->
+
+> **Video:** [What You Need and the One-Line Install](https://www.youtube.com/watch?v=es-ZGI2Q7f0)
+
 <!-- /video -->
 
 **For beginners:** This is the easiest and recommended method!

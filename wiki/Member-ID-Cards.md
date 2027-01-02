@@ -110,6 +110,9 @@ kiosks identify by NFC card, not by the printed QR code.
 ## Badge codes and printing CR80 ID cards _(2026-10-05)_
 
 <!-- video: 8bo-new-badge-code-vertical.mp4 -->
+
+> **Short:** [Your Badge Has a New Code](https://www.youtube.com/shorts/j_EjbGxcMDo)
+
 <!-- /video -->
 
 **Badges carry a server-issued code.** A member's printed badge, label and
@@ -259,6 +262,9 @@ shown how early it was rather than having to compare timestamps by eye. See
 ## The Member ID Cards page _(2026-10-24)_
 
 <!-- video: 03-admin-15-id-cards.mp4 -->
+
+> **Video:** [Managing Member ID Cards](https://www.youtube.com/watch?v=vrPA7BatG9M)
+
 <!-- /video -->
 
 `/members/admin/id-cards`, linked as **Member ID cards** from Members Admin, is
@@ -300,6 +306,9 @@ so the clerk the page was built for had no menu entry to it. Four tabs:
 ### Leavers' cards suspend themselves
 
 <!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+
+> **Short:** [Manage Every ID Card at Once](https://www.youtube.com/shorts/wAWRWBzUBJc)
+
 <!-- /video -->
 
 Moving a member to Suspended, Dropped (either kind), Deceased or Archived
@@ -314,6 +323,9 @@ backfills existing cards and its downgrade restores them.
 ## Where cards were tapped _(2026-10-24)_
 
 <!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+
+> **Short:** [Who Tapped a Card](https://www.youtube.com/shorts/0v2t-7UQdXI)
+
 <!-- /video -->
 
 Read from the same tap log, seen from the place rather than the card

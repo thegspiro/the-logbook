@@ -33,11 +33,14 @@ handle departures, and answer records requests.
 
 <!-- video: 6-member-07-profile.mp4 -->
 
-> **Video:** [Your Profile & Personal Settings](https://www.youtube.com/watch?v=TQhQRMcWh4g)
+> **Video:** [Your Profile & Personal Settings](https://www.youtube.com/watch?v=xuRgf_kAjYk)
 
 <!-- /video -->
 
 <!-- video: 8l-texts-vertical.mp4 -->
+
+> **Short:** [Not Getting Department Texts?](https://www.youtube.com/shorts/kFo7bzTwF04)
+
 <!-- /video -->
 
 Some things the department may want to do with your information are optional.
@@ -95,9 +98,15 @@ Three things worth knowing:
 ## Downloading Your Data
 
 <!-- video: 6-member-08-your-scope.mp4 -->
+
+> **Video:** [Your Dashboard and Your Data](https://www.youtube.com/watch?v=H1Oke6rjRcs)
+
 <!-- /video -->
 
 <!-- video: 8k-data-export-vertical.mp4 -->
+
+> **Short:** [Download Your Whole Record](https://www.youtube.com/shorts/VGCHAkbqyfE)
+
 <!-- /video -->
 
 You can download a copy of your own records at any time.

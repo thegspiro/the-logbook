@@ -209,6 +209,9 @@ The test grade stands even when the score is not recorded on a linked requiremen
 ## Take a test
 
 <!-- video: 6-member-10-knowledge-tests.mp4 -->
+
+> **Video:** [Online Knowledge Tests](https://www.youtube.com/watch?v=Um8gnwIFlrI)
+
 <!-- /video -->
 
 <!-- video: 27-testing-02-knowledge-test.mp4 -->
@@ -231,6 +234,9 @@ On a phone the paper is one column, and **Submit answers** stays at the bottom o
 ## Grade an attempt
 
 <!-- video: 8bx-awaiting-review-vertical.mp4 -->
+
+> **Short:** [Your Written Test Is Waiting on an Officer](https://www.youtube.com/shorts/Y4SQobZHdw8)
+
 <!-- /video -->
 
 <!-- video: 27-testing-02-knowledge-test.mp4 -->

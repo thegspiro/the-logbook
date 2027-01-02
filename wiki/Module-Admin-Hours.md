@@ -400,6 +400,9 @@ failure state, so it is now the single statement.
 ## Members correct their own entries _(2026-09-27)_
 
 <!-- video: 8bc-hours-resubmit-vertical.mp4 -->
+
+> **Short:** [Hours Sent Back? Fix and Resubmit](https://www.youtube.com/shorts/K1wI5mJg7mU)
+
 <!-- /video -->
 
 Until this change a submitted entry was out of the member's hands: no edit, no

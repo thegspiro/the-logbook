@@ -73,9 +73,15 @@ a disclosure.
 <!-- /video -->
 
 <!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
+
+> **Short:** [Who Can See a Skill Sheet](https://www.youtube.com/shorts/tzF83YCLDNw)
+
 <!-- /video -->
 
 <!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+
+> **Short:** [When the Skill Sheet Won't Save](https://www.youtube.com/shorts/A6Ef1QHf_eI)
+
 <!-- /video -->
 
 **Training Administration → Evaluations → Skills Test Templates → New Template** (or
@@ -143,6 +149,9 @@ whole. Cancel and leaving ask before discarding. Officer guide:
 <!-- /video -->
 
 <!-- video: 15i-any-member-examines-vertical.mp4 -->
+
+> **Short:** [You Don't Have to Be an Officer to Run a Skills Test](https://www.youtube.com/shorts/_clTlVuDNsU)
+
 <!-- /video -->
 
 1. Start from **Training → Skills Testing → Available Tests** (tap a sheet), or
@@ -172,6 +181,9 @@ While a test is in progress:
 ### Separation of duties
 
 <!-- video: 15j-not-your-own-vertical.mp4 -->
+
+> **Short:** [You Can't Sign Off Your Own Skills Test](https://www.youtube.com/shorts/_UAe4DAh7oY)
+
 <!-- /video -->
 
 The examiner and the candidate on an **official** test must be different
@@ -186,6 +198,9 @@ checkbox. **Release** is still offered.
 ## Pass or fail
 
 <!-- video: 15k-deduct-not-fail-vertical.mp4 -->
+
+> **Short:** [A Lost Point Is Not a Failed Test](https://www.youtube.com/shorts/geQ8D1dvX8Q)
+
 <!-- /video -->
 
 On **Finish & Review**, every step needs a result; a non-critical step can be
@@ -240,6 +255,9 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 <!-- /video -->
 
 <!-- video: 15h-practice-vertical.mp4 -->
+
+> **Short:** [Any Member Can Run a Practice Test](https://www.youtube.com/shorts/lmqelwZpWag)
+
 <!-- /video -->
 
 A practice run never touches records, compliance or statistics, never uses an
@@ -255,9 +273,15 @@ officers-only in practice too.
 <!-- /video -->
 
 <!-- video: 15c-deliver-in-person-vertical.mp4 -->
+
+> **Short:** [Deliver a Failure in Person](https://www.youtube.com/shorts/t-5O3hC2lXQ)
+
 <!-- /video -->
 
 <!-- video: 15d-scores-only-vertical.mp4 -->
+
+> **Short:** [Your Notes Aren't Always for the Candidate](https://www.youtube.com/shorts/zZbLVdKv-Xc)
+
 <!-- /video -->
 
 Three separate questions, resolved test → template → department default:
@@ -287,6 +311,9 @@ Three separate questions, resolved test → template → department default:
 <!-- /video -->
 
 <!-- video: 15b-void-cancel-delete-vertical.mp4 -->
+
+> **Short:** [Void, Cancel, Delete: Which One?](https://www.youtube.com/shorts/IFChB5OvPqQ)
+
 <!-- /video -->
 
 | Action                    | For                                          | Effect                                                                                                               |

@@ -53,6 +53,9 @@ Most members never open this page. The parts a member may meet are the
 ## Integrations Overview
 
 <!-- video: 03-admin-06-integrations.mp4 -->
+
+> **Video:** [External Integrations](https://www.youtube.com/watch?v=xOMvtWkndOA)
+
 <!-- /video -->
 
 Open **Administration → Organization Settings → Integrations**. The menu entry appears
@@ -256,6 +259,9 @@ again.
 ### Choose an Authentication Method
 
 <!-- video: 03-admin-17-salesforce.mp4 -->
+
+> **Video:** [Salesforce Service-Account Sync](https://www.youtube.com/watch?v=iHwH4eO62-g)
+
 <!-- /video -->
 
 **Interactive (best when an administrator manages Salesforce):** select
@@ -1110,6 +1116,9 @@ delivery and whether it worked.
 ## Historical Data Import
 
 <!-- video: 03-admin-16-historical-import.mp4 -->
+
+> **Video:** [Historical Data Import](https://www.youtube.com/watch?v=qomNAG9Za6o)
+
 <!-- /video -->
 
 **Integrations → Historical Data Import** brings in the hours members logged in
@@ -1720,6 +1729,9 @@ tag written again.
 ### Looking after every card at once _(2026-10-24)_
 
 <!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+
+> **Short:** [Manage Every ID Card at Once](https://www.youtube.com/shorts/wAWRWBzUBJc)
+
 <!-- /video -->
 
 **Members Admin → Member ID cards** lists every card, who has none, cards still
@@ -1982,6 +1994,9 @@ own page repeats them.
 ## Claude (MCP): asking questions of your Logbook
 
 <!-- video: 03-admin-13-claude.mp4 -->
+
+> **Video:** [Claude (MCP): An Integration That Is Off](https://www.youtube.com/watch?v=mIXxwsAaUP0)
+
 <!-- /video -->
 
 **Claude (MCP)** lets Claude answer questions about your department's Logbook.

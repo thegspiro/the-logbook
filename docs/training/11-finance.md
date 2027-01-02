@@ -1186,6 +1186,9 @@ Timeline** shows a status:
 ### The Approvals screen
 
 <!-- video: 8bt-waiting-on-vertical.mp4 -->
+
+> **Short:** [Who Is This Approval Waiting On?](https://www.youtube.com/shorts/3IWkhnunt2I)
+
 <!-- /video -->
 
 **Finance Administration > Approvals**, also reached from the
@@ -2190,9 +2193,15 @@ choose another type"_).
 ### Asking for a Reimbursement (members)
 
 <!-- video: 6-member-11-reimbursement.mp4 -->
+
+> **Video:** [Reimbursement Requests](https://www.youtube.com/watch?v=PbjiMBjQvAk)
+
 <!-- /video -->
 
 <!-- video: 8by-reimbursement-vertical.mp4 -->
+
+> **Short:** [Ask Before You Pay for That Class](https://www.youtube.com/shorts/sT4Vp-RxKCU)
+
 <!-- /video -->
 
 **Required Permission:** every member can raise one
@@ -2749,6 +2758,9 @@ the list it links to.
 ### Recording Payments
 
 <!-- video: 8n-duplicate-payment-vertical.mp4 -->
+
+> **Short:** [Recording a Dues Payment Twice Won't Charge Twice](https://www.youtube.com/shorts/NEStXQ0xMKo)
+
 <!-- /video -->
 
 **Required Permission:** finance manager
@@ -2948,6 +2960,9 @@ those exempt yourself.
 ### Reversing a Waiver
 
 <!-- video: 8m-unwaive-vertical.mp4 -->
+
+> **Short:** [You Waived Dues by Mistake? Undo It](https://www.youtube.com/shorts/4nobJPGqUgo)
+
 <!-- /video -->
 
 **Required Permission:** finance manager
@@ -3115,6 +3130,9 @@ dialog.
 <!-- /video -->
 
 <!-- video: 21-physicals-11-cost.mp4 -->
+
+> **Video:** [What Physicals Cost](https://www.youtube.com/watch?v=ursWkF2ObdU)
+
 <!-- /video -->
 
 **Finance Administration > Reports > Screening costs** estimates what physicals and other

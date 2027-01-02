@@ -100,6 +100,9 @@ reports.
 ## The Shift Board
 
 <!-- video: 6-member-05-scheduling.mp4 -->
+
+> **Video:** [Scheduling, Shifts & Your Gear](https://www.youtube.com/watch?v=y51F4JZglbM)
+
 <!-- /video -->
 
 The Schedule tab is a **board**: every shift says whether it still needs
@@ -108,6 +111,9 @@ anybody, and claiming a seat is one tap.
 ### What the board shows
 
 <!-- video: 8h-schedule-board-vertical.mp4 -->
+
+> **Short:** [Read the Schedule Board](https://www.youtube.com/shorts/sOfkvas2qPA)
+
 <!-- /video -->
 
 Every shift in the month grid carries a **status chip**:
@@ -158,11 +164,17 @@ An empty department's board says shifts have not been published yet.
 ## Signing Up and Eligibility
 
 <!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+
+> **Short:** [Why a Shift Isn't on Your Schedule](https://www.youtube.com/shorts/_gCB2DHkP_I)
+
 <!-- /video -->
 
 ### Signing up
 
 <!-- video: 8ah-claim-shift-vertical.mp4 -->
+
+> **Short:** [Claim a Shift in One Tap](https://www.youtube.com/shorts/fVD12yshFO8)
+
 <!-- /video -->
 
 - **A signup goes straight onto the schedule.** It is stored as
@@ -222,6 +234,9 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 ### Who may take which seat
 
 <!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+
+> **Short:** [Seat a Member by Officer Override](https://www.youtube.com/shorts/IQEdgvCGu8g)
+
 <!-- /video -->
 
 `get_eligible_positions` resolves the seats a member may take:
@@ -267,6 +282,9 @@ seat in an 8-second notice.
 ### Seats that need medical clearance _(2026-12-14)_
 
 <!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+
+> **Short:** [Only Cleared Members in the Firefighter Seat](https://www.youtube.com/shorts/elsGegDoztQ)
+
 <!-- /video -->
 
 Owner decisions of 2026-12-14. **Scheduling Settings → General → Medical
@@ -355,6 +373,9 @@ seat active and the designation in place.
 ## Community Outreach Signup Sheets
 
 <!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+
+> **Short:** [Volunteer for an Outreach Event](https://www.youtube.com/shorts/FQk_fQdypgY)
+
 <!-- /video -->
 
 A station tour or school visit is staffed from the schedule on a **community
@@ -425,6 +446,9 @@ Shift Hours".
 ## Standing Shifts
 
 <!-- video: 8ai-standing-shift-vertical.mp4 -->
+
+> **Short:** [Every Tuesday Night, Once](https://www.youtube.com/shorts/FXLT7x6wEYo)
+
 <!-- /video -->
 
 A standing shift is a member's recurring claim on a seat — "every Tuesday
@@ -460,6 +484,9 @@ Rules:
 ## Swaps, Trades and Time Off
 
 <!-- video: 8c-shift-swap-vertical.mp4 -->
+
+> **Short:** [Swap a Shift](https://www.youtube.com/shorts/nSK5RFiS3pg)
+
 <!-- /video -->
 
 ### Open swaps
@@ -570,6 +597,9 @@ _(2026-11-21, #4531)_.
 ### The shift detail panel
 
 <!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+
+> **Short:** [A Trainer for Your Rescue Swimmer Seat](https://www.youtube.com/shorts/Et_dp8UFULM)
+
 <!-- /video -->
 
 <!-- video: 8gv-past-shifts-lock-vertical.mp4 -->
@@ -697,6 +727,9 @@ out now** — because a member cannot undo a check-out.
 ### Close-out rules
 
 <!-- video: 8j-end-of-shift-checks-vertical.mp4 -->
+
+> **Short:** [Require End-of-Shift Checks](https://www.youtube.com/shorts/PQvkzMpaJBM)
+
 <!-- /video -->
 
 **Settings → General → Shift close-out rules** (all off by default except the
@@ -712,6 +745,9 @@ call-tracking mode):
 ### Pre-shift work
 
 <!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+
+> **Short:** [Prep Work Before Check-In Opens](https://www.youtube.com/shorts/QsYERQVZeyY)
+
 <!-- /video -->
 
 A member who scans the vehicle before check-in opens can time prep work — an
@@ -874,6 +910,9 @@ with a type breakdown and average response time.
 ## Shifts With Other Departments
 
 <!-- video: 8bn-outside-shift-vertical.mp4 -->
+
+> **Short:** [Rode With Another Department? Log It](https://www.youtube.com/shorts/2k-Vg5zg1cI)
+
 <!-- /video -->
 
 _Since 2026-11-04:_ the setting `external_shifts_require_approval` holds an
@@ -1289,6 +1328,9 @@ Notification links open the scheduling page with the shift pre-selected;
 ## Member Conveniences and Automation
 
 <!-- video: 8i-calendar-feed-vertical.mp4 -->
+
+> **Short:** [Shifts in Your Phone Calendar](https://www.youtube.com/shorts/bZHS5HDPce4)
+
 <!-- /video -->
 
 - **Subscribe to my shifts** — My Shifts → "Subscribe to my shifts" gives each
@@ -1351,6 +1393,9 @@ nothing to check rather than reporting every shift closed out or fully crewed.
 ### Shift Planning
 
 <!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+
+> **Short:** [Pause a Shift Pattern](https://www.youtube.com/shorts/mvQTbK8teXw)
+
 <!-- /video -->
 
 One screen with three routed sections — staffing gaps, templates, patterns — in
@@ -1480,6 +1525,9 @@ API under `/api/v1/scheduling/history-import`.
 <!-- /video -->
 
 <!-- video: 8ab-tell-the-truck-vertical.mp4 -->
+
+> **Short:** [You Used the Last One — Tell the Truck](https://www.youtube.com/shorts/ADV961569bM)
+
 <!-- /video -->
 
 The supply loop behind equipment checklists is part of the Inventory module's
@@ -1501,6 +1549,9 @@ record it at the time instead of leaving it for the next morning's check.
 ### Lots aboard, not one lot per position
 
 <!-- video: 8ae-lots-aboard-vertical.mp4 -->
+
+> **Short:** [Three Boxes, Three Expiry Dates, One Bracket](https://www.youtube.com/shorts/7ShvvKNssAk)
+
 <!-- /video -->
 
 `check_item_deployed_lots` holds **one row per lot's presence on one position**.

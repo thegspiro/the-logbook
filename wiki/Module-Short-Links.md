@@ -32,6 +32,9 @@ Modules → Additional Modules**, where it is listed as **Short Links**. Added 2
 ## Creating a link
 
 <!-- video: 8cb-short-links-vertical.mp4 -->
+
+> **Short:** [One Short Link for the Open House Flyer](https://www.youtube.com/shorts/y1JPBoCq66k)
+
 <!-- /video -->
 
 Open **Administration → Forms & Comms → Short Links** in the navigation (`/links`) and choose **New link**.

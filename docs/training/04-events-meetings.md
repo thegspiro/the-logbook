@@ -157,9 +157,15 @@ end."
 ## Viewing and RSVPing to Events
 
 <!-- video: 6-member-03-events.mp4 -->
+
+> **Video:** [Events & RSVPs](https://www.youtube.com/watch?v=ve9YgyDWtv8)
+
 <!-- /video -->
 
 <!-- video: 8a-rsvp-vertical.mp4 -->
+
+> **Short:** [RSVP in 30 Seconds](https://www.youtube.com/shorts/_zK4iIi1I0Y)
+
 <!-- /video -->
 
 **On leave** _(2026-12-01)_. If you are on an approved leave of absence on
@@ -302,6 +308,9 @@ the dialog it starts from your current answer and notes, so nothing is lost.
 #### Saved event needs _(2026-12-02)_
 
 <!-- video: 8ds-saved-event-needs-vertical.mp4 -->
+
+> **Short:** [Type Your Event Needs Once](https://www.youtube.com/shorts/WdUkoGnStA8)
+
 <!-- /video -->
 
 Your dietary restrictions and accessibility needs live on your profile, under
@@ -380,6 +389,9 @@ are ready for one at a time.
 ### Who's going, RSVP and the waitlist
 
 <!-- video: 8au-whos-going-vertical.mp4 -->
+
+> **Short:** [Who's Going, and Your Place on the Waitlist](https://www.youtube.com/shorts/8hlIIciACdA)
+
 <!-- /video -->
 
 <!-- video: 19-events-06-rsvp.mp4 -->
@@ -524,6 +536,9 @@ for the member is listed too, and ends with "by" and the officer's name.
 #### Members' requests on the attendance list _(2026-12-03)_
 
 <!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
+
+> **Short:** [Members' Requests, Kept Off the Screen](https://www.youtube.com/shorts/X6dtHj6RVes)
+
 <!-- /video -->
 
 What members enter in **Dietary Restrictions** and **Accessibility Needs**
@@ -580,6 +595,9 @@ this change no screen showed it.
 #### Who asked to be excused _(2026-12-05)_
 
 <!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+
+> **Short:** [One Tap Excuses the Whole Series](https://www.youtube.com/shorts/BHq1I30h2U4)
+
 <!-- /video -->
 
 On a training session or business meeting, a **Not Going** line also says
@@ -717,6 +735,9 @@ they leave. The usual way is a QR code shown at the door.
 ### For Officers (Setting Up Check-In)
 
 <!-- video: 8d-qr-check-in-vertical.mp4 -->
+
+> **Short:** [QR Check-In](https://www.youtube.com/shorts/KwwVbYDtwcU)
+
 <!-- /video -->
 
 <!-- video: 19-events-08-check-in.mp4 -->
@@ -1041,6 +1062,9 @@ What matters for events:
 ### Seeing who tapped a card _(2026-10-24)_
 
 <!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+
+> **Short:** [Who Tapped a Card](https://www.youtube.com/shorts/0v2t-7UQdXI)
+
 <!-- /video -->
 
 Every ID-card tap, at a station or a room kiosk, is logged, including the ones
@@ -1184,6 +1208,9 @@ happens:
 #### Members an officer checks in after the start _(2026-11-17)_
 
 <!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+
+> **Short:** [Checked In Late by an Officer](https://www.youtube.com/shorts/ZGKTZL8DH64)
+
 <!-- /video -->
 
 When an officer (or, on a Training event, a holder of `training.manage`), or
@@ -1286,6 +1313,9 @@ leaked before the event.
 ### Signing in a walk-in yourself _(2026-10-25)_
 
 <!-- video: 8eo-signing-in-a-walk-in-vertical.mp4 -->
+
+> **Short:** [Sign In a Walk-In Yourself](https://www.youtube.com/shorts/EGI6Pl2jabs)
+
 <!-- /video -->
 
 On the event page's **Staffing & outreach** tab, the **Guests** card has
@@ -1762,6 +1792,9 @@ hand the event over.
 ### Who runs an event's attendance _(2026-10-27)_
 
 <!-- video: 8ew-who-runs-attendance-vertical.mp4 -->
+
+> **Short:** [Run Your Own Event's Attendance](https://www.youtube.com/shorts/jyE4iWK656Y)
+
 <!-- /video -->
 
 Officers who can manage events (**events.manage**) run attendance on every
@@ -2118,6 +2151,9 @@ page then says "This event was ended early."
 ### Finalizing attendance
 
 <!-- video: 8bd-finalize-drill-vertical.mp4 -->
+
+> **Short:** [Did the Drill Count? Finalize It](https://www.youtube.com/shorts/MHtOLmA_hNs)
+
 <!-- /video -->
 
 Once an event has ended, the event page offers **Finalize Attendance**.
@@ -2193,6 +2229,9 @@ for the coordinator's side.
 ### Editing a finalized event
 
 <!-- video: 8bu-finalized-typo-vertical.mp4 -->
+
+> **Short:** [Fix a Typo on a Finalized Event](https://www.youtube.com/shorts/acc42kmu98o)
+
 <!-- /video -->
 
 A finalized event can still be edited:
@@ -2214,6 +2253,9 @@ lost when you save.
 ### Training Credit from Events
 
 <!-- video: 05-officer-06-sign-off.mp4 -->
+
+> **Video:** [Finalizing a Session with Sign-off](https://www.youtube.com/watch?v=BIiHcqpMZCo)
+
 <!-- /video -->
 
 Any event with type **Training** credits its attendees' training records when
@@ -2591,6 +2633,9 @@ if neither can be reached) get an email reminder.
 ### Managing Recurring Event Series
 
 <!-- video: 8bm-drill-time-vertical.mp4 -->
+
+> **Short:** [Your Weekly Drill Stays at 7 PM](https://www.youtube.com/shorts/D1zk5QY67hs)
+
 <!-- /video -->
 
 Each occurrence appears as its own event with a **recurring event badge** on
@@ -3285,6 +3330,9 @@ cancelled.
 ### Postponing an event to a new time _(2026-11-10)_
 
 <!-- video: 8de-postpone-an-event-vertical.mp4 -->
+
+> **Short:** [Postpone an Event, Keep the RSVPs](https://www.youtube.com/shorts/t1tIihRPVu8)
+
 <!-- /video -->
 
 <!-- video: 19-events-10-changes.mp4 -->
@@ -3339,6 +3387,9 @@ What happens:
 ### Moving an event that members asked to be excused from _(2026-11-13)_
 
 <!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+
+> **Short:** [Excused, Then the Drill Moved](https://www.youtube.com/shorts/YqzCFZ_Yqrc)
+
 <!-- /video -->
 
 When an event's **start** moves (an edit of its date or start time, an edit of
@@ -3883,6 +3934,9 @@ action items) is recorded in the audit log.
 ### Setting how many members make a quorum _(2026-12-31)_
 
 <!-- video: 8kt-set-the-quorum-number-vertical.mp4 -->
+
+> **Short:** [Setting How Many Members Make a Quorum](https://www.youtube.com/shorts/Mauv_mlsRtU)
+
 <!-- /video -->
 
 **Who can do this:** a settings administrator. Anyone who manages minutes can
@@ -3932,6 +3986,9 @@ votes on the amendment, change the number needed to 66.67%.
 ### Who counts toward quorum _(2026-11-06)_
 
 <!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+
+> **Short:** [Who Counts Toward Quorum](https://www.youtube.com/shorts/pMGuKwbrNEs)
+
 <!-- /video -->
 
 On the same screen, under **Who counts**, a settings administrator chooses:
@@ -4394,6 +4451,9 @@ granted from the meeting.
 ### Business-meeting waiver report _(2026-12-15)_
 
 <!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+
+> **Short:** [Every Meeting Waiver in One Report](https://www.youtube.com/shorts/jHpRQ3DVA7c)
+
 <!-- /video -->
 
 **Who can do this:** members who manage meetings (`meetings.manage`).
@@ -4413,6 +4473,9 @@ recorded in the audit log.
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
 <!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+
+> **Short:** [Ask Before You Excuse a Meeting](https://www.youtube.com/shorts/D8JjDkh8bF4)
+
 <!-- /video -->
 
 <!-- video: 19-events-15-waivers.mp4 -->
@@ -4505,6 +4568,9 @@ meeting request.
 ### Withdrawing a whole series of meeting requests _(2026-12-15)_
 
 <!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+
+> **Short:** [Withdraw the Whole Series at Once](https://www.youtube.com/shorts/BTirwyX3pXo)
+
 <!-- /video -->
 
 Meetings have no list like My Training's, so a series is withdrawn from a
@@ -4526,6 +4592,9 @@ to confirm a moved meeting before withdrawing the series.
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
 <!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+
+> **Short:** [Ask Before You Excuse a Meeting](https://www.youtube.com/shorts/D8JjDkh8bF4)
+
 <!-- /video -->
 
 Whoever decides a member's request to be excused from a business meeting can
@@ -4576,6 +4645,9 @@ filled it in.
 ### A Waived Meeting and the Meeting-Count Voting Rule _(2026-11-13)_
 
 <!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
+
+> **Short:** [A Waived Meeting and the Voting Rule](https://www.youtube.com/shorts/0dtV6H_y230)
+
 <!-- /video -->
 
 An election can require a member to have attended a number of their most
@@ -4605,6 +4677,9 @@ The percentage rule, and this dashboard, are unchanged.
 ### Declining a business meeting that counts _(2026-11-30)_
 
 <!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+
+> **Short:** [Can't Make the Meeting? Ask in the RSVP](https://www.youtube.com/shorts/-M_U10LwuEw)
+
 <!-- /video -->
 
 Business meetings now work the way training sessions do. Answering **Not
@@ -4661,6 +4736,9 @@ that counts** in
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
 <!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+
+> **Short:** [Declined the Meeting? A Reminder to Ask](https://www.youtube.com/shorts/7QKHzpbnbAI)
+
 <!-- /video -->
 
 A member whose RSVP to a business meeting says **Not going**, and who could
@@ -4685,6 +4763,9 @@ waiver policy is off. It never repeats the RSVP note.
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
 
 <!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+
+> **Short:** [When Nobody Decides a Meeting Waiver](https://www.youtube.com/shorts/qQMj5TouIhg)
+
 <!-- /video -->
 
 A member's request to be excused from a business meeting that nobody has
@@ -4718,6 +4799,9 @@ a link to the meeting's page.
 ### Requests from the Chief or the President _(2026-11-13)_
 
 <!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+
+> **Short:** [When the President Asks to Be Excused](https://www.youtube.com/shorts/yrHIzAR3GN0)
+
 <!-- /video -->
 
 When members ask to be excused from a business meeting, the Chief and the
@@ -5102,6 +5186,9 @@ On the request's page you can also:
 ### Entering a request taken by phone _(2026-11-21)_
 
 <!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+
+> **Short:** [A Request Taken by Phone](https://www.youtube.com/shorts/HCc2J9rTEy8)
+
 <!-- /video -->
 
 **Who can do this:** officers who can manage events.
@@ -5144,6 +5231,9 @@ How it differs from a public submission:
 ### Volunteers for an outreach event you created yourself _(2026-11-21)_
 
 <!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
+
+> **Short:** [Volunteers for an Event You Created](https://www.youtube.com/shorts/3lXq1PufFTQ)
+
 <!-- /video -->
 
 <!-- video: 20-outreach-06-volunteers.mp4 -->
@@ -5515,6 +5605,9 @@ child, so think before sharing the printed summary.
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
 <!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+
+> **Short:** [Volunteer for an Outreach Event](https://www.youtube.com/shorts/FQk_fQdypgY)
+
 <!-- /video -->
 
 **Who can do this:** any member, within the sheet's signup rules. That includes
@@ -5673,6 +5766,9 @@ after the sheet's own reminder has gone out is not reminded by the sheet.
 ### Volunteer setup time _(2026-12-17)_
 
 <!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+
+> **Short:** [Volunteers Arrive Before the Public](https://www.youtube.com/shorts/rUZL0tjjrNE)
+
 <!-- /video -->
 
 An outreach event has two times. The **start** is what the public and the
@@ -5916,6 +6012,9 @@ credited time.
 #### Outreach reminders _(2026-12-13)_
 
 <!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+
+> **Short:** [Reminders Before and After an Outreach Event](https://www.youtube.com/shorts/4fPx6-p5nyI)
+
 <!-- /video -->
 
 Two reminders keep an outreach event from being short of people beforehand
@@ -5963,6 +6062,9 @@ preferences; the notification still arrives.
 #### Recording how it went _(2026-11-21)_
 
 <!-- video: 8dv-outreach-close-out-vertical.mp4 -->
+
+> **Short:** [Write Up How an Outreach Event Went](https://www.youtube.com/shorts/x_rxyQpE_-w)
+
 <!-- /video -->
 
 Under **Guest headcount** on the **Staffing & outreach** tab, an outreach

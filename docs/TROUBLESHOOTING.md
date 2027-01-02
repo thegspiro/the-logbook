@@ -323,6 +323,9 @@ See detailed guide: [`ERROR_MESSAGES_LOGO_UPLOAD.md`](./ERROR_MESSAGES_LOGO_UPLO
 #### **Microsoft 365 / Outlook**
 
 <!-- video: 03-admin-20-microsoft-365.mp4 -->
+
+> **Video:** [Microsoft 365: Moving Off the App Password](https://www.youtube.com/watch?v=8DUIVb5DEoY)
+
 <!-- /video -->
 
 An App Password is Basic authentication, which Microsoft disables by default
@@ -5741,6 +5744,9 @@ Pin `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so bare 
 ### Problem: Startup is blocked complaining about unverified TLS
 
 <!-- video: 03-admin-22-preflight.mp4 -->
+
+> **Video:** [Ask Before You Restart](https://www.youtube.com/watch?v=4W0lbHn_dwI)
+
 <!-- /video -->
 
 **Status (Intentional):** `DB_SSL` / `REDIS_SSL` without a CA (`DB_SSL_CA` / `REDIS_SSL_CA`) encrypts but never authenticates the peer — worse than honest plaintext, because it is indistinguishable from a correct setup. It **blocks startup in production and staging**.
@@ -5850,6 +5856,9 @@ member are cleared automatically.
 ## Web Push Notifications (2026-08-07)
 
 <!-- video: 03-admin-21-push-sentry.mp4 -->
+
+> **Video:** [Web Push, App Icons, TLS and Sentry](https://www.youtube.com/watch?v=9WOcGoLBUkI)
+
 <!-- /video -->
 
 ### Problem: No push notifications arrive with the app closed

@@ -322,6 +322,9 @@ groups the Role Management screen shows.
 ### Grants worth knowing
 
 <!-- video: 03-admin-24-wildcard.mp4 -->
+
+> **Video:** [Checklists and the Inventory Wildcard](https://www.youtube.com/watch?v=lWHBHuGcnkU)
+
 <!-- /video -->
 
 - **`members.view`** is the redacted member directory. The ID-card scanner
@@ -413,6 +416,9 @@ groups the Role Management screen shows.
 ## Using the system
 
 <!-- video: 03-admin-03-positions.mp4 -->
+
+> **Video:** [Positions & Permissions](https://www.youtube.com/watch?v=w7dJYOBiTbA)
+
 <!-- /video -->
 
 ### Screens

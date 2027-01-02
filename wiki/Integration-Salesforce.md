@@ -9,6 +9,9 @@ The Salesforce integration enables bidirectional synchronization between The Log
 ## Key Features
 
 <!-- video: 03-admin-17-salesforce.mp4 -->
+
+> **Video:** [Salesforce Service-Account Sync](https://www.youtube.com/watch?v=iHwH4eO62-g)
+
 <!-- /video -->
 
 - **One-Click OAuth 2.0 Connect** — Departments connect their Salesforce org through an authorization-code redirect flow ("Connect Salesforce" → consent → done); the refresh token is stored encrypted. A deployment-wide Connected App can be provided, or each org can supply its own client ID/secret. Manual refresh-token entry is still supported. Production and sandbox environments both work

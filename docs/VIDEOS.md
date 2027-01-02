@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. The file of a guide
 or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-626 videos, 13 with a link.
+626 videos, 305 with a link.
 
 ## Generated so far
 
@@ -33,41 +33,41 @@ YouTube link; an empty one is still to upload.
 - [x] `ad-30-seconds.mp4`: The Logbook in 30 seconds ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
 - [x] `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds ([`hDuN_dWOHOk`](https://youtu.be/hDuN_dWOHOk))
 - [ ] `overview-home-page.mp4`: The Logbook in two minutes
-- [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
-- [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo))
-- [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
-- [ ] `01-install-04-verify.mp4`: Verifying Your Installation
-- [ ] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
-- [ ] `02-setup-01-organization.mp4`: Your Organization and Administrator
-- [ ] `02-setup-02-modules.mp4`: The Encryption Key and Your Modules
-- [ ] `02-setup-03-positions.mp4`: Ranks, Tiers and Positions
-- [ ] `02-setup-04-stations.mp4`: Stations and Apparatus
-- [ ] `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage
-- [ ] `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup
-- [ ] `03-admin-01-organization.mp4`: Organization Settings
-- [ ] `03-admin-02-members.mp4`: Members & Bulk Import
-- [ ] `03-admin-03-positions.mp4`: Positions & Permissions
-- [ ] `03-admin-04-security.mp4`: Security Configuration
-- [ ] `03-admin-05-modules.mp4`: Module Configuration
-- [ ] `03-admin-06-integrations.mp4`: External Integrations
-- [ ] `03-admin-07-monitoring.mp4`: Platform Analytics & Monitoring
-- [ ] `03-admin-08-maintenance.mp4`: Maintenance & Operations
-- [ ] `03-admin-09-privacy.mp4`: Privacy, Retention & Member Data Rights
-- [ ] `03-admin-10-quick-reference.mp4`: Common Admin Tasks Quick Reference
-- [ ] `03-admin-11-scanner.mp4`: Directory and Scanner Are Different Permissions
-- [ ] `03-admin-12-operations.mp4`: Upgrade Boundaries and Reset Limits
-- [ ] `03-admin-13-claude.mp4`: Claude (MCP): An Integration That Is Off
-- [ ] `03-admin-14-brute-force.mp4`: Brute-Force Protection
-- [ ] `03-admin-15-id-cards.mp4`: Managing Member ID Cards
-- [ ] `03-admin-16-historical-import.mp4`: Historical Data Import
-- [ ] `03-admin-17-salesforce.mp4`: Salesforce Service-Account Sync
-- [ ] `03-admin-18-email-methods.mp4`: Gmail Service Account and Cloudflare Email
-- [ ] `03-admin-19-recipients.mp4`: Who Is Getting What: The Recipients Tab
-- [ ] `03-admin-20-microsoft-365.mp4`: Microsoft 365: Moving Off the App Password
-- [ ] `03-admin-21-push-sentry.mp4`: Web Push, App Icons, TLS and Sentry
-- [ ] `03-admin-22-preflight.mp4`: Ask Before You Restart
-- [ ] `03-admin-23-folder-rights.mp4`: Who Opens the Built-in Folders
-- [ ] `03-admin-24-wildcard.mp4`: Checklists and the Inventory Wildcard
+- [x] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install ([`es-ZGI2Q7f0`](https://youtu.be/es-ZGI2Q7f0))
+- [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ScMw6zgsp88`](https://youtu.be/ScMw6zgsp88))
+- [x] `01-install-03-platforms.mp4`: Platform-Specific Notes ([`W3R5FbiBQxg`](https://youtu.be/W3R5FbiBQxg))
+- [x] `01-install-04-verify.mp4`: Verifying Your Installation ([`KWRS_H_gy4g`](https://youtu.be/KWRS_H_gy4g))
+- [x] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades ([`VywsX9wZBE8`](https://youtu.be/VywsX9wZBE8))
+- [x] `02-setup-01-organization.mp4`: Your Organization and Administrator ([`wje9jjwgBbI`](https://youtu.be/wje9jjwgBbI))
+- [x] `02-setup-02-modules.mp4`: The Encryption Key and Your Modules ([`w0GOYdyHEvU`](https://youtu.be/w0GOYdyHEvU))
+- [x] `02-setup-03-positions.mp4`: Ranks, Tiers and Positions ([`I6l8ElKcUEQ`](https://youtu.be/I6l8ElKcUEQ))
+- [x] `02-setup-04-stations.mp4`: Stations and Apparatus ([`ioaouH3VEdA`](https://youtu.be/ioaouH3VEdA))
+- [x] `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage ([`OcxJmV1jT90`](https://youtu.be/OcxJmV1jT90))
+- [x] `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup ([`ZIS5rg4SQoI`](https://youtu.be/ZIS5rg4SQoI))
+- [x] `03-admin-01-organization.mp4`: Organization Settings ([`al1b9Uet-lM`](https://youtu.be/al1b9Uet-lM))
+- [x] `03-admin-02-members.mp4`: Members & Bulk Import ([`RsoAQ1J40ww`](https://youtu.be/RsoAQ1J40ww))
+- [x] `03-admin-03-positions.mp4`: Positions & Permissions ([`w7dJYOBiTbA`](https://youtu.be/w7dJYOBiTbA))
+- [x] `03-admin-04-security.mp4`: Security Configuration ([`aZjwE28XlFI`](https://youtu.be/aZjwE28XlFI))
+- [x] `03-admin-05-modules.mp4`: Module Configuration ([`cxsIM4mP8gg`](https://youtu.be/cxsIM4mP8gg))
+- [x] `03-admin-06-integrations.mp4`: External Integrations ([`xOMvtWkndOA`](https://youtu.be/xOMvtWkndOA))
+- [x] `03-admin-07-monitoring.mp4`: Platform Analytics & Monitoring ([`A4VYBnnM5yw`](https://youtu.be/A4VYBnnM5yw))
+- [x] `03-admin-08-maintenance.mp4`: Maintenance & Operations ([`Sn5hFZhq9Ho`](https://youtu.be/Sn5hFZhq9Ho))
+- [x] `03-admin-09-privacy.mp4`: Privacy, Retention & Member Data Rights ([`ICzorcv8PaY`](https://youtu.be/ICzorcv8PaY))
+- [x] `03-admin-10-quick-reference.mp4`: Common Admin Tasks Quick Reference ([`GVueRh6tDGk`](https://youtu.be/GVueRh6tDGk))
+- [x] `03-admin-11-scanner.mp4`: Directory and Scanner Are Different Permissions ([`AXzYZ98wzS0`](https://youtu.be/AXzYZ98wzS0))
+- [x] `03-admin-12-operations.mp4`: Upgrade Boundaries and Reset Limits ([`SNt0ZkCBPC4`](https://youtu.be/SNt0ZkCBPC4))
+- [x] `03-admin-13-claude.mp4`: Claude (MCP): An Integration That Is Off ([`mIXxwsAaUP0`](https://youtu.be/mIXxwsAaUP0))
+- [x] `03-admin-14-brute-force.mp4`: Brute-Force Protection ([`vBaZBBmyrXs`](https://youtu.be/vBaZBBmyrXs))
+- [x] `03-admin-15-id-cards.mp4`: Managing Member ID Cards ([`vrPA7BatG9M`](https://youtu.be/vrPA7BatG9M))
+- [x] `03-admin-16-historical-import.mp4`: Historical Data Import ([`qomNAG9Za6o`](https://youtu.be/qomNAG9Za6o))
+- [x] `03-admin-17-salesforce.mp4`: Salesforce Service-Account Sync ([`iHwH4eO62-g`](https://youtu.be/iHwH4eO62-g))
+- [x] `03-admin-18-email-methods.mp4`: Gmail Service Account and Cloudflare Email ([`lcYTQzl9XwE`](https://youtu.be/lcYTQzl9XwE))
+- [x] `03-admin-19-recipients.mp4`: Who Is Getting What: The Recipients Tab ([`0uuQxCBBcdY`](https://youtu.be/0uuQxCBBcdY))
+- [x] `03-admin-20-microsoft-365.mp4`: Microsoft 365: Moving Off the App Password ([`8DUIVb5DEoY`](https://youtu.be/8DUIVb5DEoY))
+- [x] `03-admin-21-push-sentry.mp4`: Web Push, App Icons, TLS and Sentry ([`9WOcGoLBUkI`](https://youtu.be/9WOcGoLBUkI))
+- [x] `03-admin-22-preflight.mp4`: Ask Before You Restart ([`4W0lbHn_dwI`](https://youtu.be/4W0lbHn_dwI))
+- [x] `03-admin-23-folder-rights.mp4`: Who Opens the Built-in Folders ([`Ste6DHndqac`](https://youtu.be/Ste6DHndqac))
+- [x] `03-admin-24-wildcard.mp4`: Checklists and the Inventory Wildcard ([`lWHBHuGcnkU`](https://youtu.be/lWHBHuGcnkU))
 - [ ] `04-chief-01-dashboard.mp4`: Leading with The Logbook: The Leadership Dashboard
 - [ ] `04-chief-03-events.mp4`: Managing Events
 - [ ] `04-chief-04-members.mp4`: Member Oversight
@@ -93,23 +93,23 @@ YouTube link; an empty one is still to upload.
 - [ ] `04-chief-24-clearance-settings.mp4`: Decide Who Is Cleared to Staff
 - [ ] `04-chief-25-clearance-decide.mp4`: Confirm or Dismiss a Clearance Change
 - [ ] `04-chief-26-senior-life.mp4`: Set What Senior and Life Take
-- [ ] `05-officer-01-dashboard.mp4`: The Training Officer Dashboard
-- [ ] `05-officer-02-recording.mp4`: Recording Training
-- [ ] `05-officer-03-submissions.mp4`: Member Submissions and Fixing Mistakes
-- [x] `05-officer-04-programs.mp4`: Training Programs and Requirements ([`PAQM-Ibk_Gk`](https://youtu.be/PAQM-Ibk_Gk))
-- [ ] `05-officer-05-bookends.mp4`: Introduction and What's Next
-- [ ] `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
-- [ ] `05-officer-07-recruit-clearance.mp4`: Clear Recruits When They Finish School
-- [ ] `6-member-02-dashboard.mp4`: Signing In & Your Dashboard
-- [ ] `6-member-03-events.mp4`: Events & RSVPs
-- [ ] `6-member-04-training.mp4`: Training & Certifications
-- [ ] `6-member-05-scheduling.mp4`: Scheduling, Shifts & Your Gear
-- [ ] `6-member-06-documents.mp4`: Documents, Directory & Elections
-- [x] `6-member-07-profile.mp4`: Your Profile & Personal Settings ([`TQhQRMcWh4g`](https://youtu.be/TQhQRMcWh4g))
-- [ ] `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
-- [ ] `6-member-09-hours-board.mp4`: The Hours Board
-- [ ] `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests
-- [ ] `6-member-11-reimbursement.mp4`: Reimbursement Requests
+- [x] `05-officer-01-dashboard.mp4`: The Training Officer Dashboard ([`jmoMHiFoipQ`](https://youtu.be/jmoMHiFoipQ))
+- [x] `05-officer-02-recording.mp4`: Recording Training ([`1wBzEUPT1u0`](https://youtu.be/1wBzEUPT1u0))
+- [x] `05-officer-03-submissions.mp4`: Member Submissions and Fixing Mistakes ([`wfmKAo4qhHQ`](https://youtu.be/wfmKAo4qhHQ))
+- [x] `05-officer-04-programs.mp4`: Training Programs and Requirements ([`Q-E-K_oSiG0`](https://youtu.be/Q-E-K_oSiG0))
+- [x] `05-officer-05-bookends.mp4`: Introduction and What's Next ([`bIux4RVSY58`](https://youtu.be/bIux4RVSY58))
+- [x] `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off ([`BIiHcqpMZCo`](https://youtu.be/BIiHcqpMZCo))
+- [x] `05-officer-07-recruit-clearance.mp4`: Clear Recruits When They Finish School ([`sONOYkwfaGQ`](https://youtu.be/sONOYkwfaGQ))
+- [x] `6-member-02-dashboard.mp4`: Signing In & Your Dashboard ([`IvPWyT4J_hQ`](https://youtu.be/IvPWyT4J_hQ))
+- [x] `6-member-03-events.mp4`: Events & RSVPs ([`ve9YgyDWtv8`](https://youtu.be/ve9YgyDWtv8))
+- [x] `6-member-04-training.mp4`: Training & Certifications ([`6i2-uIWYwjY`](https://youtu.be/6i2-uIWYwjY))
+- [x] `6-member-05-scheduling.mp4`: Scheduling, Shifts & Your Gear ([`y51F4JZglbM`](https://youtu.be/y51F4JZglbM))
+- [x] `6-member-06-documents.mp4`: Documents, Directory & Elections ([`M_OwZsFrxn4`](https://youtu.be/M_OwZsFrxn4))
+- [x] `6-member-07-profile.mp4`: Your Profile & Personal Settings ([`xuRgf_kAjYk`](https://youtu.be/xuRgf_kAjYk))
+- [x] `6-member-08-your-scope.mp4`: Your Dashboard and Your Data ([`H1Oke6rjRcs`](https://youtu.be/H1Oke6rjRcs))
+- [x] `6-member-09-hours-board.mp4`: The Hours Board ([`MrLZYsD4r8M`](https://youtu.be/MrLZYsD4r8M))
+- [x] `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests ([`Um8gnwIFlrI`](https://youtu.be/Um8gnwIFlrI))
+- [x] `6-member-11-reimbursement.mp4`: Reimbursement Requests ([`PbjiMBjQvAk`](https://youtu.be/PbjiMBjQvAk))
 - [ ] `07-secretary-00-intro.mp4`: Introduction — The Administrative Backbone
 - [ ] `07-secretary-01-minutes.mp4`: Meeting Minutes
 - [ ] `07-secretary-02-publishing.mp4`: Adopting and Publishing Minutes
@@ -121,177 +121,177 @@ YouTube link; an empty one is still to upload.
 - [x] `07-secretary-08-email-templates.mp4`: Email Templates ([`i8m9ubMJ-qA`](https://youtu.be/i8m9ubMJ-qA))
 - [x] `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow ([`X3-RAT0PYCM`](https://youtu.be/X3-RAT0PYCM))
 - [ ] `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
-- [ ] `8a-rsvp-vertical.mp4`: RSVP in 30 Seconds
-- [ ] `8aa-email-footer-vertical.mp4`: Change Your Email Footer Once, Not Thirty-Five Times
-- [ ] `8ab-tell-the-truck-vertical.mp4`: You Used the Last One — Tell the Truck
-- [ ] `8ac-receive-stock-vertical.mp4`: Log a Whole Delivery in One Screen
-- [ ] `8ad-reorder-alert-vertical.mp4`: Why Your Reorder Alert Never Fired
-- [ ] `8ae-lots-aboard-vertical.mp4`: Three Boxes, Three Expiry Dates, One Bracket
-- [ ] `8af-room-qr-vertical.mp4`: Print a Room QR Code, and Know When It Stops Working
-- [ ] `8ah-claim-shift-vertical.mp4`: Claim a Shift in One Tap
-- [ ] `8ai-standing-shift-vertical.mp4`: Every Tuesday Night, Once
-- [ ] `8ak-seal-not-full-vertical.mp4`: The Seal Says Nothing Was Touched — Not That It's Full
-- [ ] `8al-watch-desk-printer-vertical.mp4`: Print the Roster at the Watch Desk
-- [ ] `8am-org-chart-vertical.mp4`: Who Do I Ask About This?
-- [ ] `8an-life-members-ballot-vertical.mp4`: The Ballot That Skipped the Life Members
-- [ ] `8ao-testing-module-vertical.mp4`: Where Did the Testing Checklist Go?
-- [ ] `8ap-check-template-vertical.mp4`: Build a Check Template in One List
-- [ ] `8aq-thread-colour-vertical.mp4`: Thread Colour on a Brass Plate
-- [ ] `8ar-suggestion-box-vertical.mp4`: A Suggestion Box Nobody Can Trace
-- [ ] `8as-label-room-vertical.mp4`: Label a Whole Storeroom in One Go
-- [ ] `8at-close-out-vertical.mp4`: Applicants Move When You Close the Event Out
-- [ ] `8au-whos-going-vertical.mp4`: Who's Going, and Your Place on the Waitlist
-- [ ] `8av-old-wording-vertical.mp4`: Your Old Email Wording Is Still There
-- [ ] `8aw-email-links-vertical.mp4`: Your Emailed Links Open Localhost
-- [ ] `8ax-email-choices-vertical.mp4`: Turn Off Just the Emails You Don't Need
-- [ ] `8ay-required-email-vertical.mp4`: Make an Optional Email Required
-- [ ] `8az-compliance-box-vertical.mp4`: Your Department Already Has a Compliance Box
-- [ ] `8b-compliance-vertical.mp4`: Are Your Certs Current?
-- [ ] `8ba-idea-board-vertical.mp4`: Vote on What Gets Done
-- [ ] `8bb-former-member-vertical.mp4`: Bring a Former Member Back
-- [ ] `8bc-hours-resubmit-vertical.mp4`: Hours Sent Back? Fix and Resubmit
-- [ ] `8bd-finalize-drill-vertical.mp4`: Did the Drill Count? Finalize It
-- [ ] `8be-public-form-vertical.mp4`: Your Public Form Asks Visitors to Sign In
-- [ ] `8bf-put-away-vertical.mp4`: Scan the Shelf, Then the Gear
-- [ ] `8bg-not-seen-vertical.mp4`: What Nobody Has Touched in Six Months
-- [ ] `8bi-sign-off-vertical.mp4`: An Applicant Is Waiting on Your Signature
-- [ ] `8bj-look-under-more-vertical.mp4`: Can't Find It? Look Under More
-- [ ] `8bk-gear-request-vertical.mp4`: You'll Hear Back About Your Gear Request
-- [ ] `8bl-leave-covers-vertical.mp4`: A Leave Covers Meetings and Shifts Together
-- [ ] `8bm-drill-time-vertical.mp4`: Your Weekly Drill Stays at 7 PM
-- [ ] `8bn-outside-shift-vertical.mp4`: Rode With Another Department? Log It
-- [ ] `8bo-new-badge-code-vertical.mp4`: Your Badge Has a New Code
-- [ ] `8bp-not-eligible-vertical.mp4`: "Not Eligible" Before You Tap
-- [ ] `8bq-held-offline-vertical.mp4`: Offline Items On Hold: Send As Me or Discard
-- [ ] `8br-sign-out-vertical.mp4`: Sign-Out Didn't Go Through
-- [ ] `8bs-late-recruit-vertical.mp4`: Added a Recruit Late? Decide the Classes They Missed
-- [ ] `8bt-waiting-on-vertical.mp4`: Who Is This Approval Waiting On?
-- [ ] `8bu-finalized-typo-vertical.mp4`: Fix a Typo on a Finalized Event
-- [ ] `8bv-checklist-advance-vertical.mp4`: Tick the Checklist, Then Advance
-- [ ] `8bw-hours-board-vertical.mp4`: Who Ran the Most Calls This Year?
-- [ ] `8bx-awaiting-review-vertical.mp4`: Your Written Test Is Waiting on an Officer
-- [ ] `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
-- [ ] `8bz-dark-mode-email-vertical.mp4`: Your Emails Follow Dark Mode
-- [ ] `8c-shift-swap-vertical.mp4`: Swap a Shift
-- [ ] `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public
-- [ ] `8cb-short-links-vertical.mp4`: One Short Link for the Open House Flyer
-- [ ] `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants
-- [ ] `8cd-suspension-blocks-vertical.mp4`: Decide What a Suspension Blocks
-- [ ] `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat
-- [ ] `8cf-book-your-physical-vertical.mp4`: Booked Your Physical? Put It In
-- [ ] `8cg-excuse-whole-series-vertical.mp4`: One Tap Excuses the Whole Series
-- [ ] `8ch-reporting-lines-vertical.mp4`: See Who Reports to Whom
-- [ ] `8ci-waiver-report-vertical.mp4`: Every Waiver Request in One Report
-- [ ] `8cj-required-for-duty-vertical.mp4`: Which Screenings Decide Who Rides
-- [ ] `8ck-support-page-vertical.mp4`: Turn On the Support Page
-- [ ] `8cl-my-screenings-vertical.mp4`: How Much Members See of Their Screenings
-- [ ] `8cm-shifts-you-can-open-vertical.mp4`: Why a Shift Isn't on Your Schedule
-- [ ] `8cn-preview-website-vertical.mp4`: Preview Your Website Before It Goes Live
-- [ ] `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet
-- [ ] `8cp-trainers-for-other-seats-vertical.mp4`: A Trainer for Your Rescue Swimmer Seat
-- [ ] `8cq-daily-clearance-digest-vertical.mp4`: Who Is Scheduled but Not Cleared
-- [ ] `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It
-- [ ] `8cs-remove-a-campaign-vertical.mp4`: Remove a Campaign Entered by Mistake
-- [ ] `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out
-- [ ] `8cu-withdraw-a-series-vertical.mp4`: Withdraw the Whole Series at Once
-- [ ] `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile
-- [ ] `8cw-outreach-reminders-vertical.mp4`: Reminders Before and After an Outreach Event
-- [ ] `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader
-- [ ] `8cy-hours-board-vertical.mp4`: Who Sees the Hours Board
-- [ ] `8cz-export-audit-log-vertical.mp4`: Export the Audit Log
-- [ ] `8d-qr-check-in-vertical.mp4`: QR Check-In
-- [ ] `8da-meeting-waiver-report-vertical.mp4`: Every Meeting Waiver in One Report
-- [ ] `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582
-- [ ] `8dc-lists-that-fail-to-load-vertical.mp4`: When a List Won't Load
-- [ ] `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets
-- [ ] `8de-postpone-an-event-vertical.mp4`: Postpone an Event, Keep the RSVPs
-- [ ] `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public
-- [ ] `8dg-who-counts-toward-quorum-vertical.mp4`: Who Counts Toward Quorum
-- [ ] `8dh-record-a-refund-vertical.mp4`: Cancel a Paid Order, Then Record the Refund
-- [ ] `8di-seat-by-officer-override-vertical.mp4`: Seat a Member by Officer Override
-- [ ] `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone
-- [ ] `8dk-skill-sheet-builder-problems-vertical.mp4`: When the Skill Sheet Won't Save
-- [ ] `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical
-- [ ] `8dm-request-taken-by-phone-vertical.mp4`: A Request Taken by Phone
-- [ ] `8dn-grades-by-evaluator-vertical.mp4`: Spot the Evaluator Who Grades Everyone the Same
-- [ ] `8do-setting-goals-vertical.mp4`: Set Goals, Each With Its Own Date
-- [ ] `8dp-volunteer-for-outreach-vertical.mp4`: Volunteer for an Outreach Event
-- [ ] `8dq-decline-a-meeting-vertical.mp4`: Can't Make the Meeting? Ask in the RSVP
-- [ ] `8dr-hand-over-open-work-vertical.mp4`: Hand Over a Departing Evaluator's Work
-- [ ] `8ds-saved-event-needs-vertical.mp4`: Type Your Event Needs Once
-- [ ] `8dt-requests-on-the-attendance-list-vertical.mp4`: Members' Requests, Kept Off the Screen
-- [ ] `8du-review-history-vertical.mp4`: See a Member's Reviews Over the Years
-- [ ] `8dv-outreach-close-out-vertical.mp4`: Write Up How an Outreach Event Went
-- [ ] `8dw-naming-who-takes-a-step-vertical.mp4`: When the Only Captain Wrote the Review
-- [ ] `8dx-checked-in-after-the-start-vertical.mp4`: Checked In Late by an Officer
-- [ ] `8dy-applicant-screening-email-vertical.mp4`: Directions for an Applicant's Physical
-- [ ] `8dz-period-signed-pdfs-vertical.mp4`: Every Signed Review in One Download
-- [ ] `8e-election-vertical.mp4`: Run an Election
-- [ ] `8ea-campaign-on-public-website-vertical.mp4`: Put a Campaign on Your Website
-- [ ] `8eb-voter-rules-by-member-type-vertical.mp4`: Who May Vote, by Member Type
-- [ ] `8ec-screening-day-before-reminder-vertical.mp4`: The Reminder the Day Before a Physical
-- [ ] `8ed-self-evaluation-beside-vertical.mp4`: Their Self-Evaluation Beside Your Ratings
-- [ ] `8ee-rating-last-years-goals-vertical.mp4`: Rate Last Year's Goals
-- [ ] `8ef-meeting-attendance-page-vertical.mp4`: Who Came to Meetings, Before the Vote
-- [ ] `8eg-screening-day-of-reminder-vertical.mp4`: The Reminder on the Day of a Physical
-- [ ] `8eh-applicant-documents-vertical.mp4`: An Applicant's Documents
-- [ ] `8ei-donor-names-waiting-vertical.mp4`: Donor Names Waiting for Review
-- [ ] `8ej-history-stations-vertical.mp4`: Every Firehouse, Past and Present
-- [ ] `8ek-public-minutes-page-vertical.mp4`: Put Your Minutes on the Website
-- [ ] `8el-public-history-pages-vertical.mp4`: Put Your History on the Website
-- [ ] `8em-applicant-physicals-page-vertical.mp4`: When an Applicant's Physicals Link Stops Working
-- [ ] `8en-asking-to-be-excused-vertical.mp4`: Can't Make Training? Ask to Be Excused
-- [ ] `8eo-signing-in-a-walk-in-vertical.mp4`: Sign In a Walk-In Yourself
-- [ ] `8ep-asking-for-more-information-vertical.mp4`: Ask Before You Decide a Waiver
-- [ ] `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card
-- [ ] `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver
-- [ ] `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
-- [ ] `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused
-- [ ] `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern
-- [ ] `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide
-- [ ] `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance
-- [ ] `8ex-copying-decisions-to-positions-vertical.mp4`: Copy Waiver Decisions to Your Captains
-- [ ] `8ey-managing-id-cards-vertical.mp4`: Manage Every ID Card at Once
-- [ ] `8ez-using-a-passkey-vertical.mp4`: Sign In With a Passkey
-- [ ] `8f-new-member-vertical.mp4`: Add a New Member
-- [ ] `8fa-leave-reminders-vertical.mp4`: When a Leave Is Ending
-- [ ] `8fb-declined-and-not-asked-vertical.mp4`: Declined, but Not Excused
-- [ ] `8fc-cancelling-an-order-vertical.mp4`: Cancel an Order That Won't Be Filled
-- [ ] `8fd-an-elections-page-vertical.mp4`: An Election's Page, Section by Section
-- [ ] `8fe-screening-reminder-emails-vertical.mp4`: When a Medical Screening Falls Due
-- [ ] `8ff-course-links-vertical.mp4`: Training Records That Name No Course
-- [ ] `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website
-- [ ] `8fh-outreach-volunteers-vertical.mp4`: Volunteers for an Event You Created
-- [ ] `8fi-months-on-leave-vertical.mp4`: How Months on Leave Count
-- [ ] `8fj-website-news-posts-vertical.mp4`: News Posts on Your Public Website
-- [ ] `8fk-moving-an-excused-event-vertical.mp4`: Excused, Then the Drill Moved
-- [ ] `8fl-website-join-page-vertical.mp4`: A Join Page on Your Public Website
-- [ ] `8fm-reading-a-requirement-card-vertical.mp4`: Reading a Requirement Card
-- [ ] `8fn-waived-meeting-voting-rule-vertical.mp4`: A Waived Meeting and the Voting Rule
-- [ ] `8fo-grading-by-section-vertical.mp4`: Graded by Section
-- [ ] `8fp-website-address-vertical.mp4`: Your Public Website's Address
-- [ ] `8fq-articles-vertical.mp4`: Write Your Department's History
-- [ ] `8fr-history-documents-vertical.mp4`: Keep the Department's Papers
-- [ ] `8fs-history-apparatus-timeline-vertical.mp4`: The Trucks and Days That Made Us
-- [ ] `8ft-attend-a-share-of-drills-vertical.mp4`: Attend 60% of the Drills
-- [ ] `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One
-- [ ] `8fv-choosing-the-course-vertical.mp4`: Let the Course Fill In the Session
-- [ ] `8fw-figures-on-the-form-vertical.mp4`: Figures on the Form
-- [ ] `8fx-meeting-waiver-more-info-vertical.mp4`: Ask Before You Excuse a Meeting
-- [ ] `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks
-- [ ] `8fz-history-on-your-website-vertical.mp4`: History on Your Website
-- [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
-- [ ] `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
-- [ ] `8gb-when-a-session-moves-vertical.mp4`: When a Session You Asked About Moves
-- [ ] `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
-- [ ] `8gd-profile-by-position-vertical.mp4`: A Compliance Profile for One Position
-- [ ] `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
-- [ ] `8gf-declined-meeting-reminder-vertical.mp4`: Declined the Meeting? A Reminder to Ask
-- [ ] `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
-- [ ] `8gh-default-voter-rules-vertical.mp4`: The Department's Default Voter Rules
-- [ ] `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
-- [ ] `8gj-pre-shift-work-vertical.mp4`: Prep Work Before Check-In Opens
-- [ ] `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
+- [x] `8a-rsvp-vertical.mp4`: RSVP in 30 Seconds ([`_zK4iIi1I0Y`](https://youtu.be/_zK4iIi1I0Y))
+- [x] `8aa-email-footer-vertical.mp4`: Change Your Email Footer Once, Not Thirty-Five Times ([`6uERbmK--_I`](https://youtu.be/6uERbmK--_I))
+- [x] `8ab-tell-the-truck-vertical.mp4`: You Used the Last One — Tell the Truck ([`ADV961569bM`](https://youtu.be/ADV961569bM))
+- [x] `8ac-receive-stock-vertical.mp4`: Log a Whole Delivery in One Screen ([`1PgU7Q_rGHE`](https://youtu.be/1PgU7Q_rGHE))
+- [x] `8ad-reorder-alert-vertical.mp4`: Why Your Reorder Alert Never Fired ([`jjpDExMBOO0`](https://youtu.be/jjpDExMBOO0))
+- [x] `8ae-lots-aboard-vertical.mp4`: Three Boxes, Three Expiry Dates, One Bracket ([`7ShvvKNssAk`](https://youtu.be/7ShvvKNssAk))
+- [x] `8af-room-qr-vertical.mp4`: Print a Room QR Code, and Know When It Stops Working ([`3ZFImh71Vwo`](https://youtu.be/3ZFImh71Vwo))
+- [x] `8ah-claim-shift-vertical.mp4`: Claim a Shift in One Tap ([`fVD12yshFO8`](https://youtu.be/fVD12yshFO8))
+- [x] `8ai-standing-shift-vertical.mp4`: Every Tuesday Night, Once ([`FXLT7x6wEYo`](https://youtu.be/FXLT7x6wEYo))
+- [x] `8ak-seal-not-full-vertical.mp4`: The Seal Says Nothing Was Touched — Not That It's Full ([`XEPGbCbuZPs`](https://youtu.be/XEPGbCbuZPs))
+- [x] `8al-watch-desk-printer-vertical.mp4`: Print the Roster at the Watch Desk ([`vv5u9e0KNVI`](https://youtu.be/vv5u9e0KNVI))
+- [x] `8am-org-chart-vertical.mp4`: Who Do I Ask About This? ([`Bgm1Kq13COU`](https://youtu.be/Bgm1Kq13COU))
+- [x] `8an-life-members-ballot-vertical.mp4`: The Ballot That Skipped the Life Members ([`q2LSoq2ofCE`](https://youtu.be/q2LSoq2ofCE))
+- [x] `8ao-testing-module-vertical.mp4`: Where Did the Testing Checklist Go? ([`OJ886z4qXMM`](https://youtu.be/OJ886z4qXMM))
+- [x] `8ap-check-template-vertical.mp4`: Build a Check Template in One List ([`ZigxePyvAjs`](https://youtu.be/ZigxePyvAjs))
+- [x] `8aq-thread-colour-vertical.mp4`: Thread Colour on a Brass Plate ([`erIgWVHAwuc`](https://youtu.be/erIgWVHAwuc))
+- [x] `8ar-suggestion-box-vertical.mp4`: A Suggestion Box Nobody Can Trace ([`mwT8VLUJawk`](https://youtu.be/mwT8VLUJawk))
+- [x] `8as-label-room-vertical.mp4`: Label a Whole Storeroom in One Go ([`SYFtb2NyGW8`](https://youtu.be/SYFtb2NyGW8))
+- [x] `8at-close-out-vertical.mp4`: Applicants Move When You Close the Event Out ([`Z6vlnjwW_iU`](https://youtu.be/Z6vlnjwW_iU))
+- [x] `8au-whos-going-vertical.mp4`: Who's Going, and Your Place on the Waitlist ([`8hlIIciACdA`](https://youtu.be/8hlIIciACdA))
+- [x] `8av-old-wording-vertical.mp4`: Your Old Email Wording Is Still There ([`T10kKq0Cm5o`](https://youtu.be/T10kKq0Cm5o))
+- [x] `8aw-email-links-vertical.mp4`: Your Emailed Links Open Localhost ([`7xxLlhhooAg`](https://youtu.be/7xxLlhhooAg))
+- [x] `8ax-email-choices-vertical.mp4`: Turn Off Just the Emails You Don't Need ([`IKC7fyiofQk`](https://youtu.be/IKC7fyiofQk))
+- [x] `8ay-required-email-vertical.mp4`: Make an Optional Email Required ([`9hP_xTnxNl4`](https://youtu.be/9hP_xTnxNl4))
+- [x] `8az-compliance-box-vertical.mp4`: Your Department Already Has a Compliance Box ([`8Q5vn5paV3k`](https://youtu.be/8Q5vn5paV3k))
+- [x] `8b-compliance-vertical.mp4`: Are Your Certs Current? ([`atuyyfoEicY`](https://youtu.be/atuyyfoEicY))
+- [x] `8ba-idea-board-vertical.mp4`: Vote on What Gets Done ([`6hjh8ZuS-i8`](https://youtu.be/6hjh8ZuS-i8))
+- [x] `8bb-former-member-vertical.mp4`: Bring a Former Member Back ([`09-JvgdPZBI`](https://youtu.be/09-JvgdPZBI))
+- [x] `8bc-hours-resubmit-vertical.mp4`: Hours Sent Back? Fix and Resubmit ([`K1wI5mJg7mU`](https://youtu.be/K1wI5mJg7mU))
+- [x] `8bd-finalize-drill-vertical.mp4`: Did the Drill Count? Finalize It ([`MHtOLmA_hNs`](https://youtu.be/MHtOLmA_hNs))
+- [x] `8be-public-form-vertical.mp4`: Your Public Form Asks Visitors to Sign In ([`NJ9-2229NoE`](https://youtu.be/NJ9-2229NoE))
+- [x] `8bf-put-away-vertical.mp4`: Scan the Shelf, Then the Gear ([`vCCp1Js4G2I`](https://youtu.be/vCCp1Js4G2I))
+- [x] `8bg-not-seen-vertical.mp4`: What Nobody Has Touched in Six Months ([`iKoVopCU3-0`](https://youtu.be/iKoVopCU3-0))
+- [x] `8bi-sign-off-vertical.mp4`: An Applicant Is Waiting on Your Signature ([`FpfyWc01gFo`](https://youtu.be/FpfyWc01gFo))
+- [x] `8bj-look-under-more-vertical.mp4`: Can't Find It? Look Under More ([`RcKIs4rkj2E`](https://youtu.be/RcKIs4rkj2E))
+- [x] `8bk-gear-request-vertical.mp4`: You'll Hear Back About Your Gear Request ([`-KhV-ScL4Uc`](https://youtu.be/-KhV-ScL4Uc))
+- [x] `8bl-leave-covers-vertical.mp4`: A Leave Covers Meetings and Shifts Together ([`myVK52yfVZQ`](https://youtu.be/myVK52yfVZQ))
+- [x] `8bm-drill-time-vertical.mp4`: Your Weekly Drill Stays at 7 PM ([`D1zk5QY67hs`](https://youtu.be/D1zk5QY67hs))
+- [x] `8bn-outside-shift-vertical.mp4`: Rode With Another Department? Log It ([`2k-Vg5zg1cI`](https://youtu.be/2k-Vg5zg1cI))
+- [x] `8bo-new-badge-code-vertical.mp4`: Your Badge Has a New Code ([`j_EjbGxcMDo`](https://youtu.be/j_EjbGxcMDo))
+- [x] `8bp-not-eligible-vertical.mp4`: "Not Eligible" Before You Tap ([`C3mM-pIb5fE`](https://youtu.be/C3mM-pIb5fE))
+- [x] `8bq-held-offline-vertical.mp4`: Offline Items On Hold: Send As Me or Discard ([`zNa1Xv-rPeg`](https://youtu.be/zNa1Xv-rPeg))
+- [x] `8br-sign-out-vertical.mp4`: Sign-Out Didn't Go Through ([`DrHtWXyaxjE`](https://youtu.be/DrHtWXyaxjE))
+- [x] `8bs-late-recruit-vertical.mp4`: Added a Recruit Late? Decide the Classes They Missed ([`sgCSzcRwc4Y`](https://youtu.be/sgCSzcRwc4Y))
+- [x] `8bt-waiting-on-vertical.mp4`: Who Is This Approval Waiting On? ([`3IWkhnunt2I`](https://youtu.be/3IWkhnunt2I))
+- [x] `8bu-finalized-typo-vertical.mp4`: Fix a Typo on a Finalized Event ([`acc42kmu98o`](https://youtu.be/acc42kmu98o))
+- [x] `8bv-checklist-advance-vertical.mp4`: Tick the Checklist, Then Advance ([`ltdumddNsf0`](https://youtu.be/ltdumddNsf0))
+- [x] `8bw-hours-board-vertical.mp4`: Who Ran the Most Calls This Year? ([`Dgt0RJ3uFHE`](https://youtu.be/Dgt0RJ3uFHE))
+- [x] `8bx-awaiting-review-vertical.mp4`: Your Written Test Is Waiting on an Officer ([`Y4SQobZHdw8`](https://youtu.be/Y4SQobZHdw8))
+- [x] `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class ([`sT4Vp-RxKCU`](https://youtu.be/sT4Vp-RxKCU))
+- [x] `8bz-dark-mode-email-vertical.mp4`: Your Emails Follow Dark Mode ([`YFS3YzUdqG0`](https://youtu.be/YFS3YzUdqG0))
+- [x] `8c-shift-swap-vertical.mp4`: Swap a Shift ([`nSK5RFiS3pg`](https://youtu.be/nSK5RFiS3pg))
+- [x] `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public ([`rUZL0tjjrNE`](https://youtu.be/rUZL0tjjrNE))
+- [x] `8cb-short-links-vertical.mp4`: One Short Link for the Open House Flyer ([`y1JPBoCq66k`](https://youtu.be/y1JPBoCq66k))
+- [x] `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants ([`9ynBPQK8ZwE`](https://youtu.be/9ynBPQK8ZwE))
+- [x] `8cd-suspension-blocks-vertical.mp4`: Decide What a Suspension Blocks ([`hueZH1lSK9E`](https://youtu.be/hueZH1lSK9E))
+- [x] `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat ([`elsGegDoztQ`](https://youtu.be/elsGegDoztQ))
+- [x] `8cf-book-your-physical-vertical.mp4`: Booked Your Physical? Put It In ([`Lrtrk7TgvA4`](https://youtu.be/Lrtrk7TgvA4))
+- [x] `8cg-excuse-whole-series-vertical.mp4`: One Tap Excuses the Whole Series ([`BHq1I30h2U4`](https://youtu.be/BHq1I30h2U4))
+- [x] `8ch-reporting-lines-vertical.mp4`: See Who Reports to Whom ([`kcNoMx1_4CI`](https://youtu.be/kcNoMx1_4CI))
+- [x] `8ci-waiver-report-vertical.mp4`: Every Waiver Request in One Report ([`6DKLLF8wSGI`](https://youtu.be/6DKLLF8wSGI))
+- [x] `8cj-required-for-duty-vertical.mp4`: Which Screenings Decide Who Rides ([`KD3iBoca36I`](https://youtu.be/KD3iBoca36I))
+- [x] `8ck-support-page-vertical.mp4`: Turn On the Support Page ([`vzyK5yAjEAI`](https://youtu.be/vzyK5yAjEAI))
+- [x] `8cl-my-screenings-vertical.mp4`: How Much Members See of Their Screenings ([`lbqF_2tmqPI`](https://youtu.be/lbqF_2tmqPI))
+- [x] `8cm-shifts-you-can-open-vertical.mp4`: Why a Shift Isn't on Your Schedule ([`_gCB2DHkP_I`](https://youtu.be/_gCB2DHkP_I))
+- [x] `8cn-preview-website-vertical.mp4`: Preview Your Website Before It Goes Live ([`xsGVuW0_Bww`](https://youtu.be/xsGVuW0_Bww))
+- [x] `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet ([`tzF83YCLDNw`](https://youtu.be/tzF83YCLDNw))
+- [x] `8cp-trainers-for-other-seats-vertical.mp4`: A Trainer for Your Rescue Swimmer Seat ([`Et_dp8UFULM`](https://youtu.be/Et_dp8UFULM))
+- [x] `8cq-daily-clearance-digest-vertical.mp4`: Who Is Scheduled but Not Cleared ([`YH2Oc1Hkeco`](https://youtu.be/YH2Oc1Hkeco))
+- [x] `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It ([`uspArz5xZC4`](https://youtu.be/uspArz5xZC4))
+- [x] `8cs-remove-a-campaign-vertical.mp4`: Remove a Campaign Entered by Mistake ([`G5cccVICO5E`](https://youtu.be/G5cccVICO5E))
+- [x] `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out ([`HvpkV_dUPYk`](https://youtu.be/HvpkV_dUPYk))
+- [x] `8cu-withdraw-a-series-vertical.mp4`: Withdraw the Whole Series at Once ([`BTirwyX3pXo`](https://youtu.be/BTirwyX3pXo))
+- [x] `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile ([`BtDih094SC4`](https://youtu.be/BtDih094SC4))
+- [x] `8cw-outreach-reminders-vertical.mp4`: Reminders Before and After an Outreach Event ([`4fPx6-p5nyI`](https://youtu.be/4fPx6-p5nyI))
+- [x] `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader ([`qeLUtac8gSI`](https://youtu.be/qeLUtac8gSI))
+- [x] `8cy-hours-board-vertical.mp4`: Who Sees the Hours Board ([`CG0fMD7cjYQ`](https://youtu.be/CG0fMD7cjYQ))
+- [x] `8cz-export-audit-log-vertical.mp4`: Export the Audit Log ([`Xac4h9ZApNc`](https://youtu.be/Xac4h9ZApNc))
+- [x] `8d-qr-check-in-vertical.mp4`: QR Check-In ([`KwwVbYDtwcU`](https://youtu.be/KwwVbYDtwcU))
+- [x] `8da-meeting-waiver-report-vertical.mp4`: Every Meeting Waiver in One Report ([`jHpRQ3DVA7c`](https://youtu.be/jHpRQ3DVA7c))
+- [x] `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582 ([`UnGgUxpE6R0`](https://youtu.be/UnGgUxpE6R0))
+- [x] `8dc-lists-that-fail-to-load-vertical.mp4`: When a List Won't Load ([`8Sird-7wTaw`](https://youtu.be/8Sird-7wTaw))
+- [x] `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets ([`VLHtKgFQB_s`](https://youtu.be/VLHtKgFQB_s))
+- [x] `8de-postpone-an-event-vertical.mp4`: Postpone an Event, Keep the RSVPs ([`t1tIihRPVu8`](https://youtu.be/t1tIihRPVu8))
+- [x] `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public ([`-yxQD2P3iTA`](https://youtu.be/-yxQD2P3iTA))
+- [x] `8dg-who-counts-toward-quorum-vertical.mp4`: Who Counts Toward Quorum ([`pMGuKwbrNEs`](https://youtu.be/pMGuKwbrNEs))
+- [x] `8dh-record-a-refund-vertical.mp4`: Cancel a Paid Order, Then Record the Refund ([`MUeD047Dx10`](https://youtu.be/MUeD047Dx10))
+- [x] `8di-seat-by-officer-override-vertical.mp4`: Seat a Member by Officer Override ([`IQEdgvCGu8g`](https://youtu.be/IQEdgvCGu8g))
+- [x] `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone ([`-s8w82slEzw`](https://youtu.be/-s8w82slEzw))
+- [x] `8dk-skill-sheet-builder-problems-vertical.mp4`: When the Skill Sheet Won't Save ([`A6Ef1QHf_eI`](https://youtu.be/A6Ef1QHf_eI))
+- [x] `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical ([`gWuEUt-aDIU`](https://youtu.be/gWuEUt-aDIU))
+- [x] `8dm-request-taken-by-phone-vertical.mp4`: A Request Taken by Phone ([`HCc2J9rTEy8`](https://youtu.be/HCc2J9rTEy8))
+- [x] `8dn-grades-by-evaluator-vertical.mp4`: Spot the Evaluator Who Grades Everyone the Same ([`YP5JybRE_rc`](https://youtu.be/YP5JybRE_rc))
+- [x] `8do-setting-goals-vertical.mp4`: Set Goals, Each With Its Own Date ([`cZfmjgEZ8Ck`](https://youtu.be/cZfmjgEZ8Ck))
+- [x] `8dp-volunteer-for-outreach-vertical.mp4`: Volunteer for an Outreach Event ([`FQk_fQdypgY`](https://youtu.be/FQk_fQdypgY))
+- [x] `8dq-decline-a-meeting-vertical.mp4`: Can't Make the Meeting? Ask in the RSVP ([`-M_U10LwuEw`](https://youtu.be/-M_U10LwuEw))
+- [x] `8dr-hand-over-open-work-vertical.mp4`: Hand Over a Departing Evaluator's Work ([`nAj1oKMzrrg`](https://youtu.be/nAj1oKMzrrg))
+- [x] `8ds-saved-event-needs-vertical.mp4`: Type Your Event Needs Once ([`WdUkoGnStA8`](https://youtu.be/WdUkoGnStA8))
+- [x] `8dt-requests-on-the-attendance-list-vertical.mp4`: Members' Requests, Kept Off the Screen ([`X6dtHj6RVes`](https://youtu.be/X6dtHj6RVes))
+- [x] `8du-review-history-vertical.mp4`: See a Member's Reviews Over the Years ([`jgHgai9tr5Y`](https://youtu.be/jgHgai9tr5Y))
+- [x] `8dv-outreach-close-out-vertical.mp4`: Write Up How an Outreach Event Went ([`x_rxyQpE_-w`](https://youtu.be/x_rxyQpE_-w))
+- [x] `8dw-naming-who-takes-a-step-vertical.mp4`: When the Only Captain Wrote the Review ([`tG3LNkMGlqo`](https://youtu.be/tG3LNkMGlqo))
+- [x] `8dx-checked-in-after-the-start-vertical.mp4`: Checked In Late by an Officer ([`ZGKTZL8DH64`](https://youtu.be/ZGKTZL8DH64))
+- [x] `8dy-applicant-screening-email-vertical.mp4`: Directions for an Applicant's Physical ([`jcNxY-UQNiY`](https://youtu.be/jcNxY-UQNiY))
+- [x] `8dz-period-signed-pdfs-vertical.mp4`: Every Signed Review in One Download ([`utp4xQnyrU4`](https://youtu.be/utp4xQnyrU4))
+- [x] `8e-election-vertical.mp4`: Run an Election ([`weSj0Ib9_kI`](https://youtu.be/weSj0Ib9_kI))
+- [x] `8ea-campaign-on-public-website-vertical.mp4`: Put a Campaign on Your Website ([`w10gzomccwY`](https://youtu.be/w10gzomccwY))
+- [x] `8eb-voter-rules-by-member-type-vertical.mp4`: Who May Vote, by Member Type ([`vIrUUapU72A`](https://youtu.be/vIrUUapU72A))
+- [x] `8ec-screening-day-before-reminder-vertical.mp4`: The Reminder the Day Before a Physical ([`MJdfk_voxA4`](https://youtu.be/MJdfk_voxA4))
+- [x] `8ed-self-evaluation-beside-vertical.mp4`: Their Self-Evaluation Beside Your Ratings ([`bl9JayStP00`](https://youtu.be/bl9JayStP00))
+- [x] `8ee-rating-last-years-goals-vertical.mp4`: Rate Last Year's Goals ([`CDBBENkcumw`](https://youtu.be/CDBBENkcumw))
+- [x] `8ef-meeting-attendance-page-vertical.mp4`: Who Came to Meetings, Before the Vote ([`KT7wJPXqLXw`](https://youtu.be/KT7wJPXqLXw))
+- [x] `8eg-screening-day-of-reminder-vertical.mp4`: The Reminder on the Day of a Physical ([`aOLCvb1QElM`](https://youtu.be/aOLCvb1QElM))
+- [x] `8eh-applicant-documents-vertical.mp4`: An Applicant's Documents ([`Ih5i8DC_CA8`](https://youtu.be/Ih5i8DC_CA8))
+- [x] `8ei-donor-names-waiting-vertical.mp4`: Donor Names Waiting for Review ([`vbnn-PT36l4`](https://youtu.be/vbnn-PT36l4))
+- [x] `8ej-history-stations-vertical.mp4`: Every Firehouse, Past and Present ([`JeNlEWlA0gk`](https://youtu.be/JeNlEWlA0gk))
+- [x] `8ek-public-minutes-page-vertical.mp4`: Put Your Minutes on the Website ([`zoqdgDnBv7E`](https://youtu.be/zoqdgDnBv7E))
+- [x] `8el-public-history-pages-vertical.mp4`: Put Your History on the Website ([`40KRgVZ5hC0`](https://youtu.be/40KRgVZ5hC0))
+- [x] `8em-applicant-physicals-page-vertical.mp4`: When an Applicant's Physicals Link Stops Working ([`nHiH8UXwKPg`](https://youtu.be/nHiH8UXwKPg))
+- [x] `8en-asking-to-be-excused-vertical.mp4`: Can't Make Training? Ask to Be Excused ([`VWYB68NIpVY`](https://youtu.be/VWYB68NIpVY))
+- [x] `8eo-signing-in-a-walk-in-vertical.mp4`: Sign In a Walk-In Yourself ([`EGI6Pl2jabs`](https://youtu.be/EGI6Pl2jabs))
+- [x] `8ep-asking-for-more-information-vertical.mp4`: Ask Before You Decide a Waiver ([`PMF0QtBfJ6Y`](https://youtu.be/PMF0QtBfJ6Y))
+- [x] `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card ([`0v2t-7UQdXI`](https://youtu.be/0v2t-7UQdXI))
+- [x] `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver ([`zBs2JdZglG8`](https://youtu.be/zBs2JdZglG8))
+- [x] `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record ([`UVmzgd45_WI`](https://youtu.be/UVmzgd45_WI))
+- [x] `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused ([`yrHIzAR3GN0`](https://youtu.be/yrHIzAR3GN0))
+- [x] `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern ([`mvQTbK8teXw`](https://youtu.be/mvQTbK8teXw))
+- [x] `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide ([`jLr-pxvZeZs`](https://youtu.be/jLr-pxvZeZs))
+- [x] `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance ([`jyE4iWK656Y`](https://youtu.be/jyE4iWK656Y))
+- [x] `8ex-copying-decisions-to-positions-vertical.mp4`: Copy Waiver Decisions to Your Captains ([`kMttsIsCe4s`](https://youtu.be/kMttsIsCe4s))
+- [x] `8ey-managing-id-cards-vertical.mp4`: Manage Every ID Card at Once ([`wAWRWBzUBJc`](https://youtu.be/wAWRWBzUBJc))
+- [x] `8ez-using-a-passkey-vertical.mp4`: Sign In With a Passkey ([`GucWwUvS_co`](https://youtu.be/GucWwUvS_co))
+- [x] `8f-new-member-vertical.mp4`: Add a New Member ([`i3L1lAMoNas`](https://youtu.be/i3L1lAMoNas))
+- [x] `8fa-leave-reminders-vertical.mp4`: When a Leave Is Ending ([`Ghy-jTrmWUU`](https://youtu.be/Ghy-jTrmWUU))
+- [x] `8fb-declined-and-not-asked-vertical.mp4`: Declined, but Not Excused ([`Aych_9qLQ4k`](https://youtu.be/Aych_9qLQ4k))
+- [x] `8fc-cancelling-an-order-vertical.mp4`: Cancel an Order That Won't Be Filled ([`p_u-DrHMM1E`](https://youtu.be/p_u-DrHMM1E))
+- [x] `8fd-an-elections-page-vertical.mp4`: An Election's Page, Section by Section ([`1phQj1mxQlM`](https://youtu.be/1phQj1mxQlM))
+- [x] `8fe-screening-reminder-emails-vertical.mp4`: When a Medical Screening Falls Due ([`SM6DMFZeJv4`](https://youtu.be/SM6DMFZeJv4))
+- [x] `8ff-course-links-vertical.mp4`: Training Records That Name No Course ([`t-kSaiWNL4Q`](https://youtu.be/t-kSaiWNL4Q))
+- [x] `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website ([`T4qHDp8sO04`](https://youtu.be/T4qHDp8sO04))
+- [x] `8fh-outreach-volunteers-vertical.mp4`: Volunteers for an Event You Created ([`3lXq1PufFTQ`](https://youtu.be/3lXq1PufFTQ))
+- [x] `8fi-months-on-leave-vertical.mp4`: How Months on Leave Count ([`r71nkmccwEc`](https://youtu.be/r71nkmccwEc))
+- [x] `8fj-website-news-posts-vertical.mp4`: News Posts on Your Public Website ([`w9PTjfgpqKw`](https://youtu.be/w9PTjfgpqKw))
+- [x] `8fk-moving-an-excused-event-vertical.mp4`: Excused, Then the Drill Moved ([`YqzCFZ_Yqrc`](https://youtu.be/YqzCFZ_Yqrc))
+- [x] `8fl-website-join-page-vertical.mp4`: A Join Page on Your Public Website ([`iyIc8wONjpI`](https://youtu.be/iyIc8wONjpI))
+- [x] `8fm-reading-a-requirement-card-vertical.mp4`: Reading a Requirement Card ([`KQLBxYvdZ_o`](https://youtu.be/KQLBxYvdZ_o))
+- [x] `8fn-waived-meeting-voting-rule-vertical.mp4`: A Waived Meeting and the Voting Rule ([`0dtV6H_y230`](https://youtu.be/0dtV6H_y230))
+- [x] `8fo-grading-by-section-vertical.mp4`: Graded by Section ([`S1LlLRj_isc`](https://youtu.be/S1LlLRj_isc))
+- [x] `8fp-website-address-vertical.mp4`: Your Public Website's Address ([`evDUwbP6TkE`](https://youtu.be/evDUwbP6TkE))
+- [x] `8fq-articles-vertical.mp4`: Write Your Department's History ([`343UuqWfCIA`](https://youtu.be/343UuqWfCIA))
+- [x] `8fr-history-documents-vertical.mp4`: Keep the Department's Papers ([`7AUx305DWco`](https://youtu.be/7AUx305DWco))
+- [x] `8fs-history-apparatus-timeline-vertical.mp4`: The Trucks and Days That Made Us ([`VirncxlfgyM`](https://youtu.be/VirncxlfgyM))
+- [x] `8ft-attend-a-share-of-drills-vertical.mp4`: Attend 60% of the Drills ([`IUFhklLhEL4`](https://youtu.be/IUFhklLhEL4))
+- [x] `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One ([`b3TvF41cuLE`](https://youtu.be/b3TvF41cuLE))
+- [x] `8fv-choosing-the-course-vertical.mp4`: Let the Course Fill In the Session ([`JF1MflaynwA`](https://youtu.be/JF1MflaynwA))
+- [x] `8fw-figures-on-the-form-vertical.mp4`: Figures on the Form ([`UF4nbCfTWNU`](https://youtu.be/UF4nbCfTWNU))
+- [x] `8fx-meeting-waiver-more-info-vertical.mp4`: Ask Before You Excuse a Meeting ([`D8JjDkh8bF4`](https://youtu.be/D8JjDkh8bF4))
+- [x] `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks ([`00xawS0H6N4`](https://youtu.be/00xawS0H6N4))
+- [x] `8fz-history-on-your-website-vertical.mp4`: History on Your Website ([`QHukUxgomOU`](https://youtu.be/QHukUxgomOU))
+- [x] `8g-two-factor-vertical.mp4`: Turn On Two-Factor ([`ki69XhFx76M`](https://youtu.be/ki69XhFx76M))
+- [x] `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours ([`n5HyKh3FbEM`](https://youtu.be/n5HyKh3FbEM))
+- [x] `8gb-when-a-session-moves-vertical.mp4`: When a Session You Asked About Moves ([`EJSAAQSwx8Y`](https://youtu.be/EJSAAQSwx8Y))
+- [x] `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency ([`Wxr_ekrqVGo`](https://youtu.be/Wxr_ekrqVGo))
+- [x] `8gd-profile-by-position-vertical.mp4`: A Compliance Profile for One Position ([`ZQd3tiLa_2I`](https://youtu.be/ZQd3tiLa_2I))
+- [x] `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List ([`UpmxtAxCzuo`](https://youtu.be/UpmxtAxCzuo))
+- [x] `8gf-declined-meeting-reminder-vertical.mp4`: Declined the Meeting? A Reminder to Ask ([`7QKHzpbnbAI`](https://youtu.be/7QKHzpbnbAI))
+- [x] `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver ([`qQMj5TouIhg`](https://youtu.be/qQMj5TouIhg))
+- [x] `8gh-default-voter-rules-vertical.mp4`: The Department's Default Voter Rules ([`HX-9s6TglDU`](https://youtu.be/HX-9s6TglDU))
+- [x] `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own ([`_JUEXnmVvKo`](https://youtu.be/_JUEXnmVvKo))
+- [x] `8gj-pre-shift-work-vertical.mp4`: Prep Work Before Check-In Opens ([`QsYERQVZeyY`](https://youtu.be/QsYERQVZeyY))
+- [x] `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers ([`BOdt60RsaNk`](https://youtu.be/BOdt60RsaNk))
 - [ ] `8gl-shift-history-import-vertical.mp4`: Importing Years of Past Shifts
 - [ ] `8gm-shift-evaluation-vertical.mp4`: Filling In a Shift Evaluation
 - [ ] `8gn-notification-rule-changes-vertical.mp4`: Changing or Deleting a Notification Rule
@@ -307,7 +307,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gx-pin-your-items-vertical.mp4`: Putting Your Own Items First
 - [ ] `8gy-photo-use-consent-vertical.mp4`: Photo Use Consent
 - [ ] `8gz-ballot-templates-vertical.mp4`: Saved Ballot Templates
-- [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
+- [x] `8h-schedule-board-vertical.mp4`: Read the Schedule Board ([`sOfkvas2qPA`](https://youtu.be/sOfkvas2qPA))
 - [ ] `8ha-group-the-list-vertical.mp4`: Grouping the List
 - [ ] `8hb-rig-deficiency-vertical.mp4`: Why a Rig Shows Deficiency
 - [ ] `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
@@ -334,7 +334,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hx-stuck-approval-step-vertical.mp4`: Spotting an Approval Step Nobody Can Act On
 - [ ] `8hy-business-donor-vertical.mp4`: A Business Donor Needs No Contact Name
 - [ ] `8hz-my-budgets-vertical.mp4`: My Budgets for Line Owners
-- [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
+- [x] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar ([`bZHS5HDPce4`](https://youtu.be/bZHS5HDPce4))
 - [ ] `8ia-who-will-approve-vertical.mp4`: Who Will Approve This
 - [ ] `8ib-grant-expenditure-vertical.mp4`: Recording Outside Spending on a Grant
 - [ ] `8ic-waive-dues-vertical.mp4`: Waiving a Member's Dues
@@ -361,7 +361,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ix-course-completion-vertical.mp4`: Claiming a Course Is Done
 - [ ] `8iy-reimbursement-type-vertical.mp4`: Setting Up a Reimbursement Type
 - [ ] `8iz-next-year-request-vertical.mp4`: Requesting Next Year's Budget
-- [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
+- [x] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks ([`PQvkzMpaJBM`](https://youtu.be/PQvkzMpaJBM))
 - [ ] `8ja-decide-reimbursement-vertical.mp4`: Approving a Reimbursement Request
 - [ ] `8jb-adopt-fiscal-year-vertical.mp4`: Adopting and Starting a Fiscal Year
 - [ ] `8jc-confirm-amendment-vertical.mp4`: Confirming a Budget Amendment
@@ -388,7 +388,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jx-budget-owners-vertical.mp4`: Who Owns a Budget Line
 - [ ] `8jy-dues-payment-history-vertical.mp4`: A Member's Dues Payment History
 - [ ] `8jz-charge-to-grant-vertical.mp4`: Charging a Request to a Grant
-- [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
+- [x] `8k-data-export-vertical.mp4`: Download Your Whole Record ([`VGCHAkbqyfE`](https://youtu.be/VGCHAkbqyfE))
 - [ ] `8ka-cover-grant-overrun-vertical.mp4`: Covering a Grant Overrun
 - [ ] `8kb-reimbursement-payouts-vertical.mp4`: Getting Paid on a Reimbursement Request
 - [ ] `8kc-chart-of-accounts-vertical.mp4`: Checking Account Names Against QuickBooks
@@ -408,20 +408,20 @@ YouTube link; an empty one is still to upload.
 - [ ] `8kq-step-statuses-vertical.mp4`: Reading a Request's Approval Steps
 - [ ] `8kr-budget-totals-vertical.mp4`: Reading the Budgets Page
 - [ ] `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
-- [ ] `8kt-set-the-quorum-number-vertical.mp4`: Setting How Many Members Make a Quorum
-- [ ] `8ku-why-am-i-not-cleared-vertical.mp4`: Why Am I Not Cleared to Staff?
-- [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
-- [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
-- [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
-- [ ] `8r-push-vertical.mp4`: Department Alerts on Your Lock Screen
-- [ ] `8s-bottom-bar-vertical.mp4`: Everything's Within Thumb Reach
-- [ ] `8t-csv-import-vertical.mp4`: Fix the Whole CSV Before You Import
-- [ ] `8u-quiet-import-vertical.mp4`: Don't Email Sixty People a Password by Accident
-- [ ] `8v-cant-delete-vertical.mp4`: Can't Delete This Member? Here's Why
-- [ ] `8w-officer-signature-vertical.mp4`: Sign Your Notices With the Right Officer's Name
-- [ ] `8x-own-file-vertical.mp4`: An Applicant Can't Read Their Own File
-- [ ] `8y-freshness-vertical.mp4`: Taken Within the Last 180 Days
-- [ ] `8z-course-ids-vertical.mp4`: Your Course Requirement Shows Everyone Incomplete
+- [x] `8kt-set-the-quorum-number-vertical.mp4`: Setting How Many Members Make a Quorum ([`Mauv_mlsRtU`](https://youtu.be/Mauv_mlsRtU))
+- [x] `8ku-why-am-i-not-cleared-vertical.mp4`: Why Am I Not Cleared to Staff? ([`d7_0JM1DXoY`](https://youtu.be/d7_0JM1DXoY))
+- [x] `8l-texts-vertical.mp4`: Not Getting Department Texts? ([`kFo7bzTwF04`](https://youtu.be/kFo7bzTwF04))
+- [x] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It ([`4nobJPGqUgo`](https://youtu.be/4nobJPGqUgo))
+- [x] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice ([`NEStXQ0xMKo`](https://youtu.be/NEStXQ0xMKo))
+- [x] `8r-push-vertical.mp4`: Department Alerts on Your Lock Screen ([`kaXA6hZ2Huc`](https://youtu.be/kaXA6hZ2Huc))
+- [x] `8s-bottom-bar-vertical.mp4`: Everything's Within Thumb Reach ([`ZT36q1s2QT4`](https://youtu.be/ZT36q1s2QT4))
+- [x] `8t-csv-import-vertical.mp4`: Fix the Whole CSV Before You Import ([`JCTUtuI2_XY`](https://youtu.be/JCTUtuI2_XY))
+- [x] `8u-quiet-import-vertical.mp4`: Don't Email Sixty People a Password by Accident ([`m-NLslC5gxA`](https://youtu.be/m-NLslC5gxA))
+- [x] `8v-cant-delete-vertical.mp4`: Can't Delete This Member? Here's Why ([`ib_11IBpohs`](https://youtu.be/ib_11IBpohs))
+- [x] `8w-officer-signature-vertical.mp4`: Sign Your Notices With the Right Officer's Name ([`UT454SM2vOM`](https://youtu.be/UT454SM2vOM))
+- [x] `8x-own-file-vertical.mp4`: An Applicant Can't Read Their Own File ([`U-1gP_cKNNA`](https://youtu.be/U-1gP_cKNNA))
+- [x] `8y-freshness-vertical.mp4`: Taken Within the Last 180 Days ([`b77qUUnLYHE`](https://youtu.be/b77qUUnLYHE))
+- [x] `8z-course-ids-vertical.mp4`: Your Course Requirement Shows Everyone Incomplete ([`EwEfSF8ofSk`](https://youtu.be/EwEfSF8ofSk))
 - [ ] `09-pipelines-officer-01-enrolling.mp4`: What a Pipeline Is, and Enrolling Members
 - [ ] `09-pipelines-officer-02-progress.mp4`: How Progress Updates, and Moving Members Through Phases
 - [ ] `09-pipelines-officer-03-recert.mp4`: Recertification Cycles, and Fixing Mistakes
@@ -447,23 +447,23 @@ YouTube link; an empty one is still to upload.
 - [ ] `12-elections-10-paper.mp4`: Paper Ballots, Attestation and the Printable Ballot
 - [ ] `12-elections-11-automation.mp4`: Automation, Ties, Write-Ins and Certification
 - [ ] `12-elections-12-ties.mp4`: Ties: Ranked Choice and Motions
-- [ ] `12a-why-cant-vote-vertical.mp4`: Why Can't This Member Vote?
-- [ ] `12b-test-ballots-vertical.mp4`: Test Ballots: Practice Without Polluting the Results
-- [ ] `12c-closed-early-vertical.mp4`: Closed Early? Your Results Are Already Out
-- [ ] `12d-vote-receipt-vertical.mp4`: Your Vote Receipt: Proof Without Exposure
-- [ ] `12e-proxy-vertical.mp4`: Proxy Voting in Under a Minute
-- [ ] `12f-runoffs-vertical.mp4`: Nobody Won: Automatic Runoffs
-- [ ] `12g-quorum-vertical.mp4`: Quorum: Making Elections Count
-- [ ] `12h-no-reopen-vertical.mp4`: Why You Can't Reopen a Closed Election
-- [ ] `12i-disputed-vertical.mp4`: Investigating a Disputed Election
-- [ ] `12j-voting-method-vertical.mp4`: Choosing a Voting Method
-- [ ] `12k-pre-meeting-package-vertical.mp4`: The Pre-Meeting Package
-- [ ] `12l-paper-attest-vertical.mp4`: Why Isn't My Paper Batch Counting? Attestation
-- [ ] `12m-accept-nomination-vertical.mp4`: Nominated? You Have to Accept
-- [ ] `12n-runs-itself-vertical.mp4`: The Election That Runs Itself
-- [ ] `12o-tie-rule-vertical.mp4`: Ties: Decide the Rule Before the Vote
-- [ ] `12p-merge-write-ins-vertical.mp4`: Three Spellings, One Candidate: Merging Write-Ins
-- [ ] `12q-certified-results-vertical.mp4`: The Certified Results Package
+- [x] `12a-why-cant-vote-vertical.mp4`: Why Can't This Member Vote? ([`QZAH9A5XKaI`](https://youtu.be/QZAH9A5XKaI))
+- [x] `12b-test-ballots-vertical.mp4`: Test Ballots: Practice Without Polluting the Results ([`WBQJlUku6bQ`](https://youtu.be/WBQJlUku6bQ))
+- [x] `12c-closed-early-vertical.mp4`: Closed Early? Your Results Are Already Out ([`oYvrmJJ0DVU`](https://youtu.be/oYvrmJJ0DVU))
+- [x] `12d-vote-receipt-vertical.mp4`: Your Vote Receipt: Proof Without Exposure ([`-H4fs4jA96c`](https://youtu.be/-H4fs4jA96c))
+- [x] `12e-proxy-vertical.mp4`: Proxy Voting in Under a Minute ([`rqz45pq1UVI`](https://youtu.be/rqz45pq1UVI))
+- [x] `12f-runoffs-vertical.mp4`: Nobody Won: Automatic Runoffs ([`nR9Mrga5W04`](https://youtu.be/nR9Mrga5W04))
+- [x] `12g-quorum-vertical.mp4`: Quorum: Making Elections Count ([`gN7hcO6h7gM`](https://youtu.be/gN7hcO6h7gM))
+- [x] `12h-no-reopen-vertical.mp4`: Why You Can't Reopen a Closed Election ([`4iS0dmPawOI`](https://youtu.be/4iS0dmPawOI))
+- [x] `12i-disputed-vertical.mp4`: Investigating a Disputed Election ([`hBZpvj1rdf8`](https://youtu.be/hBZpvj1rdf8))
+- [x] `12j-voting-method-vertical.mp4`: Choosing a Voting Method ([`bAv3WCk9dsw`](https://youtu.be/bAv3WCk9dsw))
+- [x] `12k-pre-meeting-package-vertical.mp4`: The Pre-Meeting Package ([`c97b1SxFc0s`](https://youtu.be/c97b1SxFc0s))
+- [x] `12l-paper-attest-vertical.mp4`: Why Isn't My Paper Batch Counting? Attestation ([`HHgTA1nsQfk`](https://youtu.be/HHgTA1nsQfk))
+- [x] `12m-accept-nomination-vertical.mp4`: Nominated? You Have to Accept ([`gEQcoUI4ClM`](https://youtu.be/gEQcoUI4ClM))
+- [x] `12n-runs-itself-vertical.mp4`: The Election That Runs Itself ([`7bwOwINfwbk`](https://youtu.be/7bwOwINfwbk))
+- [x] `12o-tie-rule-vertical.mp4`: Ties: Decide the Rule Before the Vote ([`5R7h5MfJapM`](https://youtu.be/5R7h5MfJapM))
+- [x] `12p-merge-write-ins-vertical.mp4`: Three Spellings, One Candidate: Merging Write-Ins ([`rkFwvX627r0`](https://youtu.be/rkFwvX627r0))
+- [x] `12q-certified-results-vertical.mp4`: The Certified Results Package ([`3t-lLKo92uI`](https://youtu.be/3t-lLKo92uI))
 - [ ] `13-store-01-setup.mp4`: Setting Up the Store
 - [ ] `13-store-02-catalog.mp4`: The Catalog
 - [ ] `13-store-03-windows.mp4`: Order Windows
@@ -473,20 +473,20 @@ YouTube link; an empty one is still to upload.
 - [ ] `13-store-07-vendor.mp4`: Closing the Window and Calling the Vendor
 - [ ] `13-store-08-workflow-counts.mp4`: Counts That Open the Queue
 - [ ] `13-store-09-open-banner.mp4`: The Ordering Is Open Banner
-- [ ] `13a-pay-from-phone-vertical.mp4`: Pay Your Store Order From Your Phone
-- [ ] `13b-no-zelle-button-vertical.mp4`: Why There's No Zelle Button
-- [ ] `13c-sent-not-paid-vertical.mp4`: "I've Sent Payment" Doesn't Mean Paid
-- [ ] `13d-close-the-window-vertical.mp4`: Close a Window, Get Your Vendor Order
-- [ ] `13e-paypal-marks-paid-vertical.mp4`: Let PayPal Mark Your Orders Paid
-- [ ] `13f-two-statuses-vertical.mp4`: Paid But Not Ordered — Why Two Statuses
-- [ ] `13g-unpaid-rule-vertical.mp4`: Your Department's Rule on Unpaid Orders
-- [ ] `13h-record-how-paid-vertical.mp4`: They Said Venmo and Paid Cash — Record It Right
-- [ ] `13i-tell-vendor-members-vertical.mp4`: Tell the Vendor, Tell the Members, One Click
-- [ ] `13j-nine-emails-vertical.mp4`: The Nine Emails Your Store Sends
-- [ ] `13k-preview-email-vertical.mp4`: Preview Your Store Email Before You Send It
-- [ ] `13l-test-to-me-vertical.mp4`: Mail Yourself a Test Before Anyone Else Gets It
-- [ ] `13m-rewrite-store-email-vertical.mp4`: Rewrite What Your Store Emails Say
-- [ ] `13n-reworded-never-arrived-vertical.mp4`: Why Your Reworded Email Never Arrived
+- [x] `13a-pay-from-phone-vertical.mp4`: Pay Your Store Order From Your Phone ([`Zlq4l7QYTGM`](https://youtu.be/Zlq4l7QYTGM))
+- [x] `13b-no-zelle-button-vertical.mp4`: Why There's No Zelle Button ([`0Yqos2pLANM`](https://youtu.be/0Yqos2pLANM))
+- [x] `13c-sent-not-paid-vertical.mp4`: "I've Sent Payment" Doesn't Mean Paid ([`VTCv4utVYEs`](https://youtu.be/VTCv4utVYEs))
+- [x] `13d-close-the-window-vertical.mp4`: Close a Window, Get Your Vendor Order ([`_LgUjYDsIu8`](https://youtu.be/_LgUjYDsIu8))
+- [x] `13e-paypal-marks-paid-vertical.mp4`: Let PayPal Mark Your Orders Paid ([`vIMWQ27iIcc`](https://youtu.be/vIMWQ27iIcc))
+- [x] `13f-two-statuses-vertical.mp4`: Paid But Not Ordered — Why Two Statuses ([`j10wDL0p8dk`](https://youtu.be/j10wDL0p8dk))
+- [x] `13g-unpaid-rule-vertical.mp4`: Your Department's Rule on Unpaid Orders ([`rXHEyxXZI5Q`](https://youtu.be/rXHEyxXZI5Q))
+- [x] `13h-record-how-paid-vertical.mp4`: They Said Venmo and Paid Cash — Record It Right ([`tjGOfFoI-Ew`](https://youtu.be/tjGOfFoI-Ew))
+- [x] `13i-tell-vendor-members-vertical.mp4`: Tell the Vendor, Tell the Members, One Click ([`JLlYxYwpbNY`](https://youtu.be/JLlYxYwpbNY))
+- [x] `13j-nine-emails-vertical.mp4`: The Nine Emails Your Store Sends ([`ootaLVANT7g`](https://youtu.be/ootaLVANT7g))
+- [x] `13k-preview-email-vertical.mp4`: Preview Your Store Email Before You Send It ([`TNP8UocEf2Y`](https://youtu.be/TNP8UocEf2Y))
+- [x] `13l-test-to-me-vertical.mp4`: Mail Yourself a Test Before Anyone Else Gets It ([`e4Ajmy-__gs`](https://youtu.be/e4Ajmy-__gs))
+- [x] `13m-rewrite-store-email-vertical.mp4`: Rewrite What Your Store Emails Say ([`1XtYeuFNrw8`](https://youtu.be/1XtYeuFNrw8))
+- [x] `13n-reworded-never-arrived-vertical.mp4`: Why Your Reworded Email Never Arrived ([`DSoEgJ0RWts`](https://youtu.be/DSoEgJ0RWts))
 - [ ] `14-cohorts-01-syllabus.mp4`: Building the Syllabus
 - [ ] `14-cohorts-02-generate.mp4`: Generating a Cohort
 - [ ] `14-cohorts-03-changes.mp4`: When Plans Change
@@ -502,17 +502,17 @@ YouTube link; an empty one is still to upload.
 - [ ] `15-skills-09-member.mp4`: What the Member Sees
 - [ ] `15-skills-10-snapshot.mp4`: The Bug Worth Knowing About
 - [ ] `15-skills-11-no-signal.mp4`: No Signal
-- [ ] `15a-my-results-vertical.mp4`: Your Skills Test Results Are on My Training Now
-- [ ] `15b-void-cancel-delete-vertical.mp4`: Void, Cancel, Delete: Which One?
-- [ ] `15c-deliver-in-person-vertical.mp4`: Deliver a Failure in Person
-- [ ] `15d-scores-only-vertical.mp4`: Your Notes Aren't Always for the Candidate
-- [ ] `15e-autosave-vertical.mp4`: Stop Losing Scoring When Your Phone Locks
-- [ ] `15f-seven-hours-vertical.mp4`: Why Your Old Test Says Seven Hours
-- [ ] `15g-snapshot-vertical.mp4`: Editing a Skill Sheet Used to Rewrite Old Scorecards
-- [ ] `15h-practice-vertical.mp4`: Any Member Can Run a Practice Test
-- [ ] `15i-any-member-examines-vertical.mp4`: You Don't Have to Be an Officer to Run a Skills Test
-- [ ] `15j-not-your-own-vertical.mp4`: You Can't Sign Off Your Own Skills Test
-- [ ] `15k-deduct-not-fail-vertical.mp4`: A Lost Point Is Not a Failed Test
+- [x] `15a-my-results-vertical.mp4`: Your Skills Test Results Are on My Training Now ([`sM6eOcnW15U`](https://youtu.be/sM6eOcnW15U))
+- [x] `15b-void-cancel-delete-vertical.mp4`: Void, Cancel, Delete: Which One? ([`IFChB5OvPqQ`](https://youtu.be/IFChB5OvPqQ))
+- [x] `15c-deliver-in-person-vertical.mp4`: Deliver a Failure in Person ([`t-5O3hC2lXQ`](https://youtu.be/t-5O3hC2lXQ))
+- [x] `15d-scores-only-vertical.mp4`: Your Notes Aren't Always for the Candidate ([`zZbLVdKv-Xc`](https://youtu.be/zZbLVdKv-Xc))
+- [x] `15e-autosave-vertical.mp4`: Stop Losing Scoring When Your Phone Locks ([`Tx0RFHr7UcE`](https://youtu.be/Tx0RFHr7UcE))
+- [x] `15f-seven-hours-vertical.mp4`: Why Your Old Test Says Seven Hours ([`MExA8X3G_co`](https://youtu.be/MExA8X3G_co))
+- [x] `15g-snapshot-vertical.mp4`: Editing a Skill Sheet Used to Rewrite Old Scorecards ([`DpHysY1pI-Q`](https://youtu.be/DpHysY1pI-Q))
+- [x] `15h-practice-vertical.mp4`: Any Member Can Run a Practice Test ([`lmqelwZpWag`](https://youtu.be/lmqelwZpWag))
+- [x] `15i-any-member-examines-vertical.mp4`: You Don't Have to Be an Officer to Run a Skills Test ([`_clTlVuDNsU`](https://youtu.be/_clTlVuDNsU))
+- [x] `15j-not-your-own-vertical.mp4`: You Can't Sign Off Your Own Skills Test ([`_UAe4DAh7oY`](https://youtu.be/_UAe4DAh7oY))
+- [x] `15k-deduct-not-fail-vertical.mp4`: A Lost Point Is Not a Failed Test ([`geQ8D1dvX8Q`](https://youtu.be/geQ8D1dvX8Q))
 - [ ] `16-compliance-01-forecast.mp4`: Compliance Reporting: the Forecast
 - [ ] `16-compliance-02-configure.mp4`: Defining Compliance
 - [ ] `16-compliance-03-reports.mp4`: Compliance Reports
@@ -587,18 +587,18 @@ YouTube link; an empty one is still to upload.
 - [ ] `20-outreach-11-feedback.mp4`: Hear Back
 - [ ] `20-outreach-12-impact.mp4`: Show Your Impact
 - [ ] `20-outreach-13-routine.mp4`: Your Weekly, Monthly and Yearly Routine
-- [ ] `21-physicals-01-job.mp4`: Your Job in Medical Screening
-- [ ] `21-physicals-02-who-sees.mp4`: Who Can See the Results
-- [ ] `21-physicals-03-require.mp4`: Set Up What Your Department Requires
-- [ ] `21-physicals-04-cleared.mp4`: Decide Who's Cleared for Duty
-- [ ] `21-physicals-05-page.mp4`: Write the Page That Answers the Phone
-- [ ] `21-physicals-06-members-book.mp4`: Let Members Book Their Own
-- [ ] `21-physicals-07-book.mp4`: Book a Physical and Let the Reminders Work
-- [ ] `21-physicals-08-result.mp4`: Record the Result
-- [ ] `21-physicals-09-behind.mp4`: Find Out Who's Behind
-- [ ] `21-physicals-10-applicants.mp4`: Physicals for New Applicants
-- [ ] `21-physicals-11-cost.mp4`: What Physicals Cost
-- [ ] `21-physicals-12-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+- [x] `21-physicals-01-job.mp4`: Your Job in Medical Screening ([`LQ1yVsIGt-4`](https://youtu.be/LQ1yVsIGt-4))
+- [x] `21-physicals-02-who-sees.mp4`: Who Can See the Results ([`liR6vws4om0`](https://youtu.be/liR6vws4om0))
+- [x] `21-physicals-03-require.mp4`: Set Up What Your Department Requires ([`Mbo8lbErNQs`](https://youtu.be/Mbo8lbErNQs))
+- [x] `21-physicals-04-cleared.mp4`: Decide Who's Cleared for Duty ([`0qMOQf06YFw`](https://youtu.be/0qMOQf06YFw))
+- [x] `21-physicals-05-page.mp4`: Write the Page That Answers the Phone ([`dtG4FIZglbs`](https://youtu.be/dtG4FIZglbs))
+- [x] `21-physicals-06-members-book.mp4`: Let Members Book Their Own ([`i98hOOVGy_A`](https://youtu.be/i98hOOVGy_A))
+- [x] `21-physicals-07-book.mp4`: Book a Physical and Let the Reminders Work ([`PYwsvk1Ir3U`](https://youtu.be/PYwsvk1Ir3U))
+- [x] `21-physicals-08-result.mp4`: Record the Result ([`Vn_YGr_RC9U`](https://youtu.be/Vn_YGr_RC9U))
+- [x] `21-physicals-09-behind.mp4`: Find Out Who's Behind ([`VcxKuZjlUik`](https://youtu.be/VcxKuZjlUik))
+- [x] `21-physicals-10-applicants.mp4`: Physicals for New Applicants ([`Y6kTS1zxjOw`](https://youtu.be/Y6kTS1zxjOw))
+- [x] `21-physicals-11-cost.mp4`: What Physicals Cost ([`ursWkF2ObdU`](https://youtu.be/ursWkF2ObdU))
+- [x] `21-physicals-12-routine.mp4`: Your Weekly, Monthly and Yearly Routine ([`oh78r9ZyYy4`](https://youtu.be/oh78r9ZyYy4))
 - [ ] `22-quartermaster-01-job.mp4`: Your Job and Your Front Page
 - [ ] `22-quartermaster-02-ways.mp4`: The Three Ways Gear Goes Out
 - [ ] `22-quartermaster-03-hand.mp4`: Hand Gear to One Member
@@ -670,20 +670,24 @@ YouTube link; an empty one is still to upload.
 - `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
   - Placed in [Installation.md](../wiki/Installation.md) › Universal Installer
   - Placed in [DEPLOYMENT.md](../docs/DEPLOYMENT.md) › Quick Start (Docker)
+  - YouTube: [`es-ZGI2Q7f0`](https://youtu.be/es-ZGI2Q7f0)
 - `01-install-02-manual-docker.mp4`: Manual Docker Setup
   - Placed in [Installation.md](../wiki/Installation.md) › Docker Compose
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › Install Manually
-  - YouTube: [`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo)
+  - YouTube: [`ScMw6zgsp88`](https://youtu.be/ScMw6zgsp88)
 - `01-install-03-platforms.mp4`: Platform-Specific Notes
   - Placed in [Installation.md](../wiki/Installation.md) › Choose a Method
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › ARM and Raspberry Pi
+  - YouTube: [`W3R5FbiBQxg`](https://youtu.be/W3R5FbiBQxg)
 - `01-install-04-verify.mp4`: Verifying Your Installation
   - Placed in [Installation.md](../wiki/Installation.md) › Verification
   - Placed in [Installation.md](../wiki/Installation.md) › Troubleshooting
+  - YouTube: [`KWRS_H_gy4g`](https://youtu.be/KWRS_H_gy4g)
 - `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
   - Placed in [Configuration-Security.md](../wiki/Configuration-Security.md) › Database & Redis TLS Verification _(updated 2026-08)_
   - Placed in [TLS.md](../docs/TLS.md) › Refusing plaintext
   - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Before every upgrade: back up, and do not downgrade to fix a fork
+  - YouTube: [`VywsX9wZBE8`](https://youtu.be/VywsX9wZBE8)
 
 ## First-Time Setup (`02-first-time-setup-and-onboarding.md`)
 
@@ -691,93 +695,123 @@ YouTube link; an empty one is still to upload.
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 1: Organization Setup
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The installation wizard
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Organization Setup (`/onboarding/start`)
+  - YouTube: [`wje9jjwgBbI`](https://youtu.be/wje9jjwgBbI)
 - `02-setup-02-modules.mp4`: The Encryption Key and Your Modules
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 3: Encryption Key
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Module Overview (`/onboarding/modules`)
+  - YouTube: [`w0GOYdyHEvU`](https://youtu.be/w0GOYdyHEvU)
 - `02-setup-03-positions.mp4`: Ranks, Tiers and Positions
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 5: Ranks & Positions
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Positions (`/onboarding/positions`)
+  - YouTube: [`I6l8ElKcUEQ`](https://youtu.be/I6l8ElKcUEQ)
 - `02-setup-04-stations.mp4`: Stations and Apparatus
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 6: Stations
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Stations (`/onboarding/stations`)
+  - YouTube: [`ioaouH3VEdA`](https://youtu.be/ioaouH3VEdA)
 - `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 8: IT & Backup Contacts
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › IT & Backup Contacts (`/onboarding/it-team`)
+  - YouTube: [`OcxJmV1jT90`](https://youtu.be/OcxJmV1jT90)
 - `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 11: Sign-In Method
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Setup Complete (`/onboarding/complete`)
+  - YouTube: [`ZIS5rg4SQoI`](https://youtu.be/ZIS5rg4SQoI)
 
 ## IT Manager Guide (`03-it-manager-system-admin-guide.md`)
 
 - `03-admin-01-organization.mp4`: Organization Settings
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Organization Settings
+  - YouTube: [`al1b9Uet-lM`](https://youtu.be/al1b9Uet-lM)
 - `03-admin-02-members.mp4`: Members & Bulk Import
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Importing Members from CSV
+  - YouTube: [`RsoAQ1J40ww`](https://youtu.be/RsoAQ1J40ww)
 - `03-admin-03-positions.mp4`: Positions & Permissions
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Role and Permission Management
   - Placed in [Role-System.md](../wiki/Role-System.md) › Using the system
+  - YouTube: [`w7dJYOBiTbA`](https://youtu.be/w7dJYOBiTbA)
 - `03-admin-04-security.mp4`: Security Configuration
   - Placed in [Configuration-Security.md](../wiki/Configuration-Security.md) › Security Configuration
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Security and Compliance
+  - YouTube: [`aZjwE28XlFI`](https://youtu.be/aZjwE28XlFI)
 - `03-admin-05-modules.mp4`: Module Configuration
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Module Management
   - Placed in [Configuration-Modules.md](../wiki/Configuration-Modules.md) › Module-Specific Configuration
+  - YouTube: [`cxsIM4mP8gg`](https://youtu.be/cxsIM4mP8gg)
 - `03-admin-06-integrations.mp4`: External Integrations
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Integrations
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Integrations Overview
+  - YouTube: [`xOMvtWkndOA`](https://youtu.be/xOMvtWkndOA)
 - `03-admin-07-monitoring.mp4`: Platform Analytics & Monitoring
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Error Monitoring
+  - YouTube: [`A4VYBnnM5yw`](https://youtu.be/A4VYBnnM5yw)
 - `03-admin-08-maintenance.mp4`: Maintenance & Operations
   - Placed in [Deployment-Production.md](../wiki/Deployment-Production.md) › Updating in Production
   - Placed in [BACKUP.md](../docs/BACKUP.md) › Operational checklist
   - Placed in [Backup-Recovery.md](../wiki/Backup-Recovery.md) › Turn on backup encryption (once)
+  - YouTube: [`Sn5hFZhq9Ho`](https://youtu.be/Sn5hFZhq9Ho)
 - `03-admin-09-privacy.mp4`: Privacy, Retention & Member Data Rights
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Privacy, Retention & Data Rights
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Overview
+  - YouTube: [`ICzorcv8PaY`](https://youtu.be/ICzorcv8PaY)
 - `03-admin-10-quick-reference.mp4`: Common Admin Tasks Quick Reference
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Administration, Reports & Settings
+  - YouTube: [`GVueRh6tDGk`](https://youtu.be/GVueRh6tDGk)
 - `03-admin-11-scanner.mp4`: Directory and Scanner Are Different Permissions
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Scan Member ID
+  - YouTube: [`AXzYZ98wzS0`](https://youtu.be/AXzYZ98wzS0)
 - `03-admin-12-operations.mp4`: Upgrade Boundaries and Reset Limits
   - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Before every upgrade: back up, and do not downgrade to fix a fork
   - Placed in [Security-Audit-Logging.md](../wiki/Security-Audit-Logging.md) › Hash Chain Integrity
+  - YouTube: [`SNt0ZkCBPC4`](https://youtu.be/SNt0ZkCBPC4)
 - `03-admin-13-claude.mp4`: Claude (MCP): An Integration That Is Off
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Claude (MCP): asking questions of your Logbook
   - Placed in [Integration-Claude-MCP.md](../wiki/Integration-Claude-MCP.md) › Setting it up
+  - YouTube: [`mIXxwsAaUP0`](https://youtu.be/mIXxwsAaUP0)
 - `03-admin-14-brute-force.mp4`: Brute-Force Protection
   - Placed in [Configuration-Security.md](../wiki/Configuration-Security.md) › Brute-Force Controls _(2026-08-17)_
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Too many sign-in attempts
+  - YouTube: [`vBaZBBmyrXs`](https://youtu.be/vBaZBBmyrXs)
 - `03-admin-15-id-cards.mp4`: Managing Member ID Cards
   - Placed in [01-membership.md](../docs/training/01-membership.md) › The Member ID Cards page
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › The Member ID Cards page _(2026-10-24)_
+  - YouTube: [`vrPA7BatG9M`](https://youtu.be/vrPA7BatG9M)
 - `03-admin-16-historical-import.mp4`: Historical Data Import
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Historical Data Import
   - Placed in [Integration-Historical-Data-Import.md](../wiki/Integration-Historical-Data-Import.md) › What it does, step by step
   - Placed in [02-training.md](../docs/training/02-training.md) › Training Hours from a Previous System's Export _(2026-11-04)_
+  - YouTube: [`qomNAG9Za6o`](https://youtu.be/qomNAG9Za6o)
 - `03-admin-17-salesforce.mp4`: Salesforce Service-Account Sync
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Choose an Authentication Method
   - Placed in [Integration-Salesforce.md](../wiki/Integration-Salesforce.md) › Key Features
+  - YouTube: [`iHwH4eO62-g`](https://youtu.be/iHwH4eO62-g)
 - `03-admin-18-email-methods.mp4`: Gmail Service Account and Cloudflare Email
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Gmail and Microsoft 365
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Cloudflare
+  - YouTube: [`lcYTQzl9XwE`](https://youtu.be/lcYTQzl9XwE)
 - `03-admin-19-recipients.mp4`: Who Is Getting What: The Recipients Tab
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Recipients tab _(2026-12-11)_
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Recipients: who received each message _(2026-12-11)_
+  - YouTube: [`0uuQxCBBcdY`](https://youtu.be/0uuQxCBBcdY)
 - `03-admin-20-microsoft-365.mp4`: Microsoft 365: Moving Off the App Password
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Gmail and Microsoft 365
   - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › **Microsoft 365 / Outlook**
+  - YouTube: [`8DUIVb5DEoY`](https://youtu.be/8DUIVb5DEoY)
 - `03-admin-21-push-sentry.mp4`: Web Push, App Icons, TLS and Sentry
   - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › Web Push Notifications (2026-08-07)
   - Placed in [Configuration-Environment.md](../wiki/Configuration-Environment.md) › Web Push Notifications _(2026-08-07)_
+  - YouTube: [`9WOcGoLBUkI`](https://youtu.be/9WOcGoLBUkI)
 - `03-admin-22-preflight.mp4`: Ask Before You Restart
   - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Check the configuration before you restart
   - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › Problem: Startup is blocked complaining about unverified TLS
+  - YouTube: [`4W0lbHn_dwI`](https://youtu.be/4W0lbHn_dwI)
 - `03-admin-23-folder-rights.mp4`: Who Opens the Built-in Folders
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Built-in folders
+  - YouTube: [`Ste6DHndqac`](https://youtu.be/Ste6DHndqac)
 - `03-admin-24-wildcard.mp4`: Checklists and the Inventory Wildcard
   - Placed in [Role-System.md](../wiki/Role-System.md) › Grants worth knowing
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Checklist permissions
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Permissions
+  - YouTube: [`lWHBHuGcnkU`](https://youtu.be/lWHBHuGcnkU)
 
 ## Fire Chief & Department Leadership (`04-fire-chief-leadership-guide.md`)
 
@@ -860,56 +894,71 @@ YouTube link; an empty one is still to upload.
 
 - `05-officer-01-dashboard.mp4`: The Training Officer Dashboard
   - Placed in [02-training.md](../docs/training/02-training.md) › Officer Dashboard
+  - YouTube: [`jmoMHiFoipQ`](https://youtu.be/jmoMHiFoipQ)
 - `05-officer-02-recording.mp4`: Recording Training
   - Placed in [02-training.md](../docs/training/02-training.md) › Training Record Attachments
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Records
+  - YouTube: [`1wBzEUPT1u0`](https://youtu.be/1wBzEUPT1u0)
 - `05-officer-03-submissions.mp4`: Member Submissions and Fixing Mistakes
   - Placed in [02-training.md](../docs/training/02-training.md) › Reviewing Submissions
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Self-Reported Training
+  - YouTube: [`wfmKAo4qhHQ`](https://youtu.be/wfmKAo4qhHQ)
 - `05-officer-04-programs.mp4`: Training Programs and Requirements
   - Placed in [02-training.md](../docs/training/02-training.md) › Training Requirements
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Requirements
-  - YouTube: [`PAQM-Ibk_Gk`](https://youtu.be/PAQM-Ibk_Gk)
+  - YouTube: [`Q-E-K_oSiG0`](https://youtu.be/Q-E-K_oSiG0)
 - `05-officer-05-bookends.mp4`: Introduction and What's Next
   - Placed in [02-training.md](../docs/training/02-training.md) › The top of the Training Administration page
+  - YouTube: [`bIux4RVSY58`](https://youtu.be/bIux4RVSY58)
 - `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
   - Placed in [02-training.md](../docs/training/02-training.md) › Finalizing a Training Session
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Training Credit from Events
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
+  - YouTube: [`BIiHcqpMZCo`](https://youtu.be/BIiHcqpMZCo)
 - `05-officer-07-recruit-clearance.mp4`: Clear Recruits When They Finish School
   - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › Recruit School
+  - YouTube: [`sONOYkwfaGQ`](https://youtu.be/sONOYkwfaGQ)
 
 ## Member Guide (`06-member-guide.md`)
 
 - `6-member-02-dashboard.mp4`: Signing In & Your Dashboard
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Your Dashboard
+  - YouTube: [`IvPWyT4J_hQ`](https://youtu.be/IvPWyT4J_hQ)
 - `6-member-03-events.mp4`: Events & RSVPs
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › RSVP, Attendees and the Waitlist
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Viewing and RSVPing to Events
+  - YouTube: [`ve9YgyDWtv8`](https://youtu.be/ve9YgyDWtv8)
 - `6-member-04-training.mp4`: Training & Certifications
   - Placed in [02-training.md](../docs/training/02-training.md) › My Training Dashboard
+  - YouTube: [`6i2-uIWYwjY`](https://youtu.be/6i2-uIWYwjY)
 - `6-member-05-scheduling.mp4`: Scheduling, Shifts & Your Gear
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The Shift Board
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › The Schedule Board and Standing Shifts
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › My Issued Gear
+  - YouTube: [`y51F4JZglbM`](https://youtu.be/y51F4JZglbM)
 - `6-member-06-documents.mp4`: Documents, Directory & Elections
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Member Directory
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Documents Overview
+  - YouTube: [`M_OwZsFrxn4`](https://youtu.be/M_OwZsFrxn4)
 - `6-member-07-profile.mp4`: Your Profile & Personal Settings
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
-  - YouTube: [`TQhQRMcWh4g`](https://youtu.be/TQhQRMcWh4g)
+  - YouTube: [`xuRgf_kAjYk`](https://youtu.be/xuRgf_kAjYk)
 - `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › What's on the dashboard
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
+  - YouTube: [`H1Oke6rjRcs`](https://youtu.be/H1Oke6rjRcs)
 - `6-member-09-hours-board.mp4`: The Hours Board
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Reading the Board
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Screens
+  - YouTube: [`MrLZYsD4r8M`](https://youtu.be/MrLZYsD4r8M)
 - `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests
   - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Take a test
+  - YouTube: [`Um8gnwIFlrI`](https://youtu.be/Um8gnwIFlrI)
 - `6-member-11-reimbursement.mp4`: Reimbursement Requests
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+  - YouTube: [`PbjiMBjQvAk`](https://youtu.be/PbjiMBjQvAk)
 
 ## Secretary & Administrative Officer (`07-secretary-administrative-guide.md`)
 
@@ -953,505 +1002,676 @@ YouTube link; an empty one is still to upload.
 - `8a-rsvp-vertical.mp4`: RSVP in 30 Seconds
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › RSVP
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Viewing and RSVPing to Events
+  - YouTube: [`_zK4iIi1I0Y`](https://youtu.be/_zK4iIi1I0Y)
 - `8aa-email-footer-vertical.mp4`: Change Your Email Footer Once, Not Thirty-Five Times
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email footers
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Email Footer Library (2026-08-10)
+  - YouTube: [`6uERbmK--_I`](https://youtu.be/6uERbmK--_I)
 - `8ab-tell-the-truck-vertical.mp4`: You Used the Last One — Tell the Truck
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Supply Tracking: the Shelf and the Truck as One Loop
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Recording what you used, and the report it raises
+  - YouTube: [`ADV961569bM`](https://youtu.be/ADV961569bM)
 - `8ac-receive-stock-vertical.mp4`: Log a Whole Delivery in One Screen
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Receiving a delivery
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Tracking and stock
+  - YouTube: [`1PgU7Q_rGHE`](https://youtu.be/1PgU7Q_rGHE)
 - `8ad-reorder-alert-vertical.mp4`: Why Your Reorder Alert Never Fired
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Where "on hand" comes from
   - Placed in [Module-Medical-Supplies.md](../wiki/Module-Medical-Supplies.md) › On-hand comes from the lots
+  - YouTube: [`jjpDExMBOO0`](https://youtu.be/jjpDExMBOO0)
 - `8ae-lots-aboard-vertical.mp4`: Three Boxes, Three Expiry Dates, One Bracket
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Lots aboard, not one lot per position
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Lots Aboard
+  - YouTube: [`7ShvvKNssAk`](https://youtu.be/7ShvvKNssAk)
 - `8af-room-qr-vertical.mp4`: Print a Room QR Code, and Know When It Stops Working
   - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Check-In QR Codes
+  - YouTube: [`3ZFImh71Vwo`](https://youtu.be/3ZFImh71Vwo)
 - `8ah-claim-shift-vertical.mp4`: Claim a Shift in One Tap
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Signing up
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Open Shifts
+  - YouTube: [`fVD12yshFO8`](https://youtu.be/fVD12yshFO8)
 - `8ai-standing-shift-vertical.mp4`: Every Tuesday Night, Once
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Standing Shifts
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Standing shifts
+  - YouTube: [`FXLT7x6wEYo`](https://youtu.be/FXLT7x6wEYo)
 - `8ak-seal-not-full-vertical.mp4`: The Seal Says Nothing Was Touched — Not That It's Full
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Sealed Containers
   - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Equipment checks
+  - YouTube: [`XEPGbCbuZPs`](https://youtu.be/XEPGbCbuZPs)
 - `8al-watch-desk-printer-vertical.mp4`: Print the Roster at the Watch Desk
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Printing Station Documents
   - Placed in [Module-Label-Printing.md](../wiki/Module-Label-Printing.md) › Registering a printer
+  - YouTube: [`vv5u9e0KNVI`](https://youtu.be/vv5u9e0KNVI)
 - `8am-org-chart-vertical.mp4`: Who Do I Ask About This?
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Governance: Organizational Chart
   - Placed in [Module-Governance-Org-Chart.md](../wiki/Module-Governance-Org-Chart.md) › Governance — Organizational Chart
+  - YouTube: [`Bgm1Kq13COU`](https://youtu.be/Bgm1Kq13COU)
 - `8an-life-members-ballot-vertical.mp4`: The Ballot That Skipped the Life Members
   - Placed in [01-membership.md](../docs/training/01-membership.md) › How class and status affect elections
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Eligible Voter Types
+  - YouTube: [`q2LSoq2ofCE`](https://youtu.be/q2LSoq2ofCE)
 - `8ao-testing-module-vertical.mp4`: Where Did the Testing Checklist Go?
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Testing Checklist Module
   - Placed in [Module-Testing-Checklist.md](../wiki/Module-Testing-Checklist.md) › Where did `/testing` go?
+  - YouTube: [`OJ886z4qXMM`](https://youtu.be/OJ886z4qXMM)
 - `8ap-check-template-vertical.mp4`: Build a Check Template in One List
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Building a Check Template
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Authoring and performing a check
+  - YouTube: [`ZigxePyvAjs`](https://youtu.be/ZigxePyvAjs)
 - `8aq-thread-colour-vertical.mp4`: Thread Colour on a Brass Plate
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Personalization
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Personalization
+  - YouTube: [`erIgWVHAwuc`](https://youtu.be/erIgWVHAwuc)
 - `8ar-suggestion-box-vertical.mp4`: A Suggestion Box Nobody Can Trace
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Suggestion Boxes _(2026-09-23)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › What "anonymous" means here
+  - YouTube: [`mwT8VLUJawk`](https://youtu.be/mwT8VLUJawk)
 - `8as-label-room-vertical.mp4`: Label a Whole Storeroom in One Go
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Choosing which items to label
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Before you print _(2026-10-27)_
   - Placed in [Module-Label-Printing.md](../wiki/Module-Label-Printing.md) › Printing labels
+  - YouTube: [`SYFtb2NyGW8`](https://youtu.be/SYFtb2NyGW8)
 - `8at-close-out-vertical.mp4`: Applicants Move When You Close the Event Out
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Stage Types
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Stage types
+  - YouTube: [`Z6vlnjwW_iU`](https://youtu.be/Z6vlnjwW_iU)
 - `8au-whos-going-vertical.mp4`: Who's Going, and Your Place on the Waitlist
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Who's going
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who's going, RSVP and the waitlist
+  - YouTube: [`8hlIIciACdA`](https://youtu.be/8hlIIciACdA)
 - `8av-old-wording-vertical.mp4`: Your Old Email Wording Is Still There
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Previous version (wording from before the redesign)
+  - YouTube: [`T10kKq0Cm5o`](https://youtu.be/T10kKq0Cm5o)
 - `8aw-email-links-vertical.mp4`: Your Emailed Links Open Localhost
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The email link address
   - Placed in [EMAIL_DELIVERABILITY.md](../docs/EMAIL_DELIVERABILITY.md) › Links inside emails _(2026-09-24)_
+  - YouTube: [`7xxLlhhooAg`](https://youtu.be/7xxLlhhooAg)
 - `8ax-email-choices-vertical.mp4`: Turn Off Just the Emails You Don't Need
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Member emails and notification stacks _(2026-09-28)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Member notification controls
+  - YouTube: [`IKC7fyiofQk`](https://youtu.be/IKC7fyiofQk)
 - `8ay-required-email-vertical.mp4`: Make an Optional Email Required
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Member emails and notification stacks _(2026-09-28)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Which emails are required: Member Emails & Texts
+  - YouTube: [`9hP_xTnxNl4`](https://youtu.be/9hP_xTnxNl4)
 - `8az-compliance-box-vertical.mp4`: Your Department Already Has a Compliance Box
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Suggestion Boxes _(2026-09-23)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Suggestion Boxes
+  - YouTube: [`8Q5vn5paV3k`](https://youtu.be/8Q5vn5paV3k)
 - `8b-compliance-vertical.mp4`: Are Your Certs Current?
   - Placed in [02-training.md](../docs/training/02-training.md) › My Training Dashboard
+  - YouTube: [`atuyyfoEicY`](https://youtu.be/atuyyfoEicY)
 - `8ba-idea-board-vertical.mp4`: Vote on What Gets Done
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › The idea board
+  - YouTube: [`6hjh8ZuS-i8`](https://youtu.be/6hjh8ZuS-i8)
 - `8bb-former-member-vertical.mp4`: Bring a Former Member Back
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Former Members Who Rejoin
+  - YouTube: [`09-JvgdPZBI`](https://youtu.be/09-JvgdPZBI)
 - `8bc-hours-resubmit-vertical.mp4`: Hours Sent Back? Fix and Resubmit
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › My Admin Hours
   - Placed in [Module-Admin-Hours.md](../wiki/Module-Admin-Hours.md) › Members correct their own entries _(2026-09-27)_
+  - YouTube: [`K1wI5mJg7mU`](https://youtu.be/K1wI5mJg7mU)
 - `8bd-finalize-drill-vertical.mp4`: Did the Drill Count? Finalize It
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Finalizing
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Finalizing attendance
+  - YouTube: [`MHtOLmA_hNs`](https://youtu.be/MHtOLmA_hNs)
 - `8be-public-form-vertical.mp4`: Your Public Form Asks Visitors to Sign In
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Public Forms
+  - YouTube: [`NJ9-2229NoE`](https://youtu.be/NJ9-2229NoE)
 - `8bf-put-away-vertical.mp4`: Scan the Shelf, Then the Gear
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Putting items away by scanning
+  - YouTube: [`vCCp1Js4G2I`](https://youtu.be/vCCp1Js4G2I)
 - `8bg-not-seen-vertical.mp4`: What Nobody Has Touched in Six Months
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Items not seen
   - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › Items not seen
+  - YouTube: [`iKoVopCU3-0`](https://youtu.be/iKoVopCU3-0)
 - `8bi-sign-off-vertical.mp4`: An Applicant Is Waiting on Your Signature
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Sign-offs: Multi-Signer Approval
+  - YouTube: [`FpfyWc01gFo`](https://youtu.be/FpfyWc01gFo)
 - `8bj-look-under-more-vertical.mp4`: Can't Find It? Look Under More
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Navigation Sidebar
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › The Top Bar and the Menu
+  - YouTube: [`RcKIs4rkj2E`](https://youtu.be/RcKIs4rkj2E)
 - `8bk-gear-request-vertical.mp4`: You'll Hear Back About Your Gear Request
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › What the member is told
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Gear Requests
+  - YouTube: [`-KhV-ScL4Uc`](https://youtu.be/-KhV-ScL4Uc)
 - `8bl-leave-covers-vertical.mp4`: A Leave Covers Meetings and Shifts Together
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Managing Leaves
+  - YouTube: [`myVK52yfVZQ`](https://youtu.be/myVK52yfVZQ)
 - `8bm-drill-time-vertical.mp4`: Your Weekly Drill Stays at 7 PM
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Series management
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Managing Recurring Event Series
+  - YouTube: [`D1zk5QY67hs`](https://youtu.be/D1zk5QY67hs)
 - `8bn-outside-shift-vertical.mp4`: Rode With Another Department? Log It
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Shifts With Other Departments
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Shifts with Other Departments
+  - YouTube: [`2k-Vg5zg1cI`](https://youtu.be/2k-Vg5zg1cI)
 - `8bo-new-badge-code-vertical.mp4`: Your Badge Has a New Code
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Badge Codes
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Badge codes and printing CR80 ID cards _(2026-10-05)_
+  - YouTube: [`j_EjbGxcMDo`](https://youtu.be/j_EjbGxcMDo)
 - `8bp-not-eligible-vertical.mp4`: "Not Eligible" Before You Tap
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Your shifts on the dashboard
+  - YouTube: [`C3mM-pIb5fE`](https://youtu.be/C3mM-pIb5fE)
 - `8bq-held-offline-vertical.mp4`: Offline Items On Hold: Send As Me or Discard
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Queued Work Is Sent Only by the Member Who Saved It
   - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Offline Queues Belong to the Member Who Queued Them
+  - YouTube: [`zNa1Xv-rPeg`](https://youtu.be/zNa1Xv-rPeg)
 - `8br-sign-out-vertical.mp4`: Sign-Out Didn't Go Through
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Sign-In and Session Problems
   - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Sign-Out Is Confirmed, Not Assumed
+  - YouTube: [`DrHtWXyaxjE`](https://youtu.be/DrHtWXyaxjE)
 - `8bs-late-recruit-vertical.mp4`: Added a Recruit Late? Decide the Classes They Missed
   - Placed in [02-training.md](../docs/training/02-training.md) › Running a Cohort
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Running a cohort
+  - YouTube: [`sgCSzcRwc4Y`](https://youtu.be/sgCSzcRwc4Y)
 - `8bt-waiting-on-vertical.mp4`: Who Is This Approval Waiting On?
   - Placed in [11-finance.md](../docs/training/11-finance.md) › The Approvals screen
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+  - YouTube: [`3IWkhnunt2I`](https://youtu.be/3IWkhnunt2I)
 - `8bu-finalized-typo-vertical.mp4`: Fix a Typo on a Finalized Event
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Editing a finalized event
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Editing a finalized event
+  - YouTube: [`acc42kmu98o`](https://youtu.be/acc42kmu98o)
 - `8bv-checklist-advance-vertical.mp4`: Tick the Checklist, Then Advance
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Advancing to Next Stage
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
+  - YouTube: [`ltdumddNsf0`](https://youtu.be/ltdumddNsf0)
 - `8bw-hours-board-vertical.mp4`: Who Ran the Most Calls This Year?
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours for Year-End Awards: the Hours Board _(2026-12-16)_
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Settings
+  - YouTube: [`Dgt0RJ3uFHE`](https://youtu.be/Dgt0RJ3uFHE)
 - `8bx-awaiting-review-vertical.mp4`: Your Written Test Is Waiting on an Officer
   - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Grade an attempt
+  - YouTube: [`Y4SQobZHdw8`](https://youtu.be/Y4SQobZHdw8)
 - `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+  - YouTube: [`sT4Vp-RxKCU`](https://youtu.be/sT4Vp-RxKCU)
 - `8bz-dark-mode-email-vertical.mp4`: Your Emails Follow Dark Mode
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Light and dark mode _(2026-12-13)_
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
+  - YouTube: [`YFS3YzUdqG0`](https://youtu.be/YFS3YzUdqG0)
 - `8c-shift-swap-vertical.mp4`: Swap a Shift
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Swaps, Trades and Time Off
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Shift Swap Requests
+  - YouTube: [`nSK5RFiS3pg`](https://youtu.be/nSK5RFiS3pg)
 - `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Public Outreach Request Pipeline
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteer setup time _(2026-12-17)_
+  - YouTube: [`rUZL0tjjrNE`](https://youtu.be/rUZL0tjjrNE)
 - `8cb-short-links-vertical.mp4`: One Short Link for the Open House Flyer
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Short Links _(2026-12-04)_
   - Placed in [Module-Short-Links.md](../wiki/Module-Short-Links.md) › Creating a link
+  - YouTube: [`y1JPBoCq66k`](https://youtu.be/y1JPBoCq66k)
 - `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Pausing Recruitment _(2026-12-04)_
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Pausing recruitment
+  - YouTube: [`9ynBPQK8ZwE`](https://youtu.be/9ynBPQK8ZwE)
 - `8cd-suspension-blocks-vertical.mp4`: Decide What a Suspension Blocks
   - Placed in [01-membership.md](../docs/training/01-membership.md) › What a Suspension Blocks _(2026-12-16)_
   - Placed in [Administration-Pages.md](../wiki/Administration-Pages.md) › Members settings moved onto the sectioned frame _(2026-09-06 → 09-11)_
+  - YouTube: [`hueZH1lSK9E`](https://youtu.be/hueZH1lSK9E)
 - `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Seats that need medical clearance _(2026-12-14)_
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seats that need medical clearance _(2026-12-14)_
+  - YouTube: [`elsGegDoztQ`](https://youtu.be/elsGegDoztQ)
 - `8cf-book-your-physical-vertical.mp4`: Booked Your Physical? Put It In
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Booking and marking done your own physical _(2026-12-07)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+  - YouTube: [`Lrtrk7TgvA4`](https://youtu.be/Lrtrk7TgvA4)
 - `8cg-excuse-whole-series-vertical.mp4`: One Tap Excuses the Whole Series
   - Placed in [02-training.md](../docs/training/02-training.md) › Approving a whole series at once _(2026-12-12)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who asked to be excused _(2026-12-05)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
+  - YouTube: [`BHq1I30h2U4`](https://youtu.be/BHq1I30h2U4)
 - `8ch-reporting-lines-vertical.mp4`: See Who Reports to Whom
   - Placed in [01-membership.md](../docs/training/01-membership.md) › **Reporting Lines** _(2026-12-16)_
   - Placed in [Module-Governance-Org-Chart.md](../wiki/Module-Governance-Org-Chart.md) › Governance — Organizational Chart
+  - YouTube: [`kcNoMx1_4CI`](https://youtu.be/kcNoMx1_4CI)
 - `8ci-waiver-report-vertical.mp4`: Every Waiver Request in One Report
   - Placed in [02-training.md](../docs/training/02-training.md) › The Waiver Report _(2026-12-15)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+  - YouTube: [`6DKLLF8wSGI`](https://youtu.be/6DKLLF8wSGI)
 - `8cj-required-for-duty-vertical.mp4`: Which Screenings Decide Who Rides
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Required for Duty _(2026-12-14)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+  - YouTube: [`KD3iBoca36I`](https://youtu.be/KD3iBoca36I)
 - `8ck-support-page-vertical.mp4`: Turn On the Support Page
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Support page _(2026-12-02)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+  - YouTube: [`vzyK5yAjEAI`](https://youtu.be/vzyK5yAjEAI)
 - `8cl-my-screenings-vertical.mp4`: How Much Members See of Their Screenings
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › What Members See of Their Own Screenings _(2026-12-14)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4b. What members see of their own _(2026-12-14)_
+  - YouTube: [`lbqF_2tmqPI`](https://youtu.be/lbqF_2tmqPI)
 - `8cm-shifts-you-can-open-vertical.mp4`: Why a Shift Isn't on Your Schedule
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Signing Up and Eligibility
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Which shifts you can open _(2026-12-15)_
+  - YouTube: [`_gCB2DHkP_I`](https://youtu.be/_gCB2DHkP_I)
 - `8cn-preview-website-vertical.mp4`: Preview Your Website Before It Goes Live
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Previewing the website _(2026-12-10)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+  - YouTube: [`xsGVuW0_Bww`](https://youtu.be/xsGVuW0_Bww)
 - `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who can see a sheet _(2026-12-12)_
+  - YouTube: [`tzF83YCLDNw`](https://youtu.be/tzF83YCLDNw)
 - `8cp-trainers-for-other-seats-vertical.mp4`: A Trainer for Your Rescue Swimmer Seat
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Trainers for other seats _(2026-12-11)_
+  - YouTube: [`Et_dp8UFULM`](https://youtu.be/Et_dp8UFULM)
 - `8cq-daily-clearance-digest-vertical.mp4`: Who Is Scheduled but Not Cleared
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Daily Clearance Digest _(2026-12-15)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+  - YouTube: [`YH2Oc1Hkeco`](https://youtu.be/YH2Oc1Hkeco)
 - `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Cancelling or deleting a window _(2026-12-12)_
+  - YouTube: [`uspArz5xZC4`](https://youtu.be/uspArz5xZC4)
 - `8cs-remove-a-campaign-vertical.mp4`: Remove a Campaign Entered by Mistake
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Removing a campaign entered by mistake _(2026-12-12)_
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Implementation notes
+  - YouTube: [`G5cccVICO5E`](https://youtu.be/G5cccVICO5E)
 - `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out
   - Placed in [02-training.md](../docs/training/02-training.md) › Training done in an excluded month _(2026-12-15)_
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Training done in an excluded month
+  - YouTube: [`HvpkV_dUPYk`](https://youtu.be/HvpkV_dUPYk)
 - `8cu-withdraw-a-series-vertical.mp4`: Withdraw the Whole Series at Once
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Withdrawing a whole series of meeting requests _(2026-12-15)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+  - YouTube: [`BTirwyX3pXo`](https://youtu.be/BTirwyX3pXo)
 - `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election Eligibility on Your Profile _(2026-12-15)_
   - Placed in [14-elections.md](../docs/training/14-elections.md) › What a member sees on their own profile _(2026-12-15)_
+  - YouTube: [`BtDih094SC4`](https://youtu.be/BtDih094SC4)
 - `8cw-outreach-reminders-vertical.mp4`: Reminders Before and After an Outreach Event
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Outreach reminders _(2026-12-13)_
+  - YouTube: [`4fPx6-p5nyI`](https://youtu.be/4fPx6-p5nyI)
 - `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a screen reader _(2026-12-16)_
+  - YouTube: [`qeLUtac8gSI`](https://youtu.be/qeLUtac8gSI)
 - `8cy-hours-board-vertical.mp4`: Who Sees the Hours Board
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Hours Board _(2026-12-16)_
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Who sees what
+  - YouTube: [`CG0fMD7cjYQ`](https://youtu.be/CG0fMD7cjYQ)
 - `8cz-export-audit-log-vertical.mp4`: Export the Audit Log
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Exporting the audit log _(2026-12-13)_
   - Placed in [Security-Audit-Logging.md](../wiki/Security-Audit-Logging.md) › Audit Log Export — `session_id` Redaction
+  - YouTube: [`Xac4h9ZApNc`](https://youtu.be/Xac4h9ZApNc)
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)
+  - YouTube: [`KwwVbYDtwcU`](https://youtu.be/KwwVbYDtwcU)
 - `8da-meeting-waiver-report-vertical.mp4`: Every Meeting Waiver in One Report
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver report _(2026-12-15)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+  - YouTube: [`jHpRQ3DVA7c`](https://youtu.be/jHpRQ3DVA7c)
 - `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Starting From a Standard (NFPA 1582) _(2026-12-14)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+  - YouTube: [`UnGgUxpE6R0`](https://youtu.be/UnGgUxpE6R0)
 - `8dc-lists-that-fail-to-load-vertical.mp4`: When a List Won't Load
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Lists that fail to load _(2026-12-10)_
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Planning, compliance and suppliers
+  - YouTube: [`8Sird-7wTaw`](https://youtu.be/8Sird-7wTaw)
 - `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Sending a report to Google Sheets _(2026-12-13)_
   - Placed in [Integration-Google-Workspace.md](../wiki/Integration-Google-Workspace.md) › Reports to Google Sheets _(2026-12-12)_
+  - YouTube: [`VLHtKgFQB_s`](https://youtu.be/VLHtKgFQB_s)
 - `8de-postpone-an-event-vertical.mp4`: Postpone an Event, Keep the RSVPs
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Postponing an event to a new time _(2026-11-10)_
+  - YouTube: [`t1tIihRPVu8`](https://youtu.be/t1tIihRPVu8)
 - `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Approving donor names _(2026-12-06)_
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+  - YouTube: [`-yxQD2P3iTA`](https://youtu.be/-yxQD2P3iTA)
 - `8dg-who-counts-toward-quorum-vertical.mp4`: Who Counts Toward Quorum
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who counts toward quorum _(2026-11-06)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Roll call and quorum
+  - YouTube: [`pMGuKwbrNEs`](https://youtu.be/pMGuKwbrNEs)
 - `8dh-record-a-refund-vertical.mp4`: Cancel a Paid Order, Then Record the Refund
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Recording a refund _(2026-11-18)_
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Recording money
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Cross-Module Connections
+  - YouTube: [`MUeD047Dx10`](https://youtu.be/MUeD047Dx10)
 - `8di-seat-by-officer-override-vertical.mp4`: Seat a Member by Officer Override
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Who may take which seat
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seating a member by officer override _(2026-11-05)_
+  - YouTube: [`IQEdgvCGu8g`](https://youtu.be/IQEdgvCGu8g)
 - `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › In-App Ballot
   - Placed in [14-elections.md](../docs/training/14-elections.md) › On a phone, at the meeting _(2026-11-16)_
+  - YouTube: [`-s8w82slEzw`](https://youtu.be/-s8w82slEzw)
 - `8dk-skill-sheet-builder-problems-vertical.mp4`: When the Skill Sheet Won't Save
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › When the builder finds a problem _(2026-11-23)_
+  - YouTube: [`A6Ef1QHf_eI`](https://youtu.be/A6Ef1QHf_eI)
 - `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours from a member's own physical _(2026-12-07)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+  - YouTube: [`gWuEUt-aDIU`](https://youtu.be/gWuEUt-aDIU)
 - `8dm-request-taken-by-phone-vertical.mp4`: A Request Taken by Phone
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Pipeline features
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Entering a request taken by phone _(2026-11-21)_
+  - YouTube: [`HCc2J9rTEy8`](https://youtu.be/HCc2J9rTEy8)
 - `8dn-grades-by-evaluator-vertical.mp4`: Spot the Evaluator Who Grades Everyone the Same
   - Placed in [02-training.md](../docs/training/02-training.md) › Grades by evaluator _(2026-11-23)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Grades by evaluator
+  - YouTube: [`YP5JybRE_rc`](https://youtu.be/YP5JybRE_rc)
 - `8do-setting-goals-vertical.mp4`: Set Goals, Each With Its Own Date
   - Placed in [02-training.md](../docs/training/02-training.md) › Setting goals _(2026-11-22)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Completing an evaluation
+  - YouTube: [`cZfmjgEZ8Ck`](https://youtu.be/cZfmjgEZ8Ck)
 - `8dp-volunteer-for-outreach-vertical.mp4`: Volunteer for an Outreach Event
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Signing up to volunteer at an outreach event _(2026-11-22)_
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Community Outreach Signup Sheets
+  - YouTube: [`FQk_fQdypgY`](https://youtu.be/FQk_fQdypgY)
 - `8dq-decline-a-meeting-vertical.mp4`: Can't Make the Meeting? Ask in the RSVP
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Declining a business meeting that counts _(2026-11-30)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+  - YouTube: [`-M_U10LwuEw`](https://youtu.be/-M_U10LwuEw)
 - `8dr-hand-over-open-work-vertical.mp4`: Hand Over a Departing Evaluator's Work
   - Placed in [02-training.md](../docs/training/02-training.md) › Handing over open work _(2026-11-21)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Handing over open work
+  - YouTube: [`nAj1oKMzrrg`](https://youtu.be/nAj1oKMzrrg)
 - `8ds-saved-event-needs-vertical.mp4`: Type Your Event Needs Once
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › RSVP
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Saved event needs _(2026-12-02)_
+  - YouTube: [`WdUkoGnStA8`](https://youtu.be/WdUkoGnStA8)
 - `8dt-requests-on-the-attendance-list-vertical.mp4`: Members' Requests, Kept Off the Screen
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Members' requests on the attendance list _(2026-12-03)_
+  - YouTube: [`X6dtHj6RVes`](https://youtu.be/X6dtHj6RVes)
 - `8du-review-history-vertical.mp4`: See a Member's Reviews Over the Years
   - Placed in [02-training.md](../docs/training/02-training.md) › Review history _(2026-11-23)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Review history
+  - YouTube: [`jgHgai9tr5Y`](https://youtu.be/jgHgai9tr5Y)
 - `8dv-outreach-close-out-vertical.mp4`: Write Up How an Outreach Event Went
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Recording how it went _(2026-11-21)_
+  - YouTube: [`x_rxyQpE_-w`](https://youtu.be/x_rxyQpE_-w)
 - `8dw-naming-who-takes-a-step-vertical.mp4`: When the Only Captain Wrote the Review
   - Placed in [02-training.md](../docs/training/02-training.md) › Naming who takes a step _(2026-11-16)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Naming who takes a step
+  - YouTube: [`tG3LNkMGlqo`](https://youtu.be/tG3LNkMGlqo)
 - `8dx-checked-in-after-the-start-vertical.mp4`: Checked In Late by an Officer
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager check-in and monitoring
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Members an officer checks in after the start _(2026-11-17)_
+  - YouTube: [`ZGKTZL8DH64`](https://youtu.be/ZGKTZL8DH64)
 - `8dy-applicant-screening-email-vertical.mp4`: Directions for an Applicant's Physical
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The email an applicant gets _(2026-12-05)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 6. The applicant's private link _(2026-12-05)_
+  - YouTube: [`jcNxY-UQNiY`](https://youtu.be/jcNxY-UQNiY)
 - `8dz-period-signed-pdfs-vertical.mp4`: Every Signed Review in One Download
   - Placed in [02-training.md](../docs/training/02-training.md) › Downloading a period's signed PDFs _(2026-11-22)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Signed PDFs for a period
+  - YouTube: [`utp4xQnyrU4`](https://youtu.be/utp4xQnyrU4)
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election
+  - YouTube: [`weSj0Ib9_kI`](https://youtu.be/weSj0Ib9_kI)
 - `8ea-campaign-on-public-website-vertical.mp4`: Put a Campaign on Your Website
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Showing a campaign on the public website _(2026-12-05)_
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+  - YouTube: [`w10gzomccwY`](https://youtu.be/w10gzomccwY)
 - `8eb-voter-rules-by-member-type-vertical.mp4`: Who May Vote, by Member Type
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Voter Rules by Member Type (Version 2) _(2026-11-13)_
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Rules by Member Type _(2026-11-13)_
+  - YouTube: [`vIrUUapU72A`](https://youtu.be/vIrUUapU72A)
 - `8ec-screening-day-before-reminder-vertical.mp4`: The Reminder the Day Before a Physical
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The reminder the day before _(2026-12-05)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 5a. The day-before reminder _(2026-12-05)_
+  - YouTube: [`MJdfk_voxA4`](https://youtu.be/MJdfk_voxA4)
 - `8ed-self-evaluation-beside-vertical.mp4`: Their Self-Evaluation Beside Your Ratings
   - Placed in [02-training.md](../docs/training/02-training.md) › Self-evaluation beside the evaluation _(2026-11-22)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Self-evaluation beside the evaluation
+  - YouTube: [`bl9JayStP00`](https://youtu.be/bl9JayStP00)
 - `8ee-rating-last-years-goals-vertical.mp4`: Rate Last Year's Goals
   - Placed in [02-training.md](../docs/training/02-training.md) › Rating last year's goals _(2026-11-21)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Rating last year's goals
+  - YouTube: [`CDBBENkcumw`](https://youtu.be/CDBBENkcumw)
 - `8ef-meeting-attendance-page-vertical.mp4`: Who Came to Meetings, Before the Vote
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Meeting Attendance Page _(2026-11-13)_
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Meeting Attendance page _(2026-11-13)_
+  - YouTube: [`KT7wJPXqLXw`](https://youtu.be/KT7wJPXqLXw)
 - `8eg-screening-day-of-reminder-vertical.mp4`: The Reminder on the Day of a Physical
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The reminder on the day _(2026-12-07)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 5a. The day-before reminder _(2026-12-05)_
+  - YouTube: [`aOLCvb1QElM`](https://youtu.be/aOLCvb1QElM)
 - `8eh-applicant-documents-vertical.mp4`: An Applicant's Documents
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Documents
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
+  - YouTube: [`Ih5i8DC_CA8`](https://youtu.be/Ih5i8DC_CA8)
 - `8ei-donor-names-waiting-vertical.mp4`: Donor Names Waiting for Review
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › When names are waiting _(2026-12-07)_
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Reminders
+  - YouTube: [`vbnn-PT36l4`](https://youtu.be/vbnn-PT36l4)
 - `8ej-history-stations-vertical.mp4`: Every Firehouse, Past and Present
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Stations _(2026-12-07)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Stations _(2026-12-07)_
+  - YouTube: [`JeNlEWlA0gk`](https://youtu.be/JeNlEWlA0gk)
 - `8ek-public-minutes-page-vertical.mp4`: Put Your Minutes on the Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Minutes page _(2026-12-02)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › What is on it
+  - YouTube: [`zoqdgDnBv7E`](https://youtu.be/zoqdgDnBv7E)
 - `8el-public-history-pages-vertical.mp4`: Put Your History on the Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The History pages _(2026-12-02)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Public website _(2026-11-24)_
+  - YouTube: [`40KRgVZ5hC0`](https://youtu.be/40KRgVZ5hC0)
 - `8em-applicant-physicals-page-vertical.mp4`: When an Applicant's Physicals Link Stops Working
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The applicant's copy of the page _(2026-12-05)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 6. The applicant's private link _(2026-12-05)_
+  - YouTube: [`nHiH8UXwKPg`](https://youtu.be/nHiH8UXwKPg)
 - `8en-asking-to-be-excused-vertical.mp4`: Can't Make Training? Ask to Be Excused
   - Placed in [02-training.md](../docs/training/02-training.md) › Asking to be excused from a training session _(2026-11-11)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+  - YouTube: [`VWYB68NIpVY`](https://youtu.be/VWYB68NIpVY)
 - `8eo-signing-in-a-walk-in-vertical.mp4`: Sign In a Walk-In Yourself
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › What gets written
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Signing in a walk-in yourself _(2026-10-25)_
+  - YouTube: [`EGI6Pl2jabs`](https://youtu.be/EGI6Pl2jabs)
 - `8ep-asking-for-more-information-vertical.mp4`: Ask Before You Decide a Waiver
   - Placed in [02-training.md](../docs/training/02-training.md) › Asking a member for more information _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+  - YouTube: [`PMF0QtBfJ6Y`](https://youtu.be/PMF0QtBfJ6Y)
 - `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Where cards were tapped _(2026-10-24)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Seeing who tapped a card _(2026-10-24)_
   - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_
+  - YouTube: [`0v2t-7UQdXI`](https://youtu.be/0v2t-7UQdXI)
 - `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver
   - Placed in [02-training.md](../docs/training/02-training.md) › Requests nobody decides close after seven days _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+  - YouTube: [`zBs2JdZglG8`](https://youtu.be/zBs2JdZglG8)
 - `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
   - Placed in [02-training.md](../docs/training/02-training.md) › Removing an Attachment _(2026-11-21)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Attachments
+  - YouTube: [`UVmzgd45_WI`](https://youtu.be/UVmzgd45_WI)
 - `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused
   - Placed in [02-training.md](../docs/training/02-training.md) › Requests from the Chief or the President _(2026-11-13)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Requests from the Chief or the President _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+  - YouTube: [`yrHIzAR3GN0`](https://youtu.be/yrHIzAR3GN0)
 - `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Shift Planning
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Pausing a pattern and reactivating a template _(2026-10-25)_
+  - YouTube: [`mvQTbK8teXw`](https://youtu.be/mvQTbK8teXw)
 - `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide
   - Placed in [02-training.md](../docs/training/02-training.md) › Finding the requests you decide _(2026-11-14)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Permissions
+  - YouTube: [`jLr-pxvZeZs`](https://youtu.be/jLr-pxvZeZs)
 - `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who runs an event's attendance _(2026-10-27)_
+  - YouTube: [`jyE4iWK656Y`](https://youtu.be/jyE4iWK656Y)
 - `8ex-copying-decisions-to-positions-vertical.mp4`: Copy Waiver Decisions to Your Captains
   - Placed in [02-training.md](../docs/training/02-training.md) › Copying Waiver Request Decisions to Positions _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
+  - YouTube: [`kMttsIsCe4s`](https://youtu.be/kMttsIsCe4s)
 - `8ey-managing-id-cards-vertical.mp4`: Manage Every ID Card at Once
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Managing NFC ID Cards for the Department _(2026-10-25)_
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Looking after every card at once _(2026-10-24)_
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Leavers' cards suspend themselves
+  - YouTube: [`wAWRWBzUBJc`](https://youtu.be/wAWRWBzUBJc)
 - `8ez-using-a-passkey-vertical.mp4`: Sign In With a Passkey
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a passkey for two-step sign-in _(2026-10-26)_
   - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Adding a passkey
+  - YouTube: [`GucWwUvS_co`](https://youtu.be/GucWwUvS_co)
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
+  - YouTube: [`i3L1lAMoNas`](https://youtu.be/i3L1lAMoNas)
 - `8fa-leave-reminders-vertical.mp4`: When a Leave Is Ending
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
   - Placed in [Training-Compliance-Calculations.md](../wiki/Training-Compliance-Calculations.md) › Waivers and leave
+  - YouTube: [`Ghy-jTrmWUU`](https://youtu.be/Ghy-jTrmWUU)
 - `8fb-declined-and-not-asked-vertical.mp4`: Declined, but Not Excused
   - Placed in [02-training.md](../docs/training/02-training.md) › A reminder when you declined and have not asked _(2026-11-30)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+  - YouTube: [`Aych_9qLQ4k`](https://youtu.be/Aych_9qLQ4k)
 - `8fc-cancelling-an-order-vertical.mp4`: Cancel an Order That Won't Be Filled
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Cancelling an order _(2026-11-14)_
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Order lifecycle
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Cross-Module Connections
+  - YouTube: [`p_u-DrHMM1E`](https://youtu.be/p_u-DrHMM1E)
 - `8fd-an-elections-page-vertical.mp4`: An Election's Page, Section by Section
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Navigation _(2026-11-15)_
   - Placed in [14-elections.md](../docs/training/14-elections.md) › An election's page: the header, the Overview and the sections _(2026-11-15)_
+  - YouTube: [`1phQj1mxQlM`](https://youtu.be/1phQj1mxQlM)
 - `8fe-screening-reminder-emails-vertical.mp4`: When a Medical Screening Falls Due
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Reminder Emails _(2026-11-10)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › Rules and gotchas
+  - YouTube: [`SM6DMFZeJv4`](https://youtu.be/SM6DMFZeJv4)
 - `8ff-course-links-vertical.mp4`: Training Records That Name No Course
   - Placed in [02-training.md](../docs/training/02-training.md) › Course Links: Records That Name No Course _(2026-11-16)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Course Links: records that name no course _(2026-11-16, #4345)_
+  - YouTube: [`t-kSaiWNL4Q`](https://youtu.be/t-kSaiWNL4Q)
 - `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Events page _(2026-11-30)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › What is on it
+  - YouTube: [`T4qHDp8sO04`](https://youtu.be/T4qHDp8sO04)
 - `8fh-outreach-volunteers-vertical.mp4`: Volunteers for an Event You Created
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Capacity and guests
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteers for an outreach event you created yourself _(2026-11-21)_
+  - YouTube: [`3lXq1PufFTQ`](https://youtu.be/3lXq1PufFTQ)
 - `8fi-months-on-leave-vertical.mp4`: How Months on Leave Count
   - Placed in [02-training.md](../docs/training/02-training.md) › Months on leave: the department rule _(2026-11-02)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Members on leave
+  - YouTube: [`r71nkmccwEc`](https://youtu.be/r71nkmccwEc)
 - `8fj-website-news-posts-vertical.mp4`: News Posts on Your Public Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › News posts _(2026-11-30)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › News posts
+  - YouTube: [`w9PTjfgpqKw`](https://youtu.be/w9PTjfgpqKw)
 - `8fk-moving-an-excused-event-vertical.mp4`: Excused, Then the Drill Moved
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Training and Admin Hours Integration
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Moving an event that members asked to be excused from _(2026-11-13)_
+  - YouTube: [`YqzCFZ_Yqrc`](https://youtu.be/YqzCFZ_Yqrc)
 - `8fl-website-join-page-vertical.mp4`: A Join Page on Your Public Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Join page _(2026-11-30)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+  - YouTube: [`iyIc8wONjpI`](https://youtu.be/iyIc8wONjpI)
 - `8fm-reading-a-requirement-card-vertical.mp4`: Reading a Requirement Card
   - Placed in [02-training.md](../docs/training/02-training.md) › How a requirement card reads _(2026-11-21)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Compliance, member files and templates, 2026-11-20 – 21
+  - YouTube: [`KQLBxYvdZ_o`](https://youtu.be/KQLBxYvdZ_o)
 - `8fn-waived-meeting-voting-rule-vertical.mp4`: A Waived Meeting and the Voting Rule
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A Waived Meeting and the Meeting-Count Voting Rule _(2026-11-13)_
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election-Wide Voter Rules
+  - YouTube: [`0dtV6H_y230`](https://youtu.be/0dtV6H_y230)
 - `8fo-grading-by-section-vertical.mp4`: Graded by Section
   - Placed in [02-training.md](../docs/training/02-training.md) › Grading by section _(2026-11-04)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › 1. Build the forms
+  - YouTube: [`S1LlLRj_isc`](https://youtu.be/S1LlLRj_isc)
 - `8fp-website-address-vertical.mp4`: Your Public Website's Address
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The website's address _(2026-11-30)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › Serving it (operators)
+  - YouTube: [`evDUwbP6TkE`](https://youtu.be/evDUwbP6TkE)
 - `8fq-articles-vertical.mp4`: Write Your Department's History
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Articles _(2026-11-23)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Articles _(2026-11-23)_
+  - YouTube: [`343UuqWfCIA`](https://youtu.be/343UuqWfCIA)
 - `8fr-history-documents-vertical.mp4`: Keep the Department's Papers
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Documents _(2026-11-14)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Documents _(2026-11-14)_
+  - YouTube: [`7AUx305DWco`](https://youtu.be/7AUx305DWco)
 - `8fs-history-apparatus-timeline-vertical.mp4`: The Trucks and Days That Made Us
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Events, Apparatus and the Timeline _(2026-11-21)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Apparatus _(2026-11-21)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Timeline _(2026-11-21)_
+  - YouTube: [`VirncxlfgyM`](https://youtu.be/VirncxlfgyM)
 - `8ft-attend-a-share-of-drills-vertical.mp4`: Attend 60% of the Drills
   - Placed in [02-training.md](../docs/training/02-training.md) › Session Attendance: Attend a Share of the Linked Drills _(2026-11-04)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Types, frequency and targeting
+  - YouTube: [`IUFhklLhEL4`](https://youtu.be/IUFhklLhEL4)
 - `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One
   - Placed in [02-training.md](../docs/training/02-training.md) › The last review _(2026-11-20)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › The last review
+  - YouTube: [`b3TvF41cuLE`](https://youtu.be/b3TvF41cuLE)
 - `8fv-choosing-the-course-vertical.mp4`: Let the Course Fill In the Session
   - Placed in [02-training.md](../docs/training/02-training.md) › Choosing the Course _(2026-11-11)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
+  - YouTube: [`JF1MflaynwA`](https://youtu.be/JF1MflaynwA)
 - `8fw-figures-on-the-form-vertical.mp4`: Figures on the Form
   - Placed in [02-training.md](../docs/training/02-training.md) › Figures on the form _(2026-11-14)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Figures on the form
+  - YouTube: [`UF4nbCfTWNU`](https://youtu.be/UF4nbCfTWNU)
 - `8fx-meeting-waiver-more-info-vertical.mp4`: Ask Before You Excuse a Meeting
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: the screens _(2026-11-13)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: asking for more information _(2026-11-13)_
+  - YouTube: [`D8JjDkh8bF4`](https://youtu.be/D8JjDkh8bF4)
 - `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks
   - Placed in [02-training.md](../docs/training/02-training.md) › Mandatory for, suggested from the ticks _(2026-11-11)_
+  - YouTube: [`00xawS0H6N4`](https://youtu.be/00xawS0H6N4)
 - `8fz-history-on-your-website-vertical.mp4`: History on Your Website
   - Placed in [01-membership.md](../docs/training/01-membership.md) › The Public Website _(2026-11-24)_
+  - YouTube: [`QHukUxgomOU`](https://youtu.be/QHukUxgomOU)
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)
+  - YouTube: [`ki69XhFx76M`](https://youtu.be/ki69XhFx76M)
 - `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
   - Placed in [02-training.md](../docs/training/02-training.md) › Where leave shows beside training hours _(2026-11-02)_
+  - YouTube: [`n5HyKh3FbEM`](https://youtu.be/n5HyKh3FbEM)
 - `8gb-when-a-session-moves-vertical.mp4`: When a Session You Asked About Moves
   - Placed in [02-training.md](../docs/training/02-training.md) › When a session you asked about is moved _(2026-11-13)_
+  - YouTube: [`EJSAAQSwx8Y`](https://youtu.be/EJSAAQSwx8Y)
 - `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
   - Placed in [02-training.md](../docs/training/02-training.md) › Shifts on an outside agency's unit _(2026-11-02)_
+  - YouTube: [`Wxr_ekrqVGo`](https://youtu.be/Wxr_ekrqVGo)
 - `8gd-profile-by-position-vertical.mp4`: A Compliance Profile for One Position
   - Placed in [02-training.md](../docs/training/02-training.md) › Scoping a Compliance Profile by Position _(2026-10-29)_
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › How a member's profile is chosen
+  - YouTube: [`ZQd3tiLa_2I`](https://youtu.be/ZQd3tiLa_2I)
 - `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tag Register _(2026-10-25)_
   - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › The NFC Tag Register _(2026-10-24)_
+  - YouTube: [`UpmxtAxCzuo`](https://youtu.be/UpmxtAxCzuo)
 - `8gf-declined-meeting-reminder-vertical.mp4`: Declined the Meeting? A Reminder to Ask
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A reminder when you declined a meeting and have not asked _(2026-11-30)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+  - YouTube: [`7QKHzpbnbAI`](https://youtu.be/7QKHzpbnbAI)
 - `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+  - YouTube: [`qQMj5TouIhg`](https://youtu.be/qQMj5TouIhg)
 - `8gh-default-voter-rules-vertical.mp4`: The Department's Default Voter Rules
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Voter Eligibility Defaults
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility _(2026-10-29)_
+  - YouTube: [`HX-9s6TglDU`](https://youtu.be/HX-9s6TglDU)
 - `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Case Managers and Interviewers _(2026-10-31)_
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Permissions
+  - YouTube: [`_JUEXnmVvKo`](https://youtu.be/_JUEXnmVvKo)
 - `8gj-pre-shift-work-vertical.mp4`: Prep Work Before Check-In Opens
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Pre-shift work
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Timing work you do before check-in opens
+  - YouTube: [`QsYERQVZeyY`](https://youtu.be/QsYERQVZeyY)
 - `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Reading the answers _(2026-10-29)_
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
+  - YouTube: [`BOdt60RsaNk`](https://youtu.be/BOdt60RsaNk)
 - `8gl-shift-history-import-vertical.mp4`: Importing Years of Past Shifts
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Shift History Import
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Importing years of past shifts
@@ -1499,6 +1719,7 @@ YouTube link; an empty one is still to upload.
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month
+  - YouTube: [`sOfkvas2qPA`](https://youtu.be/sOfkvas2qPA)
 - `8ha-group-the-list-vertical.mp4`: Grouping the List
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Grouping the list
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Catalog, variants and the items list
@@ -1577,6 +1798,7 @@ YouTube link; an empty one is still to upload.
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar
+  - YouTube: [`bZHS5HDPce4`](https://youtu.be/bZHS5HDPce4)
 - `8ia-who-will-approve-vertical.mp4`: Who Will Approve This
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Previewing Chain Resolution
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
@@ -1659,6 +1881,7 @@ YouTube link; an empty one is still to upload.
 - `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Close-out rules
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Close-Out Rules and Other Shift Settings
+  - YouTube: [`PQvkzMpaJBM`](https://youtu.be/PQvkzMpaJBM)
 - `8ja-decide-reimbursement-vertical.mp4`: Approving a Reimbursement Request
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Deciding a Reimbursement Request (approvers)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
@@ -1741,6 +1964,7 @@ YouTube link; an empty one is still to upload.
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
+  - YouTube: [`VGCHAkbqyfE`](https://youtu.be/VGCHAkbqyfE)
 - `8ka-cover-grant-overrun-vertical.mp4`: Covering a Grant Overrun
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Covering a Grant Overrun
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Covering a grant overrun
@@ -1801,39 +2025,53 @@ YouTube link; an empty one is still to upload.
 - `8kt-set-the-quorum-number-vertical.mp4`: Setting How Many Members Make a Quorum
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Setting how many members make a quorum _(2026-12-31)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Roll call and quorum
+  - YouTube: [`Mauv_mlsRtU`](https://youtu.be/Mauv_mlsRtU)
 - `8ku-why-am-i-not-cleared-vertical.mp4`: Why Am I Not Cleared to Staff?
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Cleared to Staff _(2026-12-27)_
   - Placed in [22-clearance-to-staff.md](../docs/training/22-clearance-to-staff.md) › What the Member Sees
+  - YouTube: [`d7_0JM1DXoY`](https://youtu.be/d7_0JM1DXoY)
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
+  - YouTube: [`kFo7bzTwF04`](https://youtu.be/kFo7bzTwF04)
 - `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Reversing a Waiver
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+  - YouTube: [`4nobJPGqUgo`](https://youtu.be/4nobJPGqUgo)
 - `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Recording Payments
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+  - YouTube: [`NEStXQ0xMKo`](https://youtu.be/NEStXQ0xMKo)
 - `8r-push-vertical.mp4`: Department Alerts on Your Lock Screen
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Turning On Push
+  - YouTube: [`kaXA6hZ2Huc`](https://youtu.be/kaXA6hZ2Huc)
 - `8s-bottom-bar-vertical.mp4`: Everything's Within Thumb Reach
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Choosing Your Bottom-Bar Tabs
+  - YouTube: [`ZT36q1s2QT4`](https://youtu.be/ZT36q1s2QT4)
 - `8t-csv-import-vertical.mp4`: Fix the Whole CSV Before You Import
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Importing Members from CSV
+  - YouTube: [`JCTUtuI2_XY`](https://youtu.be/JCTUtuI2_XY)
 - `8u-quiet-import-vertical.mp4`: Don't Email Sixty People a Password by Accident
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Welcome Emails Are Off by Default for Imports
+  - YouTube: [`m-NLslC5gxA`](https://youtu.be/m-NLslC5gxA)
 - `8v-cant-delete-vertical.mp4`: Can't Delete This Member? Here's Why
   - Placed in [01-membership.md](../docs/training/01-membership.md) › When Deletion Is Refused
+  - YouTube: [`ib_11IBpohs`](https://youtu.be/ib_11IBpohs)
 - `8w-officer-signature-vertical.mp4`: Sign Your Notices With the Right Officer's Name
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Signing notices with an officer's name
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Officer Signature Variables
+  - YouTube: [`UT454SM2vOM`](https://youtu.be/UT454SM2vOM)
 - `8x-own-file-vertical.mp4`: An Applicant Can't Read Their Own File
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › After Conversion, the File Stays Confidential
+  - YouTube: [`U-1gP_cKNNA`](https://youtu.be/U-1gP_cKNNA)
 - `8y-freshness-vertical.mp4`: Taken Within the Last 180 Days
   - Placed in [02-training.md](../docs/training/02-training.md) › Freshness Window: "taken within the last N days"
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Freshness window
+  - YouTube: [`b77qUUnLYHE`](https://youtu.be/b77qUUnLYHE)
 - `8z-course-ids-vertical.mp4`: Your Course Requirement Shows Everyone Incomplete
   - Placed in [02-training.md](../docs/training/02-training.md) › Picking Courses from the Library
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Course-library links
+  - YouTube: [`EwEfSF8ofSk`](https://youtu.be/EwEfSF8ofSk)
 
 ## Training Pipelines, Officer's Guide (`09-training-pipelines-officer-guide.md`)
 
@@ -1930,54 +2168,71 @@ YouTube link; an empty one is still to upload.
 - `12a-why-cant-vote-vertical.mp4`: Why Can't This Member Vote?
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Eligibility Roster
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility & Overrides
+  - YouTube: [`QZAH9A5XKaI`](https://youtu.be/QZAH9A5XKaI)
 - `12b-test-ballots-vertical.mp4`: Test Ballots: Practice Without Polluting the Results
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Test Ballots
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Test Ballot
+  - YouTube: [`WBQJlUku6bQ`](https://youtu.be/WBQJlUku6bQ)
 - `12c-closed-early-vertical.mp4`: Closed Early? Your Results Are Already Out
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Closing
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Closing an Election
+  - YouTube: [`oYvrmJJ0DVU`](https://youtu.be/oYvrmJJ0DVU)
 - `12d-vote-receipt-vertical.mp4`: Your Vote Receipt: Proof Without Exposure
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Vote Receipts
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Vote Receipt Verification
+  - YouTube: [`-H4fs4jA96c`](https://youtu.be/-H4fs4jA96c)
 - `12e-proxy-vertical.mp4`: Proxy Voting in Under a Minute
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Proxy Voting
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Authorizing a Proxy
+  - YouTube: [`rqz45pq1UVI`](https://youtu.be/rqz45pq1UVI)
 - `12f-runoffs-vertical.mp4`: Nobody Won: Automatic Runoffs
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Runoffs
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Runoff Elections
+  - YouTube: [`nR9Mrga5W04`](https://youtu.be/nR9Mrga5W04)
 - `12g-quorum-vertical.mp4`: Quorum: Making Elections Count
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Defaults
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Defaults
+  - YouTube: [`gN7hcO6h7gM`](https://youtu.be/gN7hcO6h7gM)
 - `12h-no-reopen-vertical.mp4`: Why You Can't Reopen a Closed Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election Statuses
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Closing an Election
+  - YouTube: [`4iS0dmPawOI`](https://youtu.be/4iS0dmPawOI)
 - `12i-disputed-vertical.mp4`: Investigating a Disputed Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Anonymity, Audit and Forensics
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Integrity & Audit
+  - YouTube: [`hBZpvj1rdf8`](https://youtu.be/hBZpvj1rdf8)
 - `12j-voting-method-vertical.mp4`: Choosing a Voting Method
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Methods and Conditions
   - Placed in [14-elections.md](../docs/training/14-elections.md) › How is the Winner Determined?
+  - YouTube: [`bAv3WCk9dsw`](https://youtu.be/bAv3WCk9dsw)
 - `12k-pre-meeting-package-vertical.mp4`: The Pre-Meeting Package
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Pre-Meeting Package
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Pre-Meeting Package
+  - YouTube: [`c97b1SxFc0s`](https://youtu.be/c97b1SxFc0s)
 - `12l-paper-attest-vertical.mp4`: Why Isn't My Paper Batch Counting? Attestation
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Paper Ballots and Attestation
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Officer Attestation
+  - YouTube: [`HHgTA1nsQfk`](https://youtu.be/HHgTA1nsQfk)
 - `12m-accept-nomination-vertical.mp4`: Nominated? You Have to Accept
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Nominations
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Nomination Phase
+  - YouTube: [`gEQcoUI4ClM`](https://youtu.be/gEQcoUI4ClM)
 - `12n-runs-itself-vertical.mp4`: The Election That Runs Itself
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Lifecycle Automation
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Reminders & Lifecycle Automation
+  - YouTube: [`7bwOwINfwbk`](https://youtu.be/7bwOwINfwbk)
 - `12o-tie-rule-vertical.mp4`: Ties: Decide the Rule Before the Vote
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Methods and Conditions
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Tie Handling
+  - YouTube: [`5R7h5MfJapM`](https://youtu.be/5R7h5MfJapM)
 - `12p-merge-write-ins-vertical.mp4`: Three Spellings, One Candidate: Merging Write-Ins
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Methods and Conditions
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Write-In Consolidation
+  - YouTube: [`rkFwvX627r0`](https://youtu.be/rkFwvX627r0)
 - `12q-certified-results-vertical.mp4`: The Certified Results Package
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Reports
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Certified Results Package
+  - YouTube: [`3t-lLKo92uI`](https://youtu.be/3t-lLKo92uI)
 
 ## The Department Store (`13-department-store.md`)
 
@@ -2009,45 +2264,59 @@ YouTube link; an empty one is still to upload.
 - `13a-pay-from-phone-vertical.mp4`: Pay Your Store Order From Your Phone
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Paying (Member View)
   - Placed in [STOREFRONT_PAYPAL.md](../docs/STOREFRONT_PAYPAL.md) › Payment buttons (all methods)
+  - YouTube: [`Zlq4l7QYTGM`](https://youtu.be/Zlq4l7QYTGM)
 - `13b-no-zelle-button-vertical.mp4`: Why There's No Zelle Button
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Paying (Member View)
   - Placed in [STOREFRONT_PAYPAL.md](../docs/STOREFRONT_PAYPAL.md) › Payment buttons (all methods)
+  - YouTube: [`0Yqos2pLANM`](https://youtu.be/0Yqos2pLANM)
 - `13c-sent-not-paid-vertical.mp4`: "I've Sent Payment" Doesn't Mean Paid
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Paying (Member View)
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Recording money
+  - YouTube: [`VTCv4utVYEs`](https://youtu.be/VTCv4utVYEs)
 - `13d-close-the-window-vertical.mp4`: Close a Window, Get Your Vendor Order
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Closing a Window and Ordering from the Vendor
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Order windows
+  - YouTube: [`_LgUjYDsIu8`](https://youtu.be/_LgUjYDsIu8)
 - `13e-paypal-marks-paid-vertical.mp4`: Let PayPal Mark Your Orders Paid
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Automatic PayPal Reconciliation
   - Placed in [STOREFRONT_PAYPAL.md](../docs/STOREFRONT_PAYPAL.md) › How a payment is matched
+  - YouTube: [`vIMWQ27iIcc`](https://youtu.be/vIMWQ27iIcc)
 - `13f-two-statuses-vertical.mp4`: Paid But Not Ordered — Why Two Statuses
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Two statuses, not one
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Order lifecycle
+  - YouTube: [`j10wDL0p8dk`](https://youtu.be/j10wDL0p8dk)
 - `13g-unpaid-rule-vertical.mp4`: Your Department's Rule on Unpaid Orders
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Unpaid orders: your department's rule
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Payment policy
+  - YouTube: [`rXHEyxXZI5Q`](https://youtu.be/rXHEyxXZI5Q)
 - `13h-record-how-paid-vertical.mp4`: They Said Venmo and Paid Cash — Record It Right
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Record how they _actually_ paid
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Recording money
+  - YouTube: [`tjGOfFoI-Ew`](https://youtu.be/tjGOfFoI-Ew)
 - `13i-tell-vendor-members-vertical.mp4`: Tell the Vendor, Tell the Members, One Click
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Telling the Vendor, and Telling the Members
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › The vendor order
+  - YouTube: [`JLlYxYwpbNY`](https://youtu.be/JLlYxYwpbNY)
 - `13j-nine-emails-vertical.mp4`: The Nine Emails Your Store Sends
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Notifications
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Notifications
+  - YouTube: [`ootaLVANT7g`](https://youtu.be/ootaLVANT7g)
 - `13k-preview-email-vertical.mp4`: Preview Your Store Email Before You Send It
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Seeing one before you send it
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Previewing a notice
+  - YouTube: [`TNP8UocEf2Y`](https://youtu.be/TNP8UocEf2Y)
 - `13l-test-to-me-vertical.mp4`: Mail Yourself a Test Before Anyone Else Gets It
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Sending it to yourself
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Previewing a notice
+  - YouTube: [`e4Ajmy-__gs`](https://youtu.be/e4Ajmy-__gs)
 - `13m-rewrite-store-email-vertical.mp4`: Rewrite What Your Store Emails Say
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Department Store templates
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Rewriting one properly
+  - YouTube: [`1XtYeuFNrw8`](https://youtu.be/1XtYeuFNrw8)
 - `13n-reworded-never-arrived-vertical.mp4`: Why Your Reworded Email Never Arrived
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › When it doesn't do what you expect
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Wording and templates
+  - YouTube: [`DSoEgJ0RWts`](https://youtu.be/DSoEgJ0RWts)
 
 ## Multi-Class Courses & Cohorts (`14-multi-class-courses-and-cohorts.md`)
 
@@ -2100,36 +2369,47 @@ YouTube link; an empty one is still to upload.
 - `15a-my-results-vertical.mp4`: Your Skills Test Results Are on My Training Now
   - Placed in [02-training.md](../docs/training/02-training.md) › Your Skills Tests
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › What the member sees
+  - YouTube: [`sM6eOcnW15U`](https://youtu.be/sM6eOcnW15U)
 - `15b-void-cancel-delete-vertical.mp4`: Void, Cancel, Delete: Which One?
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Void, cancel, delete
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Withdrawing a Result: Void, Cancel, Delete
+  - YouTube: [`IFChB5OvPqQ`](https://youtu.be/IFChB5OvPqQ)
 - `15c-deliver-in-person-vertical.mp4`: Deliver a Failure in Person
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Who sees a result
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › When they see it: Release
+  - YouTube: [`t-5O3hC2lXQ`](https://youtu.be/t-5O3hC2lXQ)
 - `15d-scores-only-vertical.mp4`: Your Notes Aren't Always for the Candidate
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Who sees a result
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › What the member sees: Results disclosure
+  - YouTube: [`zZbLVdKv-Xc`](https://youtu.be/zZbLVdKv-Xc)
 - `15e-autosave-vertical.mp4`: Stop Losing Scoring When Your Phone Locks
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Your scoring saves itself
   - Placed in [SKILLS_TESTING_FEATURE.md](../docs/SKILLS_TESTING_FEATURE.md) › 17.3 Autosave
+  - YouTube: [`Tx0RFHr7UcE`](https://youtu.be/Tx0RFHr7UcE)
 - `15f-seven-hours-vertical.mp4`: Why Your Old Test Says Seven Hours
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › The timer records what you measured
   - Placed in [SKILLS_TESTING_FEATURE.md](../docs/SKILLS_TESTING_FEATURE.md) › 17.2 The Examiner's Stopwatch Is Trusted
+  - YouTube: [`MExA8X3G_co`](https://youtu.be/MExA8X3G_co)
 - `15g-snapshot-vertical.mp4`: Editing a Skill Sheet Used to Rewrite Old Scorecards
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › A completed scorecard is frozen
   - Placed in [SKILLS_TESTING_FEATURE.md](../docs/SKILLS_TESTING_FEATURE.md) › 17.1 Every Test Freezes Its Template
+  - YouTube: [`DpHysY1pI-Q`](https://youtu.be/DpHysY1pI-Q)
 - `15h-practice-vertical.mp4`: Any Member Can Run a Practice Test
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Practice mode
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Practice Mode
+  - YouTube: [`lmqelwZpWag`](https://youtu.be/lmqelwZpWag)
 - `15i-any-member-examines-vertical.mp4`: You Don't Have to Be an Officer to Run a Skills Test
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Running a test
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who can run a test
+  - YouTube: [`_clTlVuDNsU`](https://youtu.be/_clTlVuDNsU)
 - `15j-not-your-own-vertical.mp4`: You Can't Sign Off Your Own Skills Test
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Separation of duties
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Separation of Duties
+  - YouTube: [`_UAe4DAh7oY`](https://youtu.be/_UAe4DAh7oY)
 - `15k-deduct-not-fail-vertical.mp4`: A Lost Point Is Not a Failed Test
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Pass or fail
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › A failed step that costs points without ending the test
+  - YouTube: [`geQ8D1dvX8Q`](https://youtu.be/geQ8D1dvX8Q)
 
 ## Training Officer, Part 2 (`16-training-officer-part-2.md`)
 
@@ -2366,39 +2646,51 @@ YouTube link; an empty one is still to upload.
 - `21-physicals-01-job.mp4`: Your Job in Medical Screening
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Medical Screening Overview
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › The page
+  - YouTube: [`LQ1yVsIGt-4`](https://youtu.be/LQ1yVsIGt-4)
 - `21-physicals-02-who-sees.mp4`: Who Can See the Results
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Permissions
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › Who can see what
+  - YouTube: [`liR6vws4om0`](https://youtu.be/liR6vws4om0)
 - `21-physicals-03-require.mp4`: Set Up What Your Department Requires
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Creating Requirements
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1. Set up requirements
+  - YouTube: [`Mbo8lbErNQs`](https://youtu.be/Mbo8lbErNQs)
 - `21-physicals-04-cleared.mp4`: Decide Who's Cleared for Duty
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seats that need medical clearance _(2026-12-14)_
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Required for Duty _(2026-12-14)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+  - YouTube: [`0qMOQf06YFw`](https://youtu.be/0qMOQf06YFw)
 - `21-physicals-05-page.mp4`: Write the Page That Answers the Phone
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Editing the page
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4. The Physicals page _(2026-12-02)_
+  - YouTube: [`dtG4FIZglbs`](https://youtu.be/dtG4FIZglbs)
 - `21-physicals-06-members-book.mp4`: Let Members Book Their Own
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Self-Recorded Screenings
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+  - YouTube: [`i98hOOVGy_A`](https://youtu.be/i98hOOVGy_A)
 - `21-physicals-07-book.mp4`: Book a Physical and Let the Reminders Work
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The Email a Member Gets When You Schedule a Screening
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 5. The scheduled-screening email _(2026-12-02)_
+  - YouTube: [`PYwsvk1Ir3U`](https://youtu.be/PYwsvk1Ir3U)
 - `21-physicals-08-result.mp4`: Record the Result
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Recording a Screening
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 2. Record a screening
+  - YouTube: [`Vn_YGr_RC9U`](https://youtu.be/Vn_YGr_RC9U)
 - `21-physicals-09-behind.mp4`: Find Out Who's Behind
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Compliance Dashboard
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 3. Check compliance
+  - YouTube: [`VcxKuZjlUik`](https://youtu.be/VcxKuZjlUik)
 - `21-physicals-10-applicants.mp4`: Physicals for New Applicants
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Prospect Screening
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 6. The applicant's private link _(2026-12-05)_
+  - YouTube: [`Y6kTS1zxjOw`](https://youtu.be/Y6kTS1zxjOw)
 - `21-physicals-11-cost.mp4`: What Physicals Cost
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Screening Costs
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Prices and Billing
+  - YouTube: [`ursWkF2ObdU`](https://youtu.be/ursWkF2ObdU)
 - `21-physicals-12-routine.mp4`: Your Weekly, Monthly and Yearly Routine
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Lesson at a Glance
+  - YouTube: [`oh78r9ZyYy4`](https://youtu.be/oh78r9ZyYy4)
 
 ## The Quartermaster's Guide (`22-quartermaster-guide.md`)
 

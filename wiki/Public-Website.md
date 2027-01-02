@@ -15,9 +15,15 @@ Settings**, and both need the **Public Information** module.
 ## What is on it
 
 <!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+
+> **Short:** [Put Your Minutes on the Website](https://www.youtube.com/shorts/zoqdgDnBv7E)
+
 <!-- /video -->
 
 <!-- video: 8fg-website-events-page-vertical.mp4 -->
+
+> **Short:** [Your Events on the Public Website](https://www.youtube.com/shorts/T4qHDp8sO04)
+
 <!-- /video -->
 
 Nine pages, in menu order: **Home**, **About**, **History**, **Events**,
@@ -100,12 +106,21 @@ the owner chose fixed sections with switches.
 ## Setting it up (officers)
 
 <!-- video: 8ck-support-page-vertical.mp4 -->
+
+> **Short:** [Turn On the Support Page](https://www.youtube.com/shorts/vzyK5yAjEAI)
+
 <!-- /video -->
 
 <!-- video: 8cn-preview-website-vertical.mp4 -->
+
+> **Short:** [Preview Your Website Before It Goes Live](https://www.youtube.com/shorts/xsGVuW0_Bww)
+
 <!-- /video -->
 
 <!-- video: 8fl-website-join-page-vertical.mp4 -->
+
+> **Short:** [A Join Page on Your Public Website](https://www.youtube.com/shorts/iyIc8wONjpI)
+
 <!-- /video -->
 
 Open **Administration → Organization Settings → Public Website**
@@ -180,6 +195,9 @@ audited (which fields changed, not the text).
 ### News posts
 
 <!-- video: 8fj-website-news-posts-vertical.mp4 -->
+
+> **Short:** [News Posts on Your Public Website](https://www.youtube.com/shorts/w9PTjfgpqKw)
+
 <!-- /video -->
 
 **Write and manage posts** opens **Website News**
@@ -213,6 +231,9 @@ audited (which fields changed, not the text).
 ## Serving it (operators)
 
 <!-- video: 8fp-website-address-vertical.mp4 -->
+
+> **Short:** [Your Public Website's Address](https://www.youtube.com/shorts/evDUwbP6TkE)
+
 <!-- /video -->
 
 The website is served on a port of its own, never at the members' address:

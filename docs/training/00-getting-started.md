@@ -359,6 +359,9 @@ A few more things about red messages:
 ### Using a screen reader _(2026-12-16)_
 
 <!-- video: 8cx-screen-reader-vertical.mp4 -->
+
+> **Short:** [Using the App With a Screen Reader](https://www.youtube.com/shorts/qeLUtac8gSI)
+
 <!-- /video -->
 
 When you follow a link to another page, a screen reader (NVDA, JAWS,
@@ -382,6 +385,9 @@ heading is read as "Page loaded".
 ## Navigation Sidebar
 
 <!-- video: 8bj-look-under-more-vertical.mp4 -->
+
+> **Short:** [Can't Find It? Look Under More](https://www.youtube.com/shorts/RcKIs4rkj2E)
+
 <!-- /video -->
 
 The menu shows only what you are allowed to use. What you see depends on your
@@ -470,6 +476,9 @@ department, and only administrators see it.
 ## Your Dashboard
 
 <!-- video: 6-member-02-dashboard.mp4 -->
+
+> **Video:** [Signing In & Your Dashboard](https://www.youtube.com/watch?v=IvPWyT4J_hQ)
+
 <!-- /video -->
 
 The dashboard is the first page you see after signing in. It has two tabs:
@@ -495,6 +504,9 @@ is.
 ### What's on the dashboard
 
 <!-- video: 6-member-08-your-scope.mp4 -->
+
+> **Video:** [Your Dashboard and Your Data](https://www.youtube.com/watch?v=H1Oke6rjRcs)
+
 <!-- /video -->
 
 Which of these you see depends on your positions and on the parts of the app
@@ -645,11 +657,14 @@ that event is archived. Notifications about anything else stay.
 
 <!-- video: 6-member-07-profile.mp4 -->
 
-> **Video:** [Your Profile & Personal Settings](https://www.youtube.com/watch?v=TQhQRMcWh4g)
+> **Video:** [Your Profile & Personal Settings](https://www.youtube.com/watch?v=xuRgf_kAjYk)
 
 <!-- /video -->
 
 <!-- video: 8g-two-factor-vertical.mp4 -->
+
+> **Short:** [Turn On Two-Factor](https://www.youtube.com/shorts/ki69XhFx76M)
+
 <!-- /video -->
 
 To change your own settings, select **My Account** in the menu. The page has
@@ -752,6 +767,9 @@ two-step sign-in first.
 ### Using a passkey for two-step sign-in _(2026-10-26)_
 
 <!-- video: 8ez-using-a-passkey-vertical.mp4 -->
+
+> **Short:** [Sign In With a Passkey](https://www.youtube.com/shorts/GucWwUvS_co)
+
 <!-- /video -->
 
 A passkey lets you confirm sign-in with Face ID, a fingerprint or your
@@ -828,6 +846,9 @@ on your phone or computer.
 ## Sign-In and Session Problems
 
 <!-- video: 8br-sign-out-vertical.mp4 -->
+
+> **Short:** [Sign-Out Didn't Go Through](https://www.youtube.com/shorts/DrHtWXyaxjE)
+
 <!-- /video -->
 
 | What happened                                                                             | What it means, and what to do                                                                                                                                                                                                                                                                                                                                  |

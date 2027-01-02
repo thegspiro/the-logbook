@@ -117,6 +117,9 @@ loaded, the page says so with **Try again**, instead of "No pipelines yet".
 ### Pausing Recruitment _(2026-12-04)_
 
 <!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+
+> **Short:** [Pause Recruitment Without Losing Applicants](https://www.youtube.com/shorts/9ynBPQK8ZwE)
+
 <!-- /video -->
 
 **Required Permission:** Manage prospective members and pipeline
@@ -231,6 +234,9 @@ the pause began are not affected by the limit.
 ## Stage Types
 
 <!-- video: 8at-close-out-vertical.mp4 -->
+
+> **Short:** [Applicants Move When You Close the Event Out](https://www.youtube.com/shorts/Z6vlnjwW_iU)
+
 <!-- /video -->
 
 Each stage has a type that decides how it behaves:
@@ -534,6 +540,9 @@ applicant first:
 ### Advancing to Next Stage
 
 <!-- video: 8bv-checklist-advance-vertical.mp4 -->
+
+> **Short:** [Tick the Checklist, Then Advance](https://www.youtube.com/shorts/ltdumddNsf0)
+
 <!-- /video -->
 
 1. Open the applicant's drawer.
@@ -1000,6 +1009,9 @@ for the voting workflow.
 ## Sign-offs: Multi-Signer Approval
 
 <!-- video: 8bi-sign-off-vertical.mp4 -->
+
+> **Short:** [An Applicant Is Waiting on Your Signature](https://www.youtube.com/shorts/FpfyWc01gFo)
+
 <!-- /video -->
 
 A **Multi-Signer Approval** stage names the officers who must each approve an
@@ -1179,6 +1191,9 @@ A program that has been switched off is never used.
 ### After Conversion, the File Stays Confidential
 
 <!-- video: 8x-own-file-vertical.mp4 -->
+
+> **Short:** [An Applicant Can't Read Their Own File](https://www.youtube.com/shorts/U-1gP_cKNNA)
+
 <!-- /video -->
 
 A prospective-member record is **not the applicant's copy of their
@@ -1682,6 +1697,9 @@ sensitive.
 ### Reading the answers _(2026-10-29)_
 
 <!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+
+> **Short:** [Reading an Applicant's Follow-up Answers](https://www.youtube.com/shorts/BOdt60RsaNk)
+
 <!-- /video -->
 
 **On the Interview page.** Select **Interview** in the applicant's drawer. A
@@ -1747,6 +1765,9 @@ event that first created the applicant stays with the event's history.
 ## Case Managers and Interviewers _(2026-10-31)_
 
 <!-- video: 8gi-my-applicants-vertical.mp4 -->
+
+> **Short:** [An Applicant of Your Own](https://www.youtube.com/shorts/_JUEXnmVvKo)
+
 <!-- /video -->
 
 An officer with **manage** can assign members to an applicant as a **case

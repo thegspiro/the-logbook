@@ -105,6 +105,9 @@ Registry-imported requirements are read-only there.
 ### Training done in an excluded month
 
 <!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+
+> **Short:** [Training Done This Month, With the Month Left Out](https://www.youtube.com/shorts/HvpkV_dUPYk)
+
 <!-- /video -->
 
 With the current month left out, by the checkbox above or by one
@@ -241,6 +244,9 @@ department.
 ### How a member's profile is chosen
 
 <!-- video: 8gd-profile-by-position-vertical.mp4 -->
+
+> **Short:** [A Compliance Profile for One Position](https://www.youtube.com/shorts/ZQd3tiLa_2I)
+
 <!-- /video -->
 
 <!-- video: 8gr-event-attendance-requirements-vertical.mp4 -->

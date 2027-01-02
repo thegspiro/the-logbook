@@ -361,6 +361,9 @@ implementation detail.
 ### Adding a passkey
 
 <!-- video: 8ez-using-a-passkey-vertical.mp4 -->
+
+> **Short:** [Sign In With a Passkey](https://www.youtube.com/shorts/GucWwUvS_co)
+
 <!-- /video -->
 
 1. Navigate to **My Account → Security**, and under **Passkeys** choose **Add a passkey**
@@ -503,6 +506,9 @@ has, so the app sends them to sign in instead.
 ### Sign-Out Is Confirmed, Not Assumed
 
 <!-- video: 8br-sign-out-vertical.mp4 -->
+
+> **Short:** [Sign-Out Didn't Go Through](https://www.youtube.com/shorts/DrHtWXyaxjE)
+
 <!-- /video -->
 
 The server clears the httpOnly auth cookies only on a successful
@@ -520,6 +526,9 @@ bring back a plain login screen.
 ### Offline Queues Belong to the Member Who Queued Them
 
 <!-- video: 8bq-held-offline-vertical.mp4 -->
+
+> **Short:** [Offline Items On Hold: Send As Me or Discard](https://www.youtube.com/shorts/zNa1Xv-rPeg)
+
 <!-- /video -->
 
 <!-- video: 8hk-sign-out-clears-vertical.mp4 -->

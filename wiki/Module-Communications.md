@@ -82,9 +82,15 @@ POST   /api/v1/messages/{id}/acknowledge         # Acknowledge (ack-required mes
 <!-- /video -->
 
 <!-- video: 8ar-suggestion-box-vertical.mp4 -->
+
+> **Short:** [A Suggestion Box Nobody Can Trace](https://www.youtube.com/shorts/mwT8VLUJawk)
+
 <!-- /video -->
 
 <!-- video: 8az-compliance-box-vertical.mp4 -->
+
+> **Short:** [Your Department Already Has a Compliance Box](https://www.youtube.com/shorts/8Q5vn5paV3k)
+
 <!-- /video -->
 
 A department can run any number of suggestion boxes, each with its own
@@ -430,6 +436,9 @@ sheet entry.
 ### Officer Signature Variables
 
 <!-- video: 8w-officer-signature-vertical.mp4 -->
+
+> **Short:** [Sign Your Notices With the Right Officer's Name](https://www.youtube.com/shorts/UT454SM2vOM)
+
 <!-- /video -->
 
 A notice sent by a member-services clerk, or by a nightly scheduled task, had no
@@ -476,6 +485,9 @@ and API.
 ## Email Footer Library (2026-08-10)
 
 <!-- video: 8aa-email-footer-vertical.mp4 -->
+
+> **Short:** [Change Your Email Footer Once, Not Thirty-Five Times](https://www.youtube.com/shorts/6uERbmK--_I)
+
 <!-- /video -->
 
 The footer was copy-pasted into all 35 default bodies: 32 copies of "This is an
@@ -774,6 +786,9 @@ in
 ## Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
 
 <!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+
+> **Short:** [Your Emails Follow Dark Mode](https://www.youtube.com/shorts/YFS3YzUdqG0)
+
 <!-- /video -->
 
 **Department setting (#5214).** Every email carries a `prefers-color-scheme:
@@ -927,9 +942,15 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 <!-- /video -->
 
 <!-- video: 8ax-email-choices-vertical.mp4 -->
+
+> **Short:** [Turn Off Just the Emails You Don't Need](https://www.youtube.com/shorts/IKC7fyiofQk)
+
 <!-- /video -->
 
 <!-- video: 8ay-required-email-vertical.mp4 -->
+
+> **Short:** [Make an Optional Email Required](https://www.youtube.com/shorts/9hP_xTnxNl4)
+
 <!-- /video -->
 
 **Every member email is on one list.** `app/services/email_policy.py` classes
@@ -979,6 +1000,9 @@ opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 ## Recipients: who received each message _(2026-12-11)_
 
 <!-- video: 03-admin-19-recipients.mp4 -->
+
+> **Video:** [Who Is Getting What: The Recipients Tab](https://www.youtube.com/watch?v=0uuQxCBBcdY)
+
 <!-- /video -->
 
 **Administration → Forms & Comms → Email Templates → Recipients**

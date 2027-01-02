@@ -487,6 +487,9 @@ recovering them.
 ## Operational checklist
 
 <!-- video: 03-admin-08-maintenance.mp4 -->
+
+> **Video:** [Maintenance & Operations](https://www.youtube.com/watch?v=Sn5hFZhq9Ho)
+
 <!-- /video -->
 
 - [ ] Nightly cron installed and writing to an **offsite** destination

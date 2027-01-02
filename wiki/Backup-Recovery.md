@@ -105,6 +105,9 @@ one-off `RUN_ONCE=1` run now exits non-zero when its drill fails.
 ## Turn on backup encryption (once)
 
 <!-- video: 03-admin-08-maintenance.mp4 -->
+
+> **Video:** [Maintenance & Operations](https://www.youtube.com/watch?v=Sn5hFZhq9Ho)
+
 <!-- /video -->
 
 Until a key exists, backups are written **unencrypted**, every run logs a

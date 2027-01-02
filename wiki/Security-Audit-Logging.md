@@ -77,6 +77,9 @@ Two related records are **not** audit events:
 ## Hash Chain Integrity
 
 <!-- video: 03-admin-12-operations.mp4 -->
+
+> **Video:** [Upgrade Boundaries and Reset Limits](https://www.youtube.com/watch?v=SNt0ZkCBPC4)
+
 <!-- /video -->
 
 ### How It Works
@@ -169,6 +172,9 @@ database: **`AUDIT_LOG_LEGACY_MAX_ID`** (default `0`).
 ### Audit Log Export — `session_id` Redaction
 
 <!-- video: 8cz-export-audit-log-vertical.mp4 -->
+
+> **Short:** [Export the Audit Log](https://www.youtube.com/shorts/Xac4h9ZApNc)
+
 <!-- /video -->
 
 **Administration → Audit Log** offers **Export** to members holding

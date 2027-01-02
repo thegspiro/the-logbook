@@ -228,6 +228,9 @@ either, and **Show to members** to share it.
 ## Documents _(2026-11-14)_
 
 <!-- video: 8fr-history-documents-vertical.mp4 -->
+
+> **Short:** [Keep the Department's Papers](https://www.youtube.com/shorts/7AUx305DWco)
+
 <!-- /video -->
 
 <!-- video: 18-historian-08-papers.mp4 -->
@@ -258,6 +261,9 @@ transcription. Filter by type and decade, and search the text.
 ## Apparatus _(2026-11-21)_
 
 <!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+
+> **Short:** [The Trucks and Days That Made Us](https://www.youtube.com/shorts/VirncxlfgyM)
+
 <!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
@@ -321,6 +327,9 @@ links.
 ## Timeline _(2026-11-21)_
 
 <!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+
+> **Short:** [The Trucks and Days That Made Us](https://www.youtube.com/shorts/VirncxlfgyM)
+
 <!-- /video -->
 
 <!-- video: 18-historian-10-timeline.mp4 -->
@@ -361,6 +370,9 @@ load).
 ## Articles _(2026-11-23)_
 
 <!-- video: 8fq-articles-vertical.mp4 -->
+
+> **Short:** [Write Your Department's History](https://www.youtube.com/shorts/343UuqWfCIA)
+
 <!-- /video -->
 
 <!-- video: 18-historian-11-article.mp4 -->
@@ -411,6 +423,9 @@ the timeline or in "Today in history".
 ## Stations _(2026-12-07)_
 
 <!-- video: 8ej-history-stations-vertical.mp4 -->
+
+> **Short:** [Every Firehouse, Past and Present](https://www.youtube.com/shorts/JeNlEWlA0gk)
+
 <!-- /video -->
 
 **Stations** (`/history/stations`) holds the department's firehouses, past and
@@ -473,6 +488,9 @@ without new clearance.
 ## Public website _(2026-11-24)_
 
 <!-- video: 8el-public-history-pages-vertical.mp4 -->
+
+> **Short:** [Put Your History on the Website](https://www.youtube.com/shorts/40KRgVZ5hC0)
+
 <!-- /video -->
 
 <!-- video: 18-historian-13-share.mp4 -->

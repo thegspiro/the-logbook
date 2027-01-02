@@ -35,6 +35,9 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 ## Who can see what
 
 <!-- video: 21-physicals-02-who-sees.mp4 -->
+
+> **Video:** [Who Can See the Results](https://www.youtube.com/watch?v=liR6vws4om0)
+
 <!-- /video -->
 
 | Permission                       | Grants                                                                                                                                                             |
@@ -124,6 +127,9 @@ The department-wide picture — access control, audit chain, BAAs — is on
 ## The page
 
 <!-- video: 21-physicals-01-job.mp4 -->
+
+> **Video:** [Your Job in Medical Screening](https://www.youtube.com/watch?v=LQ1yVsIGt-4)
+
 <!-- /video -->
 
 `/medical-screening` has four tabs, and the tab is in the address
@@ -144,6 +150,9 @@ could not be checked." with **Check again**, instead of showing no banner.
 <!-- /video -->
 
 <!-- video: 21-physicals-03-require.mp4 -->
+
+> **Video:** [Set Up What Your Department Requires](https://www.youtube.com/watch?v=Mbo8lbErNQs)
+
 <!-- /video -->
 
 **Requirements → Add Requirement.**
@@ -181,15 +190,27 @@ visit, Interior Firefighter $425.50. Billed quarterly."
 ### 1a. Duty clearance and standards _(2026-12-14)_
 
 <!-- video: 8cj-required-for-duty-vertical.mp4 -->
+
+> **Short:** [Which Screenings Decide Who Rides](https://www.youtube.com/shorts/KD3iBoca36I)
+
 <!-- /video -->
 
 <!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+
+> **Short:** [Who Is Scheduled but Not Cleared](https://www.youtube.com/shorts/YH2Oc1Hkeco)
+
 <!-- /video -->
 
 <!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+
+> **Short:** [Start Your Screenings From NFPA 1582](https://www.youtube.com/shorts/UnGgUxpE6R0)
+
 <!-- /video -->
 
 <!-- video: 21-physicals-04-cleared.mp4 -->
+
+> **Video:** [Decide Who's Cleared for Duty](https://www.youtube.com/watch?v=0qMOQf06YFw)
+
 <!-- /video -->
 
 Owner decisions of 2026-12-14, the first of three changes joining Medical
@@ -246,6 +267,9 @@ the 30 that **Add Requirement** starts with), Standard "NFPA 1582".
 ### 2. Record a screening
 
 <!-- video: 21-physicals-08-result.mp4 -->
+
+> **Video:** [Record the Result](https://www.youtube.com/watch?v=Vn_YGr_RC9U)
+
 <!-- /video -->
 
 **Records → Add Record.**
@@ -339,6 +363,9 @@ screening forecast. It never sees the result."
 ### 3. Check compliance
 
 <!-- video: 21-physicals-09-behind.mp4 -->
+
+> **Video:** [Find Out Who's Behind](https://www.youtube.com/watch?v=VcxKuZjlUik)
+
 <!-- /video -->
 
 **Compliance** shows a roster of every member and open applicant, graded
@@ -367,6 +394,9 @@ requirement rather than entered.
 ### 4. The Physicals page _(2026-12-02)_
 
 <!-- video: 21-physicals-05-page.mp4 -->
+
+> **Video:** [Write the Page That Answers the Phone](https://www.youtube.com/watch?v=dtG4FIZglbs)
+
 <!-- /video -->
 
 One page per department (owner decision 2026-12-02), at
@@ -419,12 +449,21 @@ category (the list could not be loaded)**, not **Don't offer admin hours**.
 ### 4a. Booking and marking done your own _(2026-12-07)_
 
 <!-- video: 8cf-book-your-physical-vertical.mp4 -->
+
+> **Short:** [Booked Your Physical? Put It In](https://www.youtube.com/shorts/Lrtrk7TgvA4)
+
 <!-- /video -->
 
 <!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+
+> **Short:** [Admin Hours for Your Physical](https://www.youtube.com/shorts/gWuEUt-aDIU)
+
 <!-- /video -->
 
 <!-- video: 21-physicals-06-members-book.mp4 -->
+
+> **Video:** [Let Members Book Their Own](https://www.youtube.com/watch?v=i98hOOVGy_A)
+
 <!-- /video -->
 
 Owner decision 2026-12-07. **Your physicals**, at the top of the Physicals
@@ -457,6 +496,9 @@ applicable requirement sees no box.
 ### 4b. What members see of their own _(2026-12-14)_
 
 <!-- video: 8cl-my-screenings-vertical.mp4 -->
+
+> **Short:** [How Much Members See of Their Screenings](https://www.youtube.com/shorts/lbqF_2tmqPI)
+
 <!-- /video -->
 
 Owner decision 2026-12-14. **Info Page → What members see about their own
@@ -484,6 +526,9 @@ levels for the whole department. It never shows one member another's.
 ### 5. The scheduled-screening email _(2026-12-02)_
 
 <!-- video: 21-physicals-07-book.mp4 -->
+
+> **Video:** [Book a Physical and Let the Reminders Work](https://www.youtube.com/watch?v=PYwsvk1Ir3U)
+
 <!-- /video -->
 
 Saving a member's record as **Scheduled** with a **Scheduled Date** of today
@@ -531,9 +576,15 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 ### 5a. The day-before reminder _(2026-12-05)_
 
 <!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
+
+> **Short:** [The Reminder the Day Before a Physical](https://www.youtube.com/shorts/MJdfk_voxA4)
+
 <!-- /video -->
 
 <!-- video: 8eg-screening-day-of-reminder-vertical.mp4 -->
+
+> **Short:** [The Reminder on the Day of a Physical](https://www.youtube.com/shorts/aOLCvb1QElM)
+
 <!-- /video -->
 
 A task (`medical_screening_appointment_reminders`, checked hourly, sending
@@ -578,12 +629,21 @@ the members' page. A record carried across to membership reminds the member.
 ### 6. The applicant's private link _(2026-12-05)_
 
 <!-- video: 8dy-applicant-screening-email-vertical.mp4 -->
+
+> **Short:** [Directions for an Applicant's Physical](https://www.youtube.com/shorts/jcNxY-UQNiY)
+
 <!-- /video -->
 
 <!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
+
+> **Short:** [When an Applicant's Physicals Link Stops Working](https://www.youtube.com/shorts/nHiH8UXwKPg)
+
 <!-- /video -->
 
 <!-- video: 21-physicals-10-applicants.mp4 -->
+
+> **Video:** [Physicals for New Applicants](https://www.youtube.com/watch?v=Y6kTS1zxjOw)
+
 <!-- /video -->
 
 An applicant cannot sign in, so their email's button opens
@@ -609,6 +669,9 @@ this page**, and its forms downloadable by the same token.
 ## Rules and gotchas
 
 <!-- video: 8fe-screening-reminder-emails-vertical.mp4 -->
+
+> **Short:** [When a Medical Screening Falls Due](https://www.youtube.com/shorts/SM6DMFZeJv4)
+
 <!-- /video -->
 
 - **Members are emailed before a screening falls due** _(2026-11-10)_: 90,

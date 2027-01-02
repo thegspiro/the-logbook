@@ -12,6 +12,9 @@ position on purpose.
 ## What it does, step by step
 
 <!-- video: 03-admin-16-historical-import.mp4 -->
+
+> **Video:** [Historical Data Import](https://www.youtube.com/watch?v=qomNAG9Za6o)
+
 <!-- /video -->
 
 1. **Upload the export** (CSV, up to 200,000 rows / 40MB). Name the system it

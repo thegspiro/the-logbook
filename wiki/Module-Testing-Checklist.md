@@ -13,6 +13,9 @@ live.
 ## Where did `/testing` go?
 
 <!-- video: 8ao-testing-module-vertical.mp4 -->
+
+> **Short:** [Where Did the Testing Checklist Go?](https://www.youtube.com/shorts/OJ886z4qXMM)
+
 <!-- /video -->
 
 If you were using the Testing Home before upgrading, it is gone until an

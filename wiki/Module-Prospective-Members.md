@@ -35,6 +35,9 @@ Turning it off hides the screens and refuses every
 ## Permissions
 
 <!-- video: 8gi-my-applicants-vertical.mp4 -->
+
+> **Short:** [An Applicant of Your Own](https://www.youtube.com/shorts/_JUEXnmVvKo)
+
 <!-- /video -->
 
 | Permission                     | Grants                                                                                                                                                                                                |
@@ -85,6 +88,9 @@ page stays disabled ("Set up a pipeline first") until one exists.
 ### Stage types
 
 <!-- video: 8at-close-out-vertical.mp4 -->
+
+> **Short:** [Applicants Move When You Close the Event Out](https://www.youtube.com/shorts/Z6vlnjwW_iU)
+
 <!-- /video -->
 
 Add stages under **Pipeline Stages**, drag to reorder, and click a stage to
@@ -251,6 +257,9 @@ still names is kept, which the old direct unlink did not check. No migration:
 ### Pausing recruitment
 
 <!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+
+> **Short:** [Pause Recruitment Without Losing Applicants](https://www.youtube.com/shorts/9ynBPQK8ZwE)
+
 <!-- /video -->
 
 **Pipeline Settings → Pause Recruitment** stops one pipeline taking applicants
@@ -334,12 +343,21 @@ way is purged after that setting's grace period like any other.
 ### Day to day
 
 <!-- video: 8bv-checklist-advance-vertical.mp4 -->
+
+> **Short:** [Tick the Checklist, Then Advance](https://www.youtube.com/shorts/ltdumddNsf0)
+
 <!-- /video -->
 
 <!-- video: 8eh-applicant-documents-vertical.mp4 -->
+
+> **Short:** [An Applicant's Documents](https://www.youtube.com/shorts/Ih5i8DC_CA8)
+
 <!-- /video -->
 
 <!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+
+> **Short:** [Reading an Applicant's Follow-up Answers](https://www.youtube.com/shorts/BOdt60RsaNk)
+
 <!-- /video -->
 
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,

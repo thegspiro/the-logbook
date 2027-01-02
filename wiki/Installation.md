@@ -10,6 +10,9 @@ each platform's full procedure lives on its own page.
 ## Choose a Method
 
 <!-- video: 01-install-03-platforms.mp4 -->
+
+> **Video:** [Platform-Specific Notes](https://www.youtube.com/watch?v=W3R5FbiBQxg)
+
 <!-- /video -->
 
 | Platform                                | Install with                       | Full guide                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -61,6 +64,9 @@ backups copied off the host, and the encryption keys stored somewhere safe.
 ## Universal Installer
 
 <!-- video: 01-install-01-quick-install.mp4 -->
+
+> **Video:** [What You Need and the One-Line Install](https://www.youtube.com/watch?v=es-ZGI2Q7f0)
+
 <!-- /video -->
 
 Detects the OS and CPU architecture, installs Docker if needed, generates
@@ -87,7 +93,7 @@ first. Full procedure: [Unraid Deployment](Deployment-Unraid).
 
 <!-- video: 01-install-02-manual-docker.mp4 -->
 
-> **Video:** [Manual Docker Setup](https://www.youtube.com/watch?v=ysX1e0CS2uo)
+> **Video:** [Manual Docker Setup](https://www.youtube.com/watch?v=ScMw6zgsp88)
 
 <!-- /video -->
 
@@ -211,6 +217,9 @@ Details: [Backend Development](Development-Backend) ·
 ## Verification
 
 <!-- video: 01-install-04-verify.mp4 -->
+
+> **Video:** [Verifying Your Installation](https://www.youtube.com/watch?v=KWRS_H_gy4g)
+
 <!-- /video -->
 
 Commands for the standard Docker Compose stack, run from the install directory.
@@ -248,6 +257,9 @@ docker compose exec redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warnin
 ## Troubleshooting
 
 <!-- video: 01-install-04-verify.mp4 -->
+
+> **Video:** [Verifying Your Installation](https://www.youtube.com/watch?v=KWRS_H_gy4g)
+
 <!-- /video -->
 
 - [Troubleshooting Guide](Troubleshooting)

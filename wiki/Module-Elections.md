@@ -46,6 +46,9 @@ certified results, audit logging and ballot forensics.
 ## Navigation _(2026-11-15)_
 
 <!-- video: 8fd-an-elections-page-vertical.mp4 -->
+
+> **Short:** [An Election's Page, Section by Section](https://www.youtube.com/shorts/1phQj1mxQlM)
+
 <!-- /video -->
 
 - **Elections pages row.** The list (`/elections`), **Meeting Attendance**
@@ -85,6 +88,9 @@ certified results, audit logging and ballot forensics.
 <!-- /video -->
 
 <!-- video: 8e-election-vertical.mp4 -->
+
+> **Short:** [Run an Election](https://www.youtube.com/shorts/weSj0Ib9_kI)
+
 <!-- /video -->
 
 1. **Create Election**: Set title, type, candidates, voting period,
@@ -105,6 +111,9 @@ certified results, audit logging and ballot forensics.
 ### Election Statuses
 
 <!-- video: 12h-no-reopen-vertical.mp4 -->
+
+> **Short:** [Why You Can't Reopen a Closed Election](https://www.youtube.com/shorts/4iS0dmPawOI)
+
 <!-- /video -->
 
 | Status        | Meaning                                                                 |
@@ -205,6 +214,9 @@ ballot items. Their member class does.
 ### Eligible Voter Types
 
 <!-- video: 8an-life-members-ballot-vertical.mp4 -->
+
+> **Short:** [The Ballot That Skipped the Life Members](https://www.youtube.com/shorts/q2LSoq2ofCE)
+
 <!-- /video -->
 
 Each ballot item has an `eligible_voter_types` field that controls who can
@@ -265,6 +277,9 @@ Beyond standing, a member may also be restricted by:
 ### Voter Rules by Member Type (Version 2) _(2026-11-13)_
 
 <!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+
+> **Short:** [Who May Vote, by Member Type](https://www.youtube.com/shorts/vIrUUapU72A)
+
 <!-- /video -->
 
 Since #4265 an election's `eligibility_rules`, and the department's defaults,
@@ -333,6 +348,9 @@ Election-Wide Voter Rules.
 ### Election-Wide Voter Rules
 
 <!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
+
+> **Short:** [A Waived Meeting and the Voting Rule](https://www.youtube.com/shorts/0dtV6H_y230)
+
 <!-- /video -->
 
 <!-- video: 8gt-voter-rules-vertical.mp4 -->
@@ -468,6 +486,9 @@ cannot disagree.
 ### Eligibility Roster
 
 <!-- video: 12a-why-cant-vote-vertical.mp4 -->
+
+> **Short:** [Why Can't This Member Vote?](https://www.youtube.com/shorts/QZAH9A5XKaI)
+
 <!-- /video -->
 
 The **Eligibility** section (`EligibilityRoster`,
@@ -491,6 +512,9 @@ positions after the items too, as voters see them.
 ### Election Eligibility on Your Profile _(2026-12-15)_
 
 <!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+
+> **Short:** [Can You Vote? Check Your Profile](https://www.youtube.com/shorts/BtDih094SC4)
+
 <!-- /video -->
 
 A member's own profile carries an **Election eligibility** card
@@ -628,12 +652,21 @@ Enforced on create and update:
 ### Methods and Conditions
 
 <!-- video: 12j-voting-method-vertical.mp4 -->
+
+> **Short:** [Choosing a Voting Method](https://www.youtube.com/shorts/bAv3WCk9dsw)
+
 <!-- /video -->
 
 <!-- video: 12o-tie-rule-vertical.mp4 -->
+
+> **Short:** [Ties: Decide the Rule Before the Vote](https://www.youtube.com/shorts/5R7h5MfJapM)
+
 <!-- /video -->
 
 <!-- video: 12p-merge-write-ins-vertical.mp4 -->
+
+> **Short:** [Three Spellings, One Candidate: Merging Write-Ins](https://www.youtube.com/shorts/rkFwvX627r0)
+
 <!-- /video -->
 
 <!-- video: 12-elections-12-ties.mp4 -->
@@ -824,6 +857,9 @@ generated), and optionally copies accepted candidates.
 ### In-App Ballot
 
 <!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+
+> **Short:** [Run the Vote From Your Phone](https://www.youtube.com/shorts/-s8w82slEzw)
+
 <!-- /video -->
 
 `GET /elections/{id}/ballot` returns every item and position with the
@@ -902,6 +938,9 @@ it has rendered, so this no longer happens.
 <!-- /video -->
 
 <!-- video: 12e-proxy-vertical.mp4 -->
+
+> **Short:** [Proxy Voting in Under a Minute](https://www.youtube.com/shorts/rqz45pq1UVI)
+
 <!-- /video -->
 
 When enabled in Election Settings, officers authorize a proxy for an absent
@@ -928,6 +967,9 @@ reported failed, not sent (see [Communications](Module-Communications)).
 ### Test Ballots
 
 <!-- video: 12b-test-ballots-vertical.mp4 -->
+
+> **Short:** [Test Ballots: Practice Without Polluting the Results](https://www.youtube.com/shorts/WBQJlUku6bQ)
+
 <!-- /video -->
 
 **Send Test Ballot** (Election Settings → Test Ballot, or
@@ -940,6 +982,9 @@ A test send does not set `email_sent`.
 ### Vote Receipts
 
 <!-- video: 12d-vote-receipt-vertical.mp4 -->
+
+> **Short:** [Your Vote Receipt: Proof Without Exposure](https://www.youtube.com/shorts/-H4fs4jA96c)
+
 <!-- /video -->
 
 Ballot submissions return receipt hashes. `POST /elections/{id}/verify-receipt`
@@ -1045,6 +1090,9 @@ as the position instead of that id.
 <!-- /video -->
 
 <!-- video: 12m-accept-nomination-vertical.mp4 -->
+
+> **Short:** [Nominated? You Have to Accept](https://www.youtube.com/shorts/gEQcoUI4ClM)
+
 <!-- /video -->
 
 _(2026-11-14)_ The detail page's **Candidates** section link carries a count of
@@ -1098,6 +1146,9 @@ pre-meeting package) no longer close on Escape mid-request (ELEC2-45).
 <!-- /video -->
 
 <!-- video: 12l-paper-attest-vertical.mp4 -->
+
+> **Short:** [Why Isn't My Paper Batch Counting? Attestation](https://www.youtube.com/shorts/HHgTA1nsQfk)
+
 <!-- /video -->
 
 With **paper ballots** enabled, officers record in-room paper tallies
@@ -1186,6 +1237,9 @@ ballots count. A disputed batch is voided with a reason.
 ### Closing
 
 <!-- video: 12c-closed-early-vertical.mp4 -->
+
+> **Short:** [Closed Early? Your Results Are Already Out](https://www.youtube.com/shorts/oYvrmJJ0DVU)
+
 <!-- /video -->
 
 Closing (manual or automatic) finalizes results, evaluates runoff conditions,
@@ -1199,6 +1253,9 @@ are evaluated on every close, including an early close.
 <!-- /video -->
 
 <!-- video: 12f-runoffs-vertical.mp4 -->
+
+> **Short:** [Nobody Won: Automatic Runoffs](https://www.youtube.com/shorts/nR9Mrga5W04)
+
 <!-- /video -->
 
 A runoff is created for a tie or a missing majority only _(#5568, ELEC2-20)_:
@@ -1248,6 +1305,9 @@ with **Send Me a Copy**.
 ### Reports
 
 <!-- video: 12q-certified-results-vertical.mp4 -->
+
+> **Short:** [The Certified Results Package](https://www.youtube.com/shorts/3t-lLKo92uI)
+
 <!-- /video -->
 
 - **Results report email** (`POST /elections/{id}/send-report`) is refused
@@ -1336,6 +1396,9 @@ nothing to vote on. Add the races in the Ballot Builder before opening voting."
 <!-- /video -->
 
 <!-- video: 12n-runs-itself-vertical.mp4 -->
+
+> **Short:** [The Election That Runs Itself](https://www.youtube.com/shorts/7bwOwINfwbk)
+
 <!-- /video -->
 
 The `election_lifecycle` scheduled task (every 15 minutes) automates status
@@ -1384,6 +1447,9 @@ election is still running.
 ## Pre-Meeting Package
 
 <!-- video: 12k-pre-meeting-package-vertical.mp4 -->
+
+> **Short:** [The Pre-Meeting Package](https://www.youtube.com/shorts/c97b1SxFc0s)
+
 <!-- /video -->
 
 Secretaries generate and distribute a **pre-meeting package** for annual and
@@ -1416,6 +1482,9 @@ and statements, the voter-eligibility roster and a per-item eligibility block
 ## Meeting Attendance Page _(2026-11-13)_
 
 <!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+
+> **Short:** [Who Came to Meetings, Before the Vote](https://www.youtube.com/shorts/KT7wJPXqLXw)
+
 <!-- /video -->
 
 `/elections/attendance` (`elections.manage`), reached from the Elections
@@ -1524,6 +1593,9 @@ with status badges and links.
 ### Voter Eligibility Defaults
 
 <!-- video: 8gh-default-voter-rules-vertical.mp4 -->
+
+> **Short:** [The Department's Default Voter Rules](https://www.youtube.com/shorts/HX-9s6TglDU)
+
 <!-- /video -->
 
 Stored in `org.settings.election_eligibility` (`EligibilityDefaults`). Each
@@ -1573,6 +1645,9 @@ meeting.
 ### Defaults
 
 <!-- video: 12g-quorum-vertical.mp4 -->
+
+> **Short:** [Quorum: Making Elections Count](https://www.youtube.com/shorts/gN7hcO6h7gM)
+
 <!-- /video -->
 
 The **Create Election** form starts from the department's defaults (since
@@ -1611,6 +1686,9 @@ and an in-flight nomination phase must always be closeable.
 <!-- /video -->
 
 <!-- video: 12i-disputed-vertical.mp4 -->
+
+> **Short:** [Investigating a Disputed Election](https://www.youtube.com/shorts/hBZpvj1rdf8)
+
 <!-- /video -->
 
 - **Anonymous elections** store a per-election salted voter hash instead of a

@@ -1,9 +1,15 @@
 # Governance — Organizational Chart
 
 <!-- video: 8am-org-chart-vertical.mp4 -->
+
+> **Short:** [Who Do I Ask About This?](https://www.youtube.com/shorts/Bgm1Kq13COU)
+
 <!-- /video -->
 
 <!-- video: 8ch-reporting-lines-vertical.mp4 -->
+
+> **Short:** [See Who Reports to Whom](https://www.youtube.com/shorts/kcNoMx1_4CI)
+
 <!-- /video -->
 
 **Added 2026-08-24.** The department's real chain of command, drawn as a tree

@@ -91,6 +91,9 @@ drafting rather than during it.
 <!-- /video -->
 
 <!-- video: 8fo-grading-by-section-vertical.mp4 -->
+
+> **Short:** [Graded by Section](https://www.youtube.com/shorts/S1LlLRj_isc)
+
 <!-- /video -->
 
 **Evaluations → Templates & periods → New template.** Choose:
@@ -191,6 +194,9 @@ signed and is read as one goal.
 #### Figures on the form
 
 <!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+
+> **Short:** [Figures on the Form](https://www.youtube.com/shorts/UF4nbCfTWNU)
+
 <!-- /video -->
 
 An item can show one of the member's figures beside it, and you
@@ -466,6 +472,9 @@ not offered on one.
 ## Completing an evaluation
 
 <!-- video: 8do-setting-goals-vertical.mp4 -->
+
+> **Short:** [Set Goals, Each With Its Own Date](https://www.youtube.com/shorts/cZfmjgEZ8Ck)
+
 <!-- /video -->
 
 - **The member** fills in the self-evaluation and submits it. The evaluator
@@ -500,6 +509,9 @@ not offered on one.
 ## Self-evaluation beside the evaluation
 
 <!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+
+> **Short:** [Their Self-Evaluation Beside Your Ratings](https://www.youtube.com/shorts/bl9JayStP00)
+
 <!-- /video -->
 
 _(2026-11-22)_ Once the member has submitted their self-evaluation, the
@@ -518,6 +530,9 @@ released to them. It is not on the PDF, which carries both parts in full.
 ## Naming who takes a step
 
 <!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+
+> **Short:** [When the Only Captain Wrote the Review](https://www.youtube.com/shorts/tG3LNkMGlqo)
+
 <!-- /video -->
 
 _(2026-11-16)_ Refusing the evaluator at calibration and approval would stall
@@ -548,6 +563,9 @@ holder is its evaluator stays open until a manager names someone.
 ## Handing over open work
 
 <!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+
+> **Short:** [Hand Over a Departing Evaluator's Work](https://www.youtube.com/shorts/nAj1oKMzrrg)
+
 <!-- /video -->
 
 _(2026-11-21)_ When an evaluator or approver leaves or changes role, an
@@ -584,6 +602,9 @@ Before then such an evaluation could only be deleted.
 ## The last review
 
 <!-- video: 8fu-the-last-review-vertical.mp4 -->
+
+> **Short:** [See Last Year's Review While You Write This One](https://www.youtube.com/shorts/b3TvF41cuLE)
+
 <!-- /video -->
 
 _(2026-11-20)_ An evaluation page shows a **Last review** card when the member
@@ -600,6 +621,9 @@ without `view_all`, for example, usually does not see a predecessor's review. It
 ## Rating last year's goals
 
 <!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+
+> **Short:** [Rate Last Year's Goals](https://www.youtube.com/shorts/CDBBENkcumw)
+
 <!-- /video -->
 
 _(2026-11-21)_ A **Last review's goals** item turns the card's goals into a
@@ -634,6 +658,9 @@ Your own evaluation is left out of the list and the export.
 ### Grades by evaluator
 
 <!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+
+> **Short:** [Spot the Evaluator Who Grades Everyone the Same](https://www.youtube.com/shorts/YP5JybRE_rc)
+
 <!-- /video -->
 
 _(2026-11-23)_ At the foot of the **Period results** card, **Grades by
@@ -651,6 +678,9 @@ itself (owner decision 2026-11-22). Needs `evaluations.view_all`
 ### Signed PDFs for a period
 
 <!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+
+> **Short:** [Every Signed Review in One Download](https://www.youtube.com/shorts/utp4xQnyrU4)
+
 <!-- /video -->
 
 _(2026-11-22)_ Beside **Export CSV**, **Download signed PDFs** downloads
@@ -669,6 +699,9 @@ whole period, or if the button is greyed out.
 ## Review history
 
 <!-- video: 8du-review-history-vertical.mp4 -->
+
+> **Short:** [See a Member's Reviews Over the Years](https://www.youtube.com/shorts/jgHgai9tr5Y)
+
 <!-- /video -->
 
 _(2026-11-23)_ For an `evaluations.view_all` holder, the evaluation page shows

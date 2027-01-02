@@ -1,6 +1,9 @@
 # Administration, Reports & Settings
 
 <!-- video: 03-admin-10-quick-reference.mp4 -->
+
+> **Video:** [Common Admin Tasks Quick Reference](https://www.youtube.com/watch?v=GVueRh6tDGk)
+
 <!-- /video -->
 
 This guide is for the officers who run The Logbook for the department: the
@@ -143,6 +146,9 @@ Firefighter, so an EMT-only member can use the app on day one.
 ### The installation wizard
 
 <!-- video: 02-setup-01-organization.mp4 -->
+
+> **Video:** [Your Organization and Administrator](https://www.youtube.com/watch?v=wje9jjwgBbI)
+
 <!-- /video -->
 
 Before anyone can sign in, the one-time **installation wizard** creates the
@@ -297,6 +303,9 @@ stepping away to find an email password does not cost you the install.
 ## Organization Settings
 
 <!-- video: 03-admin-01-organization.mp4 -->
+
+> **Video:** [Organization Settings](https://www.youtube.com/watch?v=al1b9Uet-lM)
+
 <!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.
@@ -646,6 +655,9 @@ printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 ## Module Management
 
 <!-- video: 03-admin-05-modules.mp4 -->
+
+> **Video:** [Module Configuration](https://www.youtube.com/watch?v=cxsIM4mP8gg)
+
 <!-- /video -->
 
 **Who can change modules:** officers with **settings.manage**.
@@ -710,6 +722,9 @@ reads the switch yet, so turning one on adds no pages or features.
 ## Role and Permission Management
 
 <!-- video: 03-admin-03-positions.mp4 -->
+
+> **Video:** [Positions & Permissions](https://www.youtube.com/watch?v=w7dJYOBiTbA)
+
 <!-- /video -->
 
 **Who can open it:** officers with **positions.manage_permissions** ("Manage
@@ -1474,6 +1489,9 @@ to OneDrive is not built.
 #### Sending a report to Google Sheets _(2026-12-13)_
 
 <!-- video: 8dd-report-to-google-sheets-vertical.mp4 -->
+
+> **Short:** [Send a Report to Google Sheets](https://www.youtube.com/shorts/VLHtKgFQB_s)
+
 <!-- /video -->
 
 When your department's Google Workspace integration has a **Reports folder for
@@ -1698,6 +1716,9 @@ their own.
 ### Hours for Year-End Awards: the Hours Board _(2026-12-16)_
 
 <!-- video: 8bw-hours-board-vertical.mp4 -->
+
+> **Short:** [Who Ran the Most Calls This Year?](https://www.youtube.com/shorts/Dgt0RJ3uFHE)
+
 <!-- /video -->
 
 For awards, a department can turn on the **Hours Board** instead of running a
@@ -1891,6 +1912,9 @@ It does not show member, training or event attendance figures. For those, use
 ## Short Links _(2026-12-04)_
 
 <!-- video: 8cb-short-links-vertical.mp4 -->
+
+> **Short:** [One Short Link for the Open House Flyer](https://www.youtube.com/shorts/y1JPBoCq66k)
+
 <!-- /video -->
 
 <!-- video: 26-communications-18-links.mp4 -->
@@ -2247,6 +2271,9 @@ Support photos are also on the home page.
 #### Previewing the website _(2026-12-10)_
 
 <!-- video: 8cn-preview-website-vertical.mp4 -->
+
+> **Short:** [Preview Your Website Before It Goes Live](https://www.youtube.com/shorts/xsGVuW0_Bww)
+
 <!-- /video -->
 
 **Preview website** is at the top right of the editor, on every screen. It
@@ -2285,6 +2312,9 @@ is not served for any of them.
 #### The Events page _(2026-11-30)_
 
 <!-- video: 8fg-website-events-page-vertical.mp4 -->
+
+> **Short:** [Your Events on the Public Website](https://www.youtube.com/shorts/T4qHDp8sO04)
+
 <!-- /video -->
 
 The Events page lists your upcoming events of four types: **public
@@ -2321,6 +2351,9 @@ the page gains a **Request a visit or program** button under the list.
 #### The Minutes page _(2026-12-02)_
 
 <!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+
+> **Short:** [Put Your Minutes on the Website](https://www.youtube.com/shorts/zoqdgDnBv7E)
+
 <!-- /video -->
 
 The Minutes page, headed **Meeting minutes**, lists the minutes your
@@ -2348,6 +2381,9 @@ rules there as well.
 #### The History pages _(2026-12-02)_
 
 <!-- video: 8el-public-history-pages-vertical.mp4 -->
+
+> **Short:** [Put Your History on the Website](https://www.youtube.com/shorts/40KRgVZ5hC0)
+
 <!-- /video -->
 
 **Show the History pages** opens the website's **Our history** pages: a
@@ -2368,6 +2404,9 @@ reaches the website. Recordings and films are listed but not played.
 #### The Support page _(2026-12-02)_
 
 <!-- video: 8ck-support-page-vertical.mp4 -->
+
+> **Short:** [Turn On the Support Page](https://www.youtube.com/shorts/vzyK5yAjEAI)
+
 <!-- /video -->
 
 1. Turn on **Show the Support page**.
@@ -2439,6 +2478,9 @@ found", and it drops out of the sitemap. See
 #### The Join page _(2026-11-30)_
 
 <!-- video: 8fl-website-join-page-vertical.mp4 -->
+
+> **Short:** [A Join Page on Your Public Website](https://www.youtube.com/shorts/iyIc8wONjpI)
+
 <!-- /video -->
 
 1. Turn on **Show the Join page**.
@@ -2469,6 +2511,9 @@ form that is later unpublished or made private loses its button.
 #### News posts _(2026-11-30)_
 
 <!-- video: 8fj-website-news-posts-vertical.mp4 -->
+
+> **Short:** [News Posts on Your Public Website](https://www.youtube.com/shorts/w9PTjfgpqKw)
+
 <!-- /video -->
 
 <!-- video: 26-communications-17-news.mp4 -->
@@ -2545,6 +2590,9 @@ has no **Preview** button; see it on the website, or in **Preview website**.
 #### The website's address _(2026-11-30)_
 
 <!-- video: 8fp-website-address-vertical.mp4 -->
+
+> **Short:** [Your Public Website's Address](https://www.youtube.com/shorts/evDUwbP6TkE)
+
 <!-- /video -->
 
 The Logbook cannot tell what address the public uses to reach the website.
@@ -2588,6 +2636,9 @@ page is off, there is no feed and no link to one.
 ## Integrations
 
 <!-- video: 03-admin-06-integrations.mp4 -->
+
+> **Video:** [External Integrations](https://www.youtube.com/watch?v=xOMvtWkndOA)
+
 <!-- /video -->
 
 **Who can open it:** officers with **integrations.manage** ("Manage third-party
@@ -2613,6 +2664,9 @@ paperwork, station duties) by clocking in and out against a category.
 ### My Admin Hours
 
 <!-- video: 8bc-hours-resubmit-vertical.mp4 -->
+
+> **Short:** [Hours Sent Back? Fix and Resubmit](https://www.youtube.com/shorts/K1wI5mJg7mU)
+
 <!-- /video -->
 
 Every member's **My Admin Hours** page shows **their own hours only**, even
@@ -2677,6 +2731,9 @@ appear, and the QR code still works.
 ### Hours from a member's own physical _(2026-12-07)_
 
 <!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+
+> **Short:** [Admin Hours for Your Physical](https://www.youtube.com/shorts/gWuEUt-aDIU)
+
 <!-- /video -->
 
 If your department wants members credited for time at their physicals, open
@@ -3018,6 +3075,9 @@ password for the same account.
 ### The email link address
 
 <!-- video: 8aw-email-links-vertical.mp4 -->
+
+> **Short:** [Your Emailed Links Open Localhost](https://www.youtube.com/shorts/7xxLlhhooAg)
+
 <!-- /video -->
 
 **Changing it needs:** **system.manage_link_domain** ("Change the address links
@@ -3088,9 +3148,15 @@ template editor; it uses whatever platform is saved here.
 #### Gmail and Microsoft 365
 
 <!-- video: 03-admin-18-email-methods.mp4 -->
+
+> **Video:** [Gmail Service Account and Cloudflare Email](https://www.youtube.com/watch?v=lcYTQzl9XwE)
+
 <!-- /video -->
 
 <!-- video: 03-admin-20-microsoft-365.mp4 -->
+
+> **Video:** [Microsoft 365: Moving Off the App Password](https://www.youtube.com/watch?v=8DUIVb5DEoY)
+
 <!-- /video -->
 
 **Gmail** and **Microsoft 365** with **App Password** need only the From
@@ -3189,6 +3255,9 @@ your provider sits underneath it.
 #### Cloudflare
 
 <!-- video: 03-admin-18-email-methods.mp4 -->
+
+> **Video:** [Gmail Service Account and Cloudflare Email](https://www.youtube.com/watch?v=lcYTQzl9XwE)
+
 <!-- /video -->
 
 Choose **Cloudflare**, then enter:
@@ -3462,6 +3531,9 @@ cannot be reset.
 #### Previous version (wording from before the redesign)
 
 <!-- video: 8av-old-wording-vertical.mp4 -->
+
+> **Short:** [Your Old Email Wording Is Still There](https://www.youtube.com/shorts/T10kKq0Cm5o)
+
 <!-- /video -->
 
 When every template moved to the current design, each template's earlier
@@ -3538,6 +3610,9 @@ button reports the failure and the reason instead of claiming success.
 ### Light and dark mode _(2026-12-13)_
 
 <!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+
+> **Short:** [Your Emails Follow Dark Mode](https://www.youtube.com/shorts/YFS3YzUdqG0)
+
 <!-- /video -->
 
 The **Footers** tab opens with a **Light and dark mode** card. It decides how
@@ -3569,6 +3644,9 @@ member's browser, and the server sending a reminder never sees it.
 ### Email footers
 
 <!-- video: 8aa-email-footer-vertical.mp4 -->
+
+> **Short:** [Change Your Email Footer Once, Not Thirty-Five Times](https://www.youtube.com/shorts/6uERbmK--_I)
+
 <!-- /video -->
 
 <!-- video: 26-communications-09-footers.mp4 -->
@@ -3669,6 +3747,9 @@ addresses.
 ### Signing notices with an officer's name
 
 <!-- video: 8w-officer-signature-vertical.mp4 -->
+
+> **Short:** [Sign Your Notices With the Right Officer's Name](https://www.youtube.com/shorts/UT454SM2vOM)
+
 <!-- /video -->
 
 A notice sent by a clerk (or by an automatic nightly job) can carry the name
@@ -3717,6 +3798,9 @@ variables.
 ### Department Store templates
 
 <!-- video: 13m-rewrite-store-email-vertical.mp4 -->
+
+> **Short:** [Rewrite What Your Store Emails Say](https://www.youtube.com/shorts/1XtYeuFNrw8)
+
 <!-- /video -->
 
 If your department uses the **Department Store** module, ten more templates
@@ -3773,6 +3857,9 @@ show whichever version is in use, so edit here, then check there.
 ### The Recipients tab _(2026-12-11)_
 
 <!-- video: 03-admin-19-recipients.mp4 -->
+
+> **Video:** [Who Is Getting What: The Recipients Tab](https://www.youtube.com/watch?v=0uuQxCBBcdY)
+
 <!-- /video -->
 
 **Who can open it:** officers with **settings.manage**, like the rest of Email
@@ -3996,6 +4083,9 @@ where.
 ### Exporting the audit log _(2026-12-13)_
 
 <!-- video: 8cz-export-audit-log-vertical.mp4 -->
+
+> **Short:** [Export the Audit Log](https://www.youtube.com/shorts/Xac4h9ZApNc)
+
 <!-- /video -->
 
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
@@ -4048,6 +4138,9 @@ Things to know:
 ## Error Monitoring
 
 <!-- video: 03-admin-07-monitoring.mp4 -->
+
+> **Video:** [Platform Analytics & Monitoring](https://www.youtube.com/watch?v=A4VYBnnM5yw)
+
 <!-- /video -->
 
 **Who can open it:** officers with **audit.view**. Before 2026-12-22 the page
@@ -4147,6 +4240,9 @@ Some background jobs still report only to the server's own log. See
 ## Privacy, Retention & Data Rights
 
 <!-- video: 03-admin-09-privacy.mp4 -->
+
+> **Video:** [Privacy, Retention & Member Data Rights](https://www.youtube.com/watch?v=ICzorcv8PaY)
+
 <!-- /video -->
 
 The full walkthrough, including what members see, is in
@@ -4213,6 +4309,9 @@ kept elsewhere survives everything being deleted. Ask whoever runs your server.
 ## Security and Compliance
 
 <!-- video: 03-admin-04-security.mp4 -->
+
+> **Video:** [Security Configuration](https://www.youtube.com/watch?v=aZjwE28XlFI)
+
 <!-- /video -->
 
 Most of the controls in this section are set by **whoever runs the server**,
@@ -4266,6 +4365,9 @@ report that does go out covers the days of any that did not.
 ### Too many sign-in attempts
 
 <!-- video: 03-admin-14-brute-force.mp4 -->
+
+> **Video:** [Brute-Force Protection](https://www.youtube.com/watch?v=vBaZBBmyrXs)
+
 <!-- /video -->
 
 Sign-in, registration, password reset and staying signed in are each limited to
@@ -4647,6 +4749,9 @@ immediately. The version published now is archived, not deleted."
 ## Governance: Organizational Chart
 
 <!-- video: 8am-org-chart-vertical.mp4 -->
+
+> **Short:** [Who Do I Ask About This?](https://www.youtube.com/shorts/Bgm1Kq13COU)
+
 <!-- /video -->
 
 **Where:** **Governance → Org Chart**. **Reading:** every signed-in member.
@@ -4711,6 +4816,9 @@ top seat and work down.
 ## Testing Checklist Module
 
 <!-- video: 8ao-testing-module-vertical.mp4 -->
+
+> **Short:** [Where Did the Testing Checklist Go?](https://www.youtube.com/shorts/OJ886z4qXMM)
+
 <!-- /video -->
 
 **Module:** Testing Checklist (an Additional Module, **off by default**).

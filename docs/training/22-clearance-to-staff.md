@@ -187,6 +187,9 @@ cleared only once they meet every requirement.
 ## Recruit School
 
 <!-- video: 05-officer-07-recruit-clearance.mp4 -->
+
+> **Video:** [Clear Recruits When They Finish School](https://www.youtube.com/watch?v=sONOYkwfaGQ)
+
 <!-- /video -->
 
 Set it up once, and finishing school clears the recruit:
@@ -217,6 +220,9 @@ on both to start with. See
 ## What the Member Sees
 
 <!-- video: 8ku-why-am-i-not-cleared-vertical.mp4 -->
+
+> **Short:** [Why Am I Not Cleared to Staff?](https://www.youtube.com/shorts/d7_0JM1DXoY)
+
 <!-- /video -->
 
 - **An email for every change,** with the reason and what to do next. It can't

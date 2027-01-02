@@ -46,6 +46,9 @@ every screen. Some screens still use older wording: the batch scanner is titled
 ### Tracking and stock
 
 <!-- video: 8ac-receive-stock-vertical.mp4 -->
+
+> **Short:** [Log a Whole Delivery in One Screen](https://www.youtube.com/shorts/1PgU7Q_rGHE)
+
 <!-- /video -->
 
 - **Individual & Pool Items** — individual items (serialized, assigned to one
@@ -297,6 +300,9 @@ every screen. Some screens still use older wording: the batch scanner is titled
 ### Planning, compliance and suppliers
 
 <!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+
+> **Short:** [When a List Won't Load](https://www.youtube.com/shorts/8Sird-7wTaw)
+
 <!-- /video -->
 
 - **Inventory Impact Planner** — scoping tool for a prospective new issue
@@ -439,6 +445,9 @@ every screen. Some screens still use older wording: the batch scanner is titled
 ## Gear Requests
 
 <!-- video: 8bk-gear-request-vertical.mp4 -->
+
+> **Short:** [You'll Hear Back About Your Gear Request](https://www.youtube.com/shorts/-KhV-ScL4Uc)
+
 <!-- /video -->
 
 The request form (`RequestEquipmentModal`, opened from My Issued Gear):
@@ -633,6 +642,9 @@ resolves by apparatus.
 ### Authoring and performing a check
 
 <!-- video: 8ap-check-template-vertical.mp4 -->
+
+> **Short:** [Build a Check Template in One List](https://www.youtube.com/shorts/ZigxePyvAjs)
+
 <!-- /video -->
 
 - **Builder apparatus.** A checklist can be pinned to an apparatus from the
@@ -779,6 +791,9 @@ folded back into range ("24 is the most allowed. 24 was saved.").
 ### Permissions
 
 <!-- video: 03-admin-24-wildcard.mp4 -->
+
+> **Video:** [Checklists and the Inventory Wildcard](https://www.youtube.com/watch?v=lWHBHuGcnkU)
+
 <!-- /video -->
 
 | Permission               | Grants                                                |
@@ -961,9 +976,15 @@ return reminders can also be run on demand with
 ## Cross-Module Connections
 
 <!-- video: 8dh-record-a-refund-vertical.mp4 -->
+
+> **Short:** [Cancel a Paid Order, Then Record the Refund](https://www.youtube.com/shorts/MUeD047Dx10)
+
 <!-- /video -->
 
 <!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+
+> **Short:** [Cancel an Order That Won't Be Filled](https://www.youtube.com/shorts/p_u-DrHMM1E)
+
 <!-- /video -->
 
 - **Scheduling** — shift check-in and the shift detail panel link to My
