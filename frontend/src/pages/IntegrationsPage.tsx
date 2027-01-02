@@ -126,6 +126,12 @@ const INTEGRATION_UI: Record<string, { icon: React.ReactNode; color: string; bgC
     bgColor: 'bg-emerald-500/10',
     features: ['Member import', 'Training export', 'Inventory export'],
   },
+  'historical-import': {
+    icon: <History className="h-6 w-6" />,
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bgColor: 'bg-emerald-500/10',
+    features: ['Shifts and on-call time', 'Training and admin hours', 'Never adds a row twice'],
+  },
   ical: {
     icon: <Link className="h-6 w-6" />,
     color: 'text-orange-700 dark:text-orange-400',
@@ -283,6 +289,25 @@ const DEFAULT_UI = {
   color: 'text-theme-text-muted',
   bgColor: 'bg-theme-surface-secondary',
   features: [] as string[],
+};
+
+// Listed with the integrations, but not one of the department's stored ones:
+// there is nothing to connect, and it opens to its own permission rather than
+// integrations.manage.
+const HISTORICAL_IMPORT: IntegrationConfig = {
+  id: 'historical-import',
+  organization_id: '',
+  integration_type: 'historical-import',
+  name: 'Historical Data Import',
+  description:
+    'Bring in shifts, on-call time, training and administrative hours members logged in a previous system, from a CSV export.',
+  category: 'Data',
+  status: 'available',
+  config: {},
+  enabled: false,
+  contains_phi: false,
+  created_at: '',
+  updated_at: '',
 };
 
 // Category icon mapping for filter buttons
@@ -689,7 +714,13 @@ const IntegrationsPage: React.FC = () => {
 
   const getUI = (type: string) => INTEGRATION_UI[type] ?? DEFAULT_UI;
 
-  const filteredIntegrations = integrations.filter((i) => {
+  // The server lists the stored integrations by name; the import joins them in
+  // that order.
+  const listedIntegrations = canImportHistory
+    ? [...integrations, HISTORICAL_IMPORT].sort((a, b) => a.name.localeCompare(b.name))
+    : integrations;
+
+  const filteredIntegrations = listedIntegrations.filter((i) => {
     const matchesSearch =
       i.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (i.description ?? '').toLowerCase().includes(searchQuery.toLowerCase());
@@ -699,14 +730,14 @@ const IntegrationsPage: React.FC = () => {
 
   // Derive visible categories from actual data
   const visibleCategories = ALL_CATEGORIES.filter(
-    (cat) => cat === 'all' || integrations.some((i) => i.category === cat)
+    (cat) => cat === 'all' || listedIntegrations.some((i) => i.category === cat)
   );
 
   const connectedCount = integrations.filter((i) => i.status === ConnectionStatus.CONNECTED).length;
   const availableCount = integrations.filter((i) => i.status === 'available').length;
   // A Coming Soon entry is listed but nothing can use it yet, so the
   // "Available" total leaves it out.
-  const usableCount = integrations.filter((i) => i.status !== 'coming_soon').length;
+  const usableCount = listedIntegrations.filter((i) => i.status !== 'coming_soon').length;
 
   const selectedIntegration = showConnectModal ? integrations.find((i) => i.id === showConnectModal) : null;
   const showDelegatedMcpCard =
@@ -2657,23 +2688,6 @@ const IntegrationsPage: React.FC = () => {
           className="mb-8"
         />
 
-        {canImportHistory && (
-          <div className="card split-row mb-8 gap-3 p-4 sm:items-center">
-            <div className="split-row-main flex items-start gap-3">
-              <History className="text-theme-text-secondary mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <div>
-                <h2 className="text-theme-text-primary font-semibold">Historical Data Import</h2>
-                <p className="text-theme-text-secondary text-sm">
-                  Bring in shifts, on-call time and other hours members logged in a previous system.
-                </p>
-              </div>
-            </div>
-            <RouterLink to="/integrations/historical-import" className="split-row-aside btn-secondary">
-              Open
-            </RouterLink>
-          </div>
-        )}
-
         {/* Stats */}
         <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3" role="region" aria-label="Integration statistics">
           <div className="card p-4">
@@ -2774,6 +2788,7 @@ const IntegrationsPage: React.FC = () => {
             const ui = getUI(integration.integration_type);
             const activation = isActivation(integration.integration_type);
             const calendarProvider = calendarProviderFor(integration.integration_type);
+            const historicalImport = integration.integration_type === HISTORICAL_IMPORT.integration_type;
             return (
               <div
                 key={integration.id}
@@ -2848,7 +2863,16 @@ const IntegrationsPage: React.FC = () => {
                   />
                 )}
                 <div className="flex flex-wrap justify-end gap-2">
-                  {integration.status !== 'coming_soon' && canManage && (
+                  {historicalImport && (
+                    <RouterLink
+                      to="/integrations/historical-import"
+                      aria-label={`Open ${integration.name}`}
+                      className="touch:min-h-11 flex items-center rounded-lg bg-indigo-600/20 px-4 py-1.5 text-sm text-indigo-700 transition-colors hover:bg-indigo-600/30"
+                    >
+                      <span>Open</span>
+                    </RouterLink>
+                  )}
+                  {integration.status !== 'coming_soon' && !historicalImport && canManage && (
                     <RouterLink
                       to={`/integrations/${integration.id}`}
                       aria-label={`${integration.name} health and run history`}
@@ -3006,6 +3030,7 @@ const IntegrationsPage: React.FC = () => {
                     <span className="text-theme-text-muted text-xs">An organization administrator connects this</span>
                   )}
                   {integration.status === 'available' &&
+                    !historicalImport &&
                     canChange(integration.integration_type) &&
                     !OAUTH_PANEL_TYPES.has(integration.integration_type) && (
                       <button

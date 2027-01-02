@@ -205,7 +205,54 @@ describe('IntegrationsPage', () => {
     // 4 listed: 1 connected, 2 ready, 1 coming soon. A Coming Soon entry
     // cannot be used, so it is not counted as available.
     const stats = screen.getByRole('region', { name: 'Integration statistics' });
-    expect(stats).toHaveTextContent(/^Available Integrations3Active1Ready to Set Up2$/);
+    expect(stats).toHaveTextContent(/^Available Integrations4Active1Ready to Set Up2$/);
+  });
+
+  describe('Historical Data Import', () => {
+    beforeEach(() => {
+      mockGetIntegrations.mockReset();
+      mockGetIntegrations.mockResolvedValue(mockIntegrations);
+      mockCheckPermission.mockReset();
+      mockCheckPermission.mockReturnValue(true);
+    });
+
+    it('is a card among the integrations, in name order, that opens the import', async () => {
+      renderPage();
+      const card = await screen.findByTestId('integration-card-historical-import');
+      expect(within(card).getByRole('link', { name: 'Open Historical Data Import' })).toHaveAttribute(
+        'href',
+        '/integrations/historical-import'
+      );
+      // Nothing to connect, configure or check the health of.
+      expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+      expect(within(card).getAllByRole('link')).toHaveLength(1);
+      expect(screen.getAllByTestId(/^integration-card-/).map((el) => el.dataset['testid'])).toEqual([
+        'integration-card-epcr-import',
+        'integration-card-historical-import',
+        'integration-card-imagetrend',
+        'integration-card-nws-weather',
+        'integration-card-slack',
+      ]);
+    });
+
+    it('is found by its category and by search', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Data' }));
+      expect(screen.getAllByTestId(/^integration-card-/)).toHaveLength(1);
+      expect(screen.getByTestId('integration-card-historical-import')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'All' }));
+      await user.type(screen.getByRole('textbox', { name: 'Search integrations' }), 'slack');
+      expect(screen.queryByTestId('integration-card-historical-import')).not.toBeInTheDocument();
+    });
+
+    it('is left out for someone who cannot import', async () => {
+      mockCheckPermission.mockImplementation((p: string) => p !== 'integrations.historical_import');
+      renderPage();
+      await screen.findByTestId('integration-card-slack');
+      expect(screen.queryByText('Historical Data Import')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Data' })).not.toBeInTheDocument();
+    });
   });
 
   it('labels the totals with wording that covers activations as well as connections', async () => {

@@ -298,7 +298,8 @@ roster tab inside Members Administration. The member links also hold a
 rows of that name. The command palette's section headings still read
 **Training Admin** and **Store Admin**.
 
-**Forms & Comms → Integrations** is gated on `integrations.manage` or
+**Organization Settings → Integrations** (under **Forms & Comms** until
+2027-01-02) is gated on `integrations.manage` or
 `integrations.mcp_keys` (it was `settings.manage`), and with the Integrations
 module on either grant alone opens the Administration section, so a key
 manager can reach the page.

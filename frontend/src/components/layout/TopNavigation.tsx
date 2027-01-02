@@ -454,9 +454,6 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               ...(isModuleOn('links')
                 ? [{ label: 'Short Links', path: '/links', anyPermission: [...LINKS_ENTRY_PERMISSIONS] }]
                 : []),
-              ...(isModuleOn('integrations')
-                ? [{ label: 'Integrations', path: '/integrations', anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS] }]
-                : []),
               ...(isModuleOn('reports')
                 ? [
                     {
@@ -470,6 +467,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               DIV,
               { label: 'Organization', path: '/settings', permission: 'settings.manage' },
               { label: 'Role Management', path: '/settings/roles', permission: 'positions.manage_permissions' },
+              ...(isModuleOn('integrations')
+                ? [{ label: 'Integrations', path: '/integrations', anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS] }]
+                : []),
               {
                 label: 'Legal Documents',
                 path: '/governance/legal',
