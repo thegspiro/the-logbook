@@ -537,6 +537,8 @@ from app.models.organization_officer import OrganizationOfficer
 from app.models.outreach_goal import OutreachGoal
 from app.models.outside_database import (
     OutsideDatabasePull,
+    OutsideEventLink,
+    OutsideEventLinkStatus,
     OutsidePullKind,
     OutsideSourceRow,
 )
@@ -1016,6 +1018,8 @@ __all__ = [
     "HistoricalStaffingFileKind",
     "HistoricalStaffingRow",
     "OutsideDatabasePull",
+    "OutsideEventLink",
+    "OutsideEventLinkStatus",
     "OutsidePullKind",
     "OutsideSourceRow",
     "ImportedRecordKind",

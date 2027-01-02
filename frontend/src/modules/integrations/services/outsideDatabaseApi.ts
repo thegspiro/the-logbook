@@ -2,7 +2,7 @@
  * Another application's database API
  *
  * `/integrations/outside-database`: what the other database holds, and the
- * hours brought over from it. Every route requires `integrations.historical_import`.
+ * hours and event sign-ups brought over from it. Every route requires `integrations.historical_import`.
  *
  * Its own client from the shared factory (cookie credentials, CSRF, refresh).
  * Module clients never pass through the global response cache, so the example
@@ -11,6 +11,7 @@
 
 import { createApiClient } from '../../../utils/createApiClient';
 import type {
+  EventDecision,
   HoursPreview,
   HoursPullResult,
   HoursPullSave,
@@ -19,6 +20,9 @@ import type {
   OutsideDatabaseOverview,
   OutsideDatabaseStatus,
   OutsideTableSample,
+  SignupsPullSave,
+  SignupsPullState,
+  SignupsReading,
 } from '../types/outsideDatabase';
 
 const api = createApiClient();
@@ -76,6 +80,36 @@ export const outsideDatabaseService = {
 
   async setNightly(nightly: boolean): Promise<HoursPullState> {
     const response = await api.put<HoursPullState>(`${BASE}/hours/nightly`, { nightly });
+    return response.data;
+  },
+
+  async getSignups(): Promise<SignupsPullState> {
+    const response = await api.get<SignupsPullState>(`${BASE}/signups`);
+    return response.data;
+  },
+
+  async previewSignups(payload: SignupsPullSave): Promise<SignupsReading> {
+    const response = await api.post<SignupsReading>(`${BASE}/signups/preview`, payload, { timeout: LOOK_TIMEOUT_MS });
+    return response.data;
+  },
+
+  async saveSignups(payload: SignupsPullSave): Promise<SignupsPullState> {
+    const response = await api.put<SignupsPullState>(`${BASE}/signups`, payload);
+    return response.data;
+  },
+
+  async pullSignups(): Promise<SignupsReading> {
+    const response = await api.post<SignupsReading>(`${BASE}/signups/pull`, null, { timeout: LOOK_TIMEOUT_MS });
+    return response.data;
+  },
+
+  async decideEvent(decision: EventDecision): Promise<SignupsPullState> {
+    const response = await api.put<SignupsPullState>(`${BASE}/signups/event`, decision);
+    return response.data;
+  },
+
+  async setSignupsNightly(nightly: boolean): Promise<SignupsPullState> {
+    const response = await api.put<SignupsPullState>(`${BASE}/signups/nightly`, { nightly });
     return response.data;
   },
 };

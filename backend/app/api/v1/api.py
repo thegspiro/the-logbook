@@ -98,6 +98,7 @@ from app.api.v1.endpoints import (
     outlook_calendar_oauth,
     outreach_goals,
     outside_database,
+    outside_signups,
     past_meetings,
     platform_analytics,
     public_site,
@@ -624,6 +625,12 @@ api_router.include_router(
 api_router.include_router(
     historical_import.router,
     prefix="/integrations/historical-imports",
+    tags=["integrations"],
+    dependencies=module_gate("integrations", "Integrations"),
+)
+api_router.include_router(
+    outside_signups.router,
+    prefix="/integrations/outside-database/signups",
     tags=["integrations"],
     dependencies=module_gate("integrations", "Integrations"),
 )

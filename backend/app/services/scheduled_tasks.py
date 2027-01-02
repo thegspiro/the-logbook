@@ -196,6 +196,7 @@ Recommended crontab (add to host or container cron):
 import copy
 import html as _html
 import time
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -823,7 +824,7 @@ SCHEDULE = {
         "cron": "35 * * * *",
     },
     "outside_database_pull": {
-        "description": "Bring new hours over from the other application's MySQL database, for departments that turned nightly pulls on",
+        "description": "Bring new hours and event sign-ups over from the other application's MySQL database, for departments that turned nightly pulls on",
         "frequency": "daily",
         "recommended_time": "03:40",
         "cron": "40 3 * * *",
@@ -6768,12 +6769,13 @@ async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
     """Nightly pull from another application's database. Daily.
 
     Only for a department that turned it on, which takes having reviewed and
-    committed a first pull. Each is isolated: a server that does not answer is
-    recorded on that department's integration and the next one still runs. Safe
-    to run twice; see ``app/services/outside_hours_service.py``.
+    approved a first pull. Hours and sign-ups are turned on separately. Each pull
+    is isolated: a server that does not answer is recorded on that department's
+    integration and the next one still runs. Safe to run twice; see
+    ``app/services/outside_hours_service.py`` and ``outside_signups_service.py``.
     """
     from app.models.integration import Integration
-    from app.models.outside_database import OutsideDatabasePull
+    from app.models.outside_database import OutsideDatabasePull, OutsidePullKind
     from app.services.integration_health import record_integration_run
     from app.services.integration_services.outside_database import (
         MYSQL_DATABASE_TYPE,
@@ -6782,9 +6784,16 @@ async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
         connection_settings,
     )
     from app.services.outside_hours_service import OutsideHoursService
+    from app.services.outside_pull_service import OutsidePullService
+    from app.services.outside_signups_service import OutsideSignupsService
+
+    services: Dict[str, type[OutsidePullService]] = {
+        OutsidePullKind.HOURS.value: OutsideHoursService,
+        OutsidePullKind.SIGNUPS.value: OutsideSignupsService,
+    }
 
     result = await db.execute(
-        select(Integration.id, Integration.organization_id)
+        select(Integration.id, Integration.organization_id, OutsideDatabasePull.kind)
         .join(Organization, Organization.id == Integration.organization_id)
         .join(
             OutsideDatabasePull,
@@ -6797,9 +6806,9 @@ async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
             Organization.active.isnot(False),
             OutsideDatabasePull.nightly.is_(True),
         )
-        .distinct()
+        .order_by(Integration.organization_id, OutsideDatabasePull.kind)
     )
-    targets = [(str(i), str(org)) for i, org in result.all()]
+    targets = [(str(i), str(org), str(kind)) for i, org, kind in result.all()]
 
     async def find(integration_id: str, org_id: str) -> Optional[Integration]:
         found: Optional[Integration] = (
@@ -6812,12 +6821,14 @@ async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
         ).scalar_one_or_none()
         return found
 
-    pulled = 0
-    failed = 0
-    imported = 0
-    for integration_id, org_id in targets:
+    pulled: set[str] = set()
+    failed: set[str] = set()
+    written: Counter[str] = Counter()
+    for integration_id, org_id, kind in targets:
+        if kind not in services:
+            continue
         started = time.monotonic()
-        service = OutsideHoursService(db)
+        service = services[kind](db)
         try:
             integration = await find(integration_id, org_id)
             if integration is None:
@@ -6840,13 +6851,13 @@ async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
                     mark_synced=True,
                 )
             await db.commit()
-            imported += counts["imported"]
-            pulled += 1
+            written[kind] += counts["written"]
+            pulled.add(org_id)
         except Exception as e:
             await db.rollback()
-            failed += 1
+            failed.add(org_id)
             logger.opt(exception=True).warning(
-                "Outside database pull failed for org {}", org_id
+                "Outside database pull of {} failed for org {}", kind, org_id
             )
             await persist_task_error_log(org_id, "Outside database pull", e)
             try:
@@ -6878,9 +6889,10 @@ async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
 
     return {
         "task": "outside_database_pull",
-        "departments_pulled": pulled,
-        "departments_failed": failed,
-        "rows_imported": imported,
+        "departments_pulled": len(pulled),
+        "departments_failed": len(failed),
+        "rows_imported": written[OutsidePullKind.HOURS.value],
+        "signups_recorded": written[OutsidePullKind.SIGNUPS.value],
     }
 
 

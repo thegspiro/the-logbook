@@ -55,6 +55,8 @@ class OutsideDatabaseOverview(BaseModel):
     # A first guess at ``HoursMapping``, for a person to correct. Partial: it
     # holds only what the names gave away. Absent when nothing looked likely.
     suggested_hours: Optional[Dict[str, Optional[str]]] = None
+    # The same for ``SignupsMapping``.
+    suggested_signups: Optional[Dict[str, Optional[str]]] = None
 
 
 class OutsideTableSampleRequest(BaseModel):
@@ -90,69 +92,28 @@ def _blank_is_none(value: Any) -> Any:
     return None if isinstance(value, str) and not value.strip() else value
 
 
-_Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
-_Column = Annotated[Optional[_Name], BeforeValidator(_blank_is_none)]
-_Value = Annotated[str, StringConstraints(max_length=255)]
+SourceName = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+OptionalColumn = Annotated[Optional[SourceName], BeforeValidator(_blank_is_none)]
+ColumnValue = Annotated[str, StringConstraints(max_length=255)]
 HoursKind = Literal["shift", "on_call", "training", "admin"]
 
 
-class HoursMapping(BaseModel):
-    """Which columns of the other database say who worked, when and at what.
+class MemberColumns(BaseModel):
+    """Who a row is about, for any kind of record."""
 
-    Stored as dumped in ``outside_database_pulls.mapping``.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    table: _Name
-    # Identifies a row for good, so it is never brought over twice.
-    id_column: _Name
-
-    # Who the hours belong to. With a link, the member's details are read from
-    # ``member_table``; without one, from the hours table itself.
-    link_column: _Column = None
-    member_table: _Column = None
-    member_key: _Column = None
-    membership_number: _Column = None
-    member_name: _Column = None
-    first_name: _Column = None
-    last_name: _Column = None
-    email: _Column = None
-
-    date_column: _Column = None
-    start_column: _Column = None
-    end_column: _Column = None
-    hours_column: _Column = None
-    hours_unit: Literal["hours", "minutes"] = "hours"
-    times_in: Literal["department", "utc"] = "department"
-
-    # What kind of hours: one kind for every row, or by the value of a column.
-    fixed_kind: Optional[HoursKind] = None
-    kind_column: _Column = None
-    kinds: Dict[_Value, Literal["shift", "on_call", "training", "admin", "ignore"]] = (
-        Field(default_factory=dict, max_length=200)
-    )
-
-    unit_column: _Column = None
-    # For shifts when the other application records no unit: every shift needs
-    # one, and the review asks once what this name means.
-    default_unit: Annotated[
-        Optional[Annotated[str, StringConstraints(max_length=100)]],
-        BeforeValidator(_blank_is_none),
-    ] = None
-    position_column: _Column = None
-    subject_column: _Column = None
-    description_column: _Column = None
-
-    # Leave out rows unless this column holds one of these values, such as a
-    # status of "approved".
-    only_column: _Column = None
-    only_values: List[_Value] = Field(default_factory=list, max_length=50)
-    # Rows before this date are never pulled.
-    start_from: Optional[date] = None
+    # With a link, the member's details are read from
+    # ``member_table``; without one, from the row itself.
+    link_column: OptionalColumn = None
+    member_table: OptionalColumn = None
+    member_key: OptionalColumn = None
+    membership_number: OptionalColumn = None
+    member_name: OptionalColumn = None
+    first_name: OptionalColumn = None
+    last_name: OptionalColumn = None
+    email: OptionalColumn = None
 
     @model_validator(mode="after")
-    def _enough_to_read_a_row(self) -> "HoursMapping":
+    def _enough_to_know_the_member(self) -> "MemberColumns":
         link = (self.link_column, self.member_table, self.member_key)
         if any(link) and not all(link):
             raise ValueError(
@@ -169,6 +130,55 @@ class HoursMapping(BaseModel):
                 "Choose a column that says who the member is: a membership "
                 "number, an email, or a name"
             )
+        return self
+
+
+class HoursMapping(MemberColumns):
+    """Which columns of the other database say who worked, when and at what.
+
+    Stored as dumped in ``outside_database_pulls.mapping``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    table: SourceName
+    # Identifies a row for good, so it is never brought over twice.
+    id_column: SourceName
+
+    date_column: OptionalColumn = None
+    start_column: OptionalColumn = None
+    end_column: OptionalColumn = None
+    hours_column: OptionalColumn = None
+    hours_unit: Literal["hours", "minutes"] = "hours"
+    times_in: Literal["department", "utc"] = "department"
+
+    # What kind of hours: one kind for every row, or by the value of a column.
+    fixed_kind: Optional[HoursKind] = None
+    kind_column: OptionalColumn = None
+    kinds: Dict[
+        ColumnValue, Literal["shift", "on_call", "training", "admin", "ignore"]
+    ] = Field(default_factory=dict, max_length=200)
+
+    unit_column: OptionalColumn = None
+    # For shifts when the other application records no unit: every shift needs
+    # one, and the review asks once what this name means.
+    default_unit: Annotated[
+        Optional[Annotated[str, StringConstraints(max_length=100)]],
+        BeforeValidator(_blank_is_none),
+    ] = None
+    position_column: OptionalColumn = None
+    subject_column: OptionalColumn = None
+    description_column: OptionalColumn = None
+
+    # Leave out rows unless this column holds one of these values, such as a
+    # status of "approved".
+    only_column: OptionalColumn = None
+    only_values: List[ColumnValue] = Field(default_factory=list, max_length=50)
+    # Rows before this date are never pulled.
+    start_from: Optional[date] = None
+
+    @model_validator(mode="after")
+    def _enough_to_read_a_row(self) -> "HoursMapping":
         if not (self.start_column or self.date_column):
             raise ValueError("Choose the column that holds the date or the start time")
         if not (self.hours_column or (self.start_column and self.end_column)):

@@ -16,7 +16,7 @@ from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
@@ -31,7 +31,6 @@ from app.models.outside_database import (
     OutsidePullKind,
     OutsideSourceRow,
 )
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.schemas.outside_database import HoursMapping
 from app.services import historical_import_engine as engine
 from app.services import outside_hours_mapping as reading
@@ -46,11 +45,8 @@ from app.services.integration_services.outside_database import (
     text_value,
 )
 from app.services.outside_hours_mapping import PulledRow, SkippedRow
-from app.services.role_service import role_service
+from app.services.outside_pull_service import OutsidePullService
 from app.services.shift_history_import_service import ShiftHistoryImportService
-from app.utils.org_timezone import scheduling_timezone
-
-PULL_PERMISSION = "integrations.historical_import"
 
 _CHUNK = 1_000
 _EXAMPLES = 10
@@ -58,13 +54,6 @@ _EXAMPLES = 10
 # "activity" per row.
 _MAX_NEW_ACTIVITIES = 50
 
-_MEMBER_FIELDS = (
-    "membership_number",
-    "member_name",
-    "first_name",
-    "last_name",
-    "email",
-)
 _ROW_FIELDS = (
     "id_column",
     "date_column",
@@ -120,7 +109,9 @@ async def read_hours(
     timeout: int = PULL_TIMEOUT_SECONDS,
 ) -> Reading:
     people = {
-        field: column for field in _MEMBER_FIELDS if (column := getattr(mapping, field))
+        field: column
+        for field in reading.MEMBER_FIELDS
+        if (column := getattr(mapping, field))
     }
     columns = {
         field: column for field in _ROW_FIELDS if (column := getattr(mapping, field))
@@ -218,28 +209,16 @@ def summarize(read: Reading, found: Comparison) -> dict[str, Any]:
     }
 
 
-class OutsideHoursService:
+class OutsideHoursService(OutsidePullService):
+    kind = OutsidePullKind.HOURS
+
     def __init__(self, db: AsyncSession) -> None:
-        self.db = db
+        super().__init__(db)
         self.imports = HistoricalImportService(db)
 
     # ------------------------------------------------------------------
     # Set-up
     # ------------------------------------------------------------------
-
-    async def get(
-        self, organization_id: str, *, for_update: bool = False
-    ) -> Optional[OutsideDatabasePull]:
-        query = select(OutsideDatabasePull).where(
-            OutsideDatabasePull.organization_id == str(organization_id),
-            OutsideDatabasePull.kind == OutsidePullKind.HOURS.value,
-        )
-        if for_update:
-            query = query.with_for_update().execution_options(populate_existing=True)
-        pull: Optional[OutsideDatabasePull] = (
-            await self.db.execute(query)
-        ).scalar_one_or_none()
-        return pull
 
     async def view(self, pull: OutsideDatabasePull) -> dict[str, Any]:
         """``HoursPullView``."""
@@ -248,7 +227,7 @@ class OutsideHoursService:
         return {
             "source_system": pull.source_system,
             "mapping": pull.mapping,
-            "locked": await self._is_locked(pull),
+            "locked": await self.is_locked(pull),
             "nightly": bool(pull.nightly),
             "approved_kinds": sorted(await self._approved_kinds(pull)),
             "last_run_at": pull.last_run_at,
@@ -269,7 +248,7 @@ class OutsideHoursService:
                     OutsideSourceRow,
                     OutsideSourceRow.historical_import_id == HistoricalImport.id,
                 )
-                .outerjoin(ImportedSourceRecord, self._ledger_join(pull))
+                .outerjoin(ImportedSourceRecord, self.ledger_join(pull))
                 .where(
                     OutsideSourceRow.pull_id == pull.id,
                     HistoricalImport.organization_id == pull.organization_id,
@@ -281,106 +260,24 @@ class OutsideHoursService:
         ).all()
         return sum(rows for _, rows in found), found[0][0] if found else None
 
-    async def save(
-        self, organization_id: str, source_system: str, mapping: HoursMapping
-    ) -> OutsideDatabasePull:
-        """Store how hours are read. Turns nightly pulls off if it changed, so
-        that nobody's new mapping is written before a person has seen it."""
-        name = " ".join(source_system.split())
-        if not name:
-            raise ValueError("Name the application these hours come from")
-        stored = mapping.model_dump(mode="json")
-        pull = await self.get(organization_id, for_update=True)
-        if pull is None:
-            pull = OutsideDatabasePull(
-                id=generate_uuid(),
-                organization_id=str(organization_id),
-                kind=OutsidePullKind.HOURS.value,
-                source_system=name,
-                mapping=stored,
-                nightly=False,
-            )
-            self.db.add(pull)
-        elif pull.source_system != name or pull.mapping != stored:
-            fixed = (
-                pull.source_system,
-                pull.mapping.get("table"),
-                pull.mapping.get("id_column"),
-            )
-            if fixed != (
-                name,
-                mapping.table,
-                mapping.id_column,
-            ) and await self._is_locked(pull):
-                raise ValueError(
-                    "Hours have already been brought over under this name, table "
-                    "and ID column. Changing any of them would bring the same "
-                    "hours over a second time."
-                )
-            pull.source_system = name
-            pull.mapping = stored
-            pull.nightly = False
-            pull.nightly_by = None
-        await self.db.commit()
-        await self.db.refresh(pull)
-        return pull
-
-    async def set_nightly(
-        self, organization_id: str, user_id: str, nightly: bool
-    ) -> OutsideDatabasePull:
-        pull = await self.get(organization_id, for_update=True)
-        if pull is None:
-            raise ValueError("Set up the hours first")
-        if nightly and not await self._approved_kinds(pull):
+    async def may_go_nightly(self, pull: OutsideDatabasePull) -> None:
+        if not await self._approved_kinds(pull):
             raise ValueError(
                 "Review and import the first hours on the Historical Data Import "
                 "page before turning nightly pulls on"
             )
-        pull.nightly = nightly
-        pull.nightly_by = str(user_id) if nightly else None
-        await self.db.commit()
-        await self.db.refresh(pull)
-        return pull
-
-    def _ledger_join(self, pull: OutsideDatabasePull) -> Any:
-        return and_(
-            ImportedSourceRecord.organization_id == pull.organization_id,
-            ImportedSourceRecord.source_system == pull.source_system,
-            ImportedSourceRecord.source_id == OutsideSourceRow.source_id,
-        )
-
-    async def _is_locked(self, pull: OutsideDatabasePull) -> bool:
-        found = await self.db.execute(
-            select(OutsideSourceRow.id)
-            .outerjoin(ImportedSourceRecord, self._ledger_join(pull))
-            .where(
-                OutsideSourceRow.pull_id == pull.id,
-                OutsideSourceRow.historical_import_id.isnot(None)
-                | ImportedSourceRecord.id.isnot(None),
-            )
-            .limit(1)
-        )
-        return found.first() is not None
 
     async def _approved_kinds(self, pull: OutsideDatabasePull) -> set[str]:
         """The kinds of hours already committed from this database once."""
         found = await self.db.execute(
             select(ImportedSourceRecord.record_kind)
-            .join(OutsideSourceRow, self._ledger_join(pull))
+            .join(OutsideSourceRow, self.ledger_join(pull))
             .where(OutsideSourceRow.pull_id == pull.id)
             .distinct()
         )
         return {
             _APPROVAL_OF[kind] for kind in found.scalars().all() if kind in _APPROVAL_OF
         }
-
-    async def timezone(self, organization_id: str) -> ZoneInfo:
-        org = (
-            await self.db.execute(
-                select(Organization).where(Organization.id == str(organization_id))
-            )
-        ).scalar_one_or_none()
-        return scheduling_timezone(org)
 
     # ------------------------------------------------------------------
     # Comparing with what was pulled before
@@ -394,7 +291,7 @@ class OutsideHoursService:
                 OutsideSourceRow.historical_import_id,
                 ImportedSourceRecord.id,
             )
-            .outerjoin(ImportedSourceRecord, self._ledger_join(pull))
+            .outerjoin(ImportedSourceRecord, self.ledger_join(pull))
             .where(OutsideSourceRow.pull_id == pull.id)
         )
         return {
@@ -691,13 +588,6 @@ class OutsideHoursService:
                 .values(content_hash=row.content_hash)
             )
 
-    async def record_failure(self, organization_id: str, message: str) -> None:
-        pull = await self.get(organization_id, for_update=True)
-        if pull is not None:
-            pull.last_run_at = datetime.now(timezone.utc)
-            pull.last_error = message
-            await self.db.commit()
-
     # ------------------------------------------------------------------
     # Nightly
     # ------------------------------------------------------------------
@@ -715,7 +605,7 @@ class OutsideHoursService:
         if pull is None or not pull.nightly:
             return None
         mapping = HoursMapping.model_validate(pull.mapping)
-        user_id = await self._writer(pull)
+        user_id = await self.writer(pull)
         tz = await self.timezone(organization_id)
         # The other server can be slow; hold no transaction open meanwhile.
         await self.db.rollback()
@@ -741,35 +631,11 @@ class OutsideHoursService:
         return {
             "rows_read": counts["rows_read"],
             "new_rows": counts["new_rows"],
-            "imported": imported,
+            "written": imported,
             "waiting": counts["new_rows"] - imported,
             "changed_rows": counts["changed_rows"],
             "missing_rows": counts["missing_rows"],
         }
-
-    async def _writer(self, pull: OutsideDatabasePull) -> str:
-        """The person nightly pulls write as, while they still may."""
-        active = (
-            pull.nightly_by
-            and (
-                await self.db.execute(
-                    select(User.id).where(
-                        User.id == pull.nightly_by,
-                        User.organization_id == pull.organization_id,
-                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                        User.deleted_at.is_(None),
-                    )
-                )
-            ).scalar_one_or_none()
-        )
-        if active and await role_service.user_has_permission(
-            self.db, str(active), PULL_PERMISSION
-        ):
-            return str(active)
-        raise OutsideDatabaseError(
-            "The person who turned nightly pulls on can no longer import hours. "
-            "Someone who can needs to turn them off and on again."
-        )
 
     async def _commit_approved(
         self, organization_id: str, import_id: str, user_id: str

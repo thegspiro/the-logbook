@@ -60,6 +60,14 @@ _FIXED_HEADERS = (
     DESCRIPTION,
 )
 
+MEMBER_FIELDS = (
+    "membership_number",
+    "member_name",
+    "first_name",
+    "last_name",
+    "email",
+)
+
 # ``engine.FIELDS`` name -> the header above that feeds it.
 COLUMN_MAPPING = {
     "source_id": ROW_ID,

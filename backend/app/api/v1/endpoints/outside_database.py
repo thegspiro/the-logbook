@@ -36,10 +36,10 @@ from app.schemas.outside_database import (
     HoursPullState,
     HoursPullView,
     NightlyUpdate,
+    OutsideColumnResponse,
     OutsideColumnValue,
     OutsideColumnValues,
     OutsideColumnValuesRequest,
-    OutsideColumnResponse,
     OutsideDatabaseOverview,
     OutsideDatabaseStatus,
     OutsideTableResponse,
@@ -57,6 +57,7 @@ from app.services.integration_services.outside_database import (
 )
 from app.services.outside_hours_mapping import suggest_hours_mapping
 from app.services.outside_hours_service import OutsideHoursService, Reading, read_hours
+from app.services.outside_signups_suggest import suggest_signups_mapping
 
 router = APIRouter()
 
@@ -187,6 +188,9 @@ async def look_at_outside_database(
         tables=[_table_response(table) for table in overview.tables],
         tables_truncated=overview.tables_truncated,
         suggested_hours=suggest_hours_mapping(overview.tables, overview.foreign_keys),
+        suggested_signups=suggest_signups_mapping(
+            overview.tables, overview.foreign_keys
+        ),
     )
 
 

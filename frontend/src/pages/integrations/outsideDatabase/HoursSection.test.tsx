@@ -67,6 +67,7 @@ const overview: OutsideDatabaseOverview = {
       columns: columns('id', 'badge', 'email'),
     },
   ],
+  suggested_signups: null,
   suggested_hours: {
     table: 'hour_logs',
     id_column: 'id',

@@ -1557,10 +1557,44 @@ each one.
 **Check for new hours** brings over whatever was added since. Rows that came over
 before are left out.
 
+### Bringing event sign-ups over
+
+Press **Look inside**, then fill in **Event sign-ups**. As with hours, some
+choices are guessed for you.
+
+1. **Choose the table that holds the sign-ups, and the table that lists the
+   events.** From the events table, choose the event's ID, name and start.
+2. **Say who signed up**, the same way as for hours.
+3. **Say what each answer means**: **Going**, **Maybe**, **Not going** or
+   **Leave out**. If the other application keeps no answer, signing up means
+   going.
+4. Press **Preview**. It lists the other application's upcoming events and the
+   Logbook event each one goes to. Nothing is saved yet.
+5. Press **Save and bring over**.
+
+The Logbook pairs two events when they are on the same day, start within an hour
+of each other and have nearly the same name, and no other event fits as well.
+Any other event is listed as **Not decided**. Choose the right Logbook event from
+the list, or **Leave out**, then press **Check for new sign-ups**.
+
+- Only upcoming events are read. Signing up is not the same as attending, so past
+  events are left alone. Bring past attendance over as hours.
+- An answer a member already gave in The Logbook is never changed. The page
+  counts the members who answered differently in the two applications.
+- Your event's own rules still apply. A sign-up after the deadline is not
+  accepted, and a full event puts the member on its waiting list. The page says
+  how many were not accepted and why.
+- Private meetings and other restricted events are never matched or listed.
+- The Logbook does not create events from the other application. Add the event
+  here first, and its sign-ups come over at the next pull.
+
 ### Every night
 
-After you have imported the first hours, turn on **Bring new hours over every
-night**. Each night, kinds of hours you have already imported from there are
+Hours and sign-ups each have their own switch. For sign-ups, turn on **Bring new
+sign-ups over every night** once you have brought them over yourself.
+
+For hours, after you have imported the first ones, turn on **Bring new hours over
+every night**. Each night, kinds of hours you have already imported from there are
 added on their own. Anything that needs a decision waits for you in one import:
 a member The Logbook does not recognize, a unit it has not seen, or a kind of
 hours you have not imported before. **Review the import** opens it.

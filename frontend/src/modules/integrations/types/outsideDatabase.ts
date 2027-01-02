@@ -44,6 +44,8 @@ export interface OutsideDatabaseOverview {
   tables_truncated: boolean;
   /** A first guess at `HoursMapping`, from names alone; null when nothing looked likely. */
   suggested_hours: Partial<Record<string, string | null>> | null;
+  /** The same for `SignupsMapping`. */
+  suggested_signups: Partial<Record<string, string | null>> | null;
 }
 
 export interface OutsideTableSample {
@@ -62,10 +64,8 @@ export interface OutsideColumnValues {
 export const HOURS_KINDS = ['shift', 'on_call', 'training', 'admin'] as const;
 export type HoursKind = (typeof HOURS_KINDS)[number];
 
-/** Which columns of the other database say who worked, when and at what. */
-export interface HoursMapping {
-  table: string;
-  id_column: string;
+/** The columns that say who a row is about. */
+export interface MemberColumns {
   link_column: string | null;
   member_table: string | null;
   member_key: string | null;
@@ -74,6 +74,12 @@ export interface HoursMapping {
   first_name: string | null;
   last_name: string | null;
   email: string | null;
+}
+
+/** Which columns of the other database say who worked, when and at what. */
+export interface HoursMapping extends MemberColumns {
+  table: string;
+  id_column: string;
   date_column: string | null;
   start_column: string | null;
   end_column: string | null;
@@ -141,4 +147,92 @@ export interface HoursPullView extends HoursPullSave {
 
 export interface HoursPullState {
   pull: HoursPullView | null;
+}
+
+export type SignupAnswer = 'going' | 'maybe' | 'not_going' | 'ignore';
+
+/** Which columns of the other database say who signed up for what. */
+export interface SignupsMapping extends MemberColumns {
+  table: string;
+  id_column: string | null;
+  event_column: string;
+  event_table: string;
+  event_key: string;
+  event_title_column: string;
+  event_start_column: string;
+  event_date_column: string | null;
+  times_in: 'department' | 'utc';
+  /** Null when having signed up means going. */
+  answer_column: string | null;
+  answers: Record<string, SignupAnswer>;
+}
+
+export interface SignupsPullSave {
+  source_system: string;
+  mapping: SignupsMapping;
+}
+
+export interface SignupsPullCounts {
+  /** Upcoming events there. */
+  events: number;
+  events_linked: number;
+  events_undecided: number;
+  new_signups: number;
+  known_signups: number;
+  already_here: number;
+  answer_differs: number;
+  changed: number;
+  missing: number;
+  ignored: number;
+  unknown_members: string[];
+  unknown_member_count: number;
+  new_answers: Record<string, number>;
+  /** Why The Logbook would not take a sign-up, and how many. */
+  refused: Record<string, number>;
+}
+
+export interface EventChoice {
+  id: string;
+  title: string;
+  starts_at: string;
+}
+
+/** One of their upcoming events, and the Logbook event it stands for. */
+export interface OutsideEventView {
+  source_event_id: string;
+  title: string;
+  starts_at: string;
+  signups: number;
+  status: 'linked' | 'undecided' | 'left_out';
+  /** A person chose this, so a pull does not change it. */
+  decided: boolean;
+  event: EventChoice | null;
+  suggestions: EventChoice[];
+}
+
+export interface SignupsReading {
+  counts: SignupsPullCounts;
+  events: OutsideEventView[];
+}
+
+export interface SignupsPullView extends SignupsPullSave {
+  locked: boolean;
+  nightly: boolean;
+  pulled_once: boolean;
+  last_run_at: string | null;
+  last_error: string | null;
+  last_counts: SignupsPullCounts | null;
+  events: OutsideEventView[];
+  event_choices: EventChoice[];
+}
+
+export interface SignupsPullState {
+  pull: SignupsPullView | null;
+}
+
+/** Neither an event nor left out: undecided again. */
+export interface EventDecision {
+  source_event_id: string;
+  event_id: string | null;
+  left_out: boolean;
 }

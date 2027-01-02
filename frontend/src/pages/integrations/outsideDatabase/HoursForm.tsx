@@ -17,8 +17,11 @@ import type {
 } from '../../../modules/integrations/types/outsideDatabase';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ColumnSelect } from './ColumnSelect';
+import { FormGroup } from './FormGroup';
 import { HoursKindFields } from './HoursKindFields';
 import { HoursPreviewPanel } from './HoursPreviewPanel';
+import { MemberFields } from './MemberFields';
+import { TableSelect } from './TableSelect';
 import { bringsShifts, mappingForTable, missingFrom, startingMapping } from './hoursMapping';
 import { useColumnValues } from './useColumnValues';
 
@@ -29,13 +32,6 @@ interface HoursFormProps {
   onSave: (setup: HoursPullSave) => Promise<void>;
   onCancel: (() => void) | null;
 }
-
-const Group: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <fieldset className="border-theme-surface-border border-t pt-4">
-    <legend className="legend-inside text-theme-text-primary text-base font-semibold">{title}</legend>
-    <div className="mt-2 space-y-4">{children}</div>
-  </fieldset>
-);
 
 const TWO_COLUMNS = 'grid gap-4 sm:grid-cols-2';
 
@@ -53,7 +49,6 @@ export const HoursForm: React.FC<HoursFormProps> = ({ overview, pull, onPull, on
 
   const locked = pull?.locked ?? false;
   const table = overview.tables.find((t) => t.name === mapping.table);
-  const memberTable = mapping.member_table ? overview.tables.find((t) => t.name === mapping.member_table) : table;
   const onlyValues = useColumnValues(mapping.table, mapping.only_column);
   const setup: HoursPullSave = { source_system: sourceSystem.trim(), mapping };
 
@@ -118,29 +113,14 @@ export const HoursForm: React.FC<HoursFormProps> = ({ overview, pull, onPull, on
             />
           )}
         </FormField>
-        <FormField
+        <TableSelect
           label="Table that holds the hours"
-          required
+          tables={overview.tables}
+          value={mapping.table}
+          disabled={locked}
           hint={locked ? 'Fixed, because hours have come over from it.' : undefined}
-        >
-          {(field) => (
-            <select
-              {...field}
-              className="form-input"
-              value={mapping.table}
-              disabled={locked}
-              onChange={(e) => change(mappingForTable(mapping, e.target.value))}
-            >
-              <option value="">Choose a table</option>
-              {mapping.table && !table && <option value={mapping.table}>{mapping.table} (no longer there)</option>}
-              {overview.tables.map((t) => (
-                <option key={t.name} value={t.name}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
+          onChange={(name) => change(mappingForTable(mapping, name))}
+        />
       </div>
 
       {mapping.table && (
@@ -157,95 +137,11 @@ export const HoursForm: React.FC<HoursFormProps> = ({ overview, pull, onPull, on
             />
           </div>
 
-          <Group title="Who worked">
-            <div className={TWO_COLUMNS}>
-              <ColumnSelect
-                label="Column that points to a member"
-                table={table}
-                value={mapping.link_column}
-                none="None, the member is named on each row"
-                onChange={(link_column) =>
-                  change(link_column ? { link_column } : { link_column, member_table: null, member_key: null })
-                }
-              />
-              {mapping.link_column && (
-                <>
-                  <FormField label="Table that lists the members" required>
-                    {(field) => (
-                      <select
-                        {...field}
-                        className="form-input"
-                        value={mapping.member_table ?? ''}
-                        onChange={(e) =>
-                          change({
-                            member_table: e.target.value || null,
-                            member_key: null,
-                            membership_number: null,
-                            first_name: null,
-                            last_name: null,
-                            member_name: null,
-                            email: null,
-                          })
-                        }
-                      >
-                        <option value="">Choose a table</option>
-                        {overview.tables.map((t) => (
-                          <option key={t.name} value={t.name}>
-                            {t.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </FormField>
-                  <ColumnSelect
-                    label="Column it matches there"
-                    table={memberTable}
-                    value={mapping.member_key}
-                    required
-                    onChange={(member_key) => change({ member_key })}
-                  />
-                </>
-              )}
-            </div>
-            <p className="text-theme-text-secondary text-sm">
-              Members are matched by membership number first, then email, then name. Choose every one that is there.
-            </p>
-            <div className={TWO_COLUMNS}>
-              <ColumnSelect
-                label="Membership number"
-                table={memberTable}
-                value={mapping.membership_number}
-                onChange={(membership_number) => change({ membership_number })}
-              />
-              <ColumnSelect
-                label="Email"
-                table={memberTable}
-                value={mapping.email}
-                onChange={(email) => change({ email })}
-              />
-              <ColumnSelect
-                label="First name"
-                table={memberTable}
-                value={mapping.first_name}
-                onChange={(first_name) => change({ first_name })}
-              />
-              <ColumnSelect
-                label="Last name"
-                table={memberTable}
-                value={mapping.last_name}
-                onChange={(last_name) => change({ last_name })}
-              />
-              <ColumnSelect
-                label="Full name"
-                table={memberTable}
-                value={mapping.member_name}
-                hint="Only if first and last name share one column."
-                onChange={(member_name) => change({ member_name })}
-              />
-            </div>
-          </Group>
+          <FormGroup title="Who worked">
+            <MemberFields tables={overview.tables} table={table} value={mapping} onChange={change} />
+          </FormGroup>
 
-          <Group title="When">
+          <FormGroup title="When">
             <div className={TWO_COLUMNS}>
               <ColumnSelect
                 label="Start time"
@@ -305,13 +201,13 @@ export const HoursForm: React.FC<HoursFormProps> = ({ overview, pull, onPull, on
                 </FormField>
               )}
             </div>
-          </Group>
+          </FormGroup>
 
-          <Group title="What kind of hours">
+          <FormGroup title="What kind of hours">
             <HoursKindFields key={mapping.table} table={table} mapping={mapping} onChange={change} />
-          </Group>
+          </FormGroup>
 
-          <Group title="Details">
+          <FormGroup title="Details">
             <div className={TWO_COLUMNS}>
               <ColumnSelect
                 label="Note or description"
@@ -358,9 +254,9 @@ export const HoursForm: React.FC<HoursFormProps> = ({ overview, pull, onPull, on
                 </>
               )}
             </div>
-          </Group>
+          </FormGroup>
 
-          <Group title="Which rows">
+          <FormGroup title="Which rows">
             <div className={TWO_COLUMNS}>
               <FormField label="First date to bring over" optional hint="Leave empty for everything.">
                 {(field) => (
@@ -414,7 +310,7 @@ export const HoursForm: React.FC<HoursFormProps> = ({ overview, pull, onPull, on
                 </div>
               </fieldset>
             )}
-          </Group>
+          </FormGroup>
         </>
       )}
 

@@ -3,7 +3,7 @@
  *
  * A look inside another application's database, for a department running both
  * at once: how to prepare that server, which tables it has, what each column
- * holds, and the hours brought over from it. Looking stores nothing. The
+ * holds, and the hours and sign-ups brought over from it. Looking stores nothing. The
  * connection is set up on the Integrations page; IT administrator only.
  */
 
@@ -23,6 +23,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { HoursSection } from './HoursSection';
 import { OutsideTableCard } from './OutsideTableCard';
 import { ServerInstructions } from './ServerInstructions';
+import { SignupsSection } from './SignupsSection';
 
 const WRITE_ACCESS_NOTE: Record<OutsideDatabaseOverview['write_access'], string | null> = {
   none: null,
@@ -69,7 +70,7 @@ const OutsideDatabasePage: React.FC = () => {
     <div className="min-h-screen max-w-5xl p-4 sm:p-6">
       <AdminPageHeader
         title="MySQL Database"
-        description="Bring hours over from another application while the department runs both. The Logbook only reads its database."
+        description="Bring hours and event sign-ups over from another application while the department runs both. The Logbook only reads its database."
         className="mb-6"
       />
 
@@ -146,6 +147,7 @@ const OutsideDatabasePage: React.FC = () => {
                 )}
               </section>
               <HoursSection overview={overview} looking={looking} onLook={() => void look()} />
+              <SignupsSection overview={overview} looking={looking} onLook={() => void look()} />
             </>
           )}
         </div>

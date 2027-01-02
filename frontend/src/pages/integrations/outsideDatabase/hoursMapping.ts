@@ -8,6 +8,7 @@ import type {
 } from '../../../modules/integrations/types/outsideDatabase';
 import { countOf } from '../../../utils/countOf';
 import { formatNumber } from '../../../utils/dateFormatting';
+import { MEMBER_COLUMNS, missingMember, NO_MEMBER_COLUMNS } from './memberColumns';
 
 export const KIND_LABEL: Record<HoursKind | 'ignore', string> = {
   shift: 'Shift',
@@ -20,14 +21,7 @@ export const KIND_LABEL: Record<HoursKind | 'ignore', string> = {
 const EMPTY: HoursMapping = {
   table: '',
   id_column: '',
-  link_column: null,
-  member_table: null,
-  member_key: null,
-  membership_number: null,
-  member_name: null,
-  first_name: null,
-  last_name: null,
-  email: null,
+  ...NO_MEMBER_COLUMNS,
   date_column: null,
   start_column: null,
   end_column: null,
@@ -62,8 +56,6 @@ const ROW_COLUMNS = [
   'description_column',
   'only_column',
 ] as const;
-
-export const MEMBER_COLUMNS = ['membership_number', 'first_name', 'last_name', 'member_name', 'email'] as const;
 
 export const startingMapping = (suggested: OutsideDatabaseOverview['suggested_hours']): HoursMapping => {
   if (!suggested) return EMPTY;
@@ -101,17 +93,8 @@ export const missingFrom = (sourceSystem: string, mapping: HoursMapping): string
   if (!sourceSystem.trim()) return 'Name the other application.';
   if (!mapping.table) return 'Choose the table that holds the hours.';
   if (!mapping.id_column) return "Choose the column that holds each row's ID.";
-  if (mapping.link_column && !(mapping.member_table && mapping.member_key)) {
-    return 'Choose the table that lists the members, and the column the hours point to.';
-  }
-  if (
-    !mapping.membership_number &&
-    !mapping.member_name &&
-    !mapping.email &&
-    !(mapping.first_name && mapping.last_name)
-  ) {
-    return 'Choose a membership number, an email or a name to recognize members by.';
-  }
+  const member = missingMember(mapping);
+  if (member) return member;
   if (!mapping.start_column && !mapping.date_column) return 'Choose the start time or the date.';
   if (!mapping.hours_column && !(mapping.start_column && mapping.end_column)) {
     return 'Choose the hours, or both the start and the end time.';
