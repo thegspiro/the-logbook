@@ -520,6 +520,40 @@ tend: the substance is unchanged from the ~20:42/~21:45 tends' notices
 already on record, and the elapsed gap since the last notice (~4 hours) is
 far short of the ~23-hour silence that justified repeating it.
 
+**Watchdog tend (2027-01-02, ~02:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: `gh api -X GET
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` returned 2 PRs
+open repo-wide, and PR #5966 remains the only one whose head branch starts
+with `claude/security-review-` (the other, #5984, is an unrelated feature
+PR outside this rotation's scope). Head is still
+`c5b15917f52e61ab59902d0a4738768bc304d26d` — the ~00:47 tend's own commit
+recording itself — no further commits have landed in the roughly two hours
+since. `mergeable: true`, `mergeable_state: clean`; all 25 check-runs on
+this head are `success` or correctly `skipped` (confirmed via a fresh `gh
+api repos/thegspiro/the-logbook/commits/c5b15917f52e.../check-runs`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still shows
+the same 3 Codex comments, last at 21:48:45 UTC on 2026-12-31 — nothing
+new. `python3 scripts/validate_migrations.py --strict` (from `backend/`)
+showed a single head (`c3a86e19f4d2`) — no forked chain, unchanged from the
+~00:47 tend. `main` itself moved forward in the interim (two unrelated
+feature PRs, #5982 and #5983, merged since the last tend) without putting
+PR #5966 into conflict — `mergeable_state: clean` was re-checked against
+the new `main` tip directly. Nothing here differs from the ~00:47 tend, so
+per that tend's own reasoning and the skill's own "don't retry the call in
+a loop" guidance, auto-merge was not re-attempted — the denial on record
+from the ~21:45 tend (refused by this session's own auto-mode permission
+classifier as "Undermining Oversight", not by GitHub) stands until
+something changes. **PR #5966 is unchanged: fully green, clean and
+thread-clear, and has now been waiting roughly thirty-two and three-quarter
+hours (counting from this pass's PR-open commit, ~17:59:55 UTC on
+2026-12-31) on a maintainer's direct merge, with the dedicated loop session
+unreachable for that entire span.** Not notifying the owner this tend: the
+substance is unchanged from the ~20:42/~21:45 tends' notices already on
+record, and the elapsed gap since the last notice (~6 hours) is still far
+short of the ~23-hour silence that justified repeating it.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
