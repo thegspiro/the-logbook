@@ -78,6 +78,7 @@ from app.schemas.event_request import (
     PublicFeedbackForm,
     PublicFeedbackSent,
     SendTemplateEmail,
+    StaffingRequiredUpdate,
     TaskCompletionUpdate,
 )
 from app.schemas.forms import FormResponse, FormsListResponse
@@ -119,6 +120,7 @@ from app.services.event_request_service import (
 from app.services.event_request_service import (
     send_status_link,
     send_volunteer_call,
+    set_required_seats,
     short_notice_request_ids,
     staffing_counts_by_request,
     sync_calendar_event_cancelled,
@@ -2699,6 +2701,51 @@ async def open_request_staffing(
             ),
         )
 
+    await db.commit()
+    await db.refresh(event_request)
+    return EventRequestStaffingResponse(
+        **await get_staffing_state(db, event_request, org)
+    )
+
+
+@router.patch("/{request_id}/staffing", response_model=EventRequestStaffingResponse)
+async def change_request_required_seats(
+    request_id: str,
+    data: StaffingRequiredUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Change how many people a request's open signup sheet requires in each role.
+
+    Seats and the members holding them are left alone; only the number that
+    must be filled for the day to count as staffed changes, and 0 makes a role
+    optional.
+
+    **Requires permission: events.manage**
+    """
+    event_request = await _load_request_for_staffing(
+        db, request_id, current_user.organization_id, for_update=True
+    )
+    org = await db.scalar(
+        select(Organization).where(Organization.id == current_user.organization_id)
+    )
+    try:
+        roles = await set_required_seats(
+            db, event_request, org, {role.role: role.required for role in data.roles}
+        )
+    except ValueError as e:
+        await db.rollback()
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    db.add(
+        EventRequestActivity(
+            request_id=event_request.id,
+            action="staffing_required_changed",
+            notes="Changed how many volunteers are required",
+            details={"staffing_roles": roles},
+            performed_by=current_user.id,
+        )
+    )
     await db.commit()
     await db.refresh(event_request)
     return EventRequestStaffingResponse(

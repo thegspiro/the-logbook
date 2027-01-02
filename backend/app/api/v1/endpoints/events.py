@@ -121,6 +121,7 @@ from app.schemas.event_request import (
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
     EventStaffingResponse,
+    StaffingRequiredUpdate,
 )
 from app.schemas.organization import mandatory_for_tiers
 from app.schemas.training_session import TrainingSessionAttach
@@ -172,6 +173,7 @@ from app.services.event_staffing_service import (
     open_volunteer_seats,
     seat_board,
     send_event_volunteer_call,
+    set_event_required_seats,
 )
 from app.services.event_template_starters import (
     get_starter,
@@ -4094,6 +4096,48 @@ async def open_event_staffing_sheet(
     await log_audit_event(
         db=db,
         event_type="event_staffing_opened",
+        event_category="events",
+        severity="info",
+        event_data={"event_id": str(event_id), "staffing_roles": roles},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    event, org = await _staffed_event(db, current_user, event_id)
+    return await get_event_staffing(db, event, org)
+
+
+@router.patch("/{event_id}/staffing", response_model=EventStaffingResponse)
+async def change_event_required_seats(
+    event_id: UUID,
+    data: StaffingRequiredUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Change how many people an event's open signup sheet requires in each role.
+
+    Owner request, 2027-01-02. Seats and the members holding them are left
+    alone; only the number that must be filled for the event to count as
+    staffed changes, and 0 makes a role optional. Refused when no sheet is
+    open and for an event that came from a request (change it there).
+
+    **Authentication required**
+    **Requires permission: events.manage**
+    """
+    event, org = await _staffed_event(db, current_user, event_id)
+    try:
+        roles = await set_event_required_seats(
+            db, event, org, {role.role: role.required for role in data.roles}
+        )
+    except ValueError as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
+    await log_audit_event(
+        db=db,
+        event_type="event_staffing_required_changed",
         event_category="events",
         severity="info",
         event_data={"event_id": str(event_id), "staffing_roles": roles},

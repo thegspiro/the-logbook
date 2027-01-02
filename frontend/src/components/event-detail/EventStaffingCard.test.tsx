@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 
 const getStaffing = vi.fn();
 const openStaffing = vi.fn();
+const setRequiredSeats = vi.fn();
 const getVolunteerSeats = vi.fn();
 const sendVolunteerCall = vi.fn();
 const getOutreachRoles = vi.fn();
@@ -13,6 +14,7 @@ vi.mock('../../services/api', () => ({
   eventService: {
     getStaffing: (...a: unknown[]) => getStaffing(...a) as unknown,
     openStaffing: (...a: unknown[]) => openStaffing(...a) as unknown,
+    setRequiredSeats: (...a: unknown[]) => setRequiredSeats(...a) as unknown,
     getVolunteerSeats: (...a: unknown[]) => getVolunteerSeats(...a) as unknown,
     sendVolunteerCall: (...a: unknown[]) => sendVolunteerCall(...a) as unknown,
     getModuleSettings: () =>
@@ -56,6 +58,7 @@ describe('EventStaffingCard', () => {
   beforeEach(() => {
     getStaffing.mockReset();
     openStaffing.mockReset();
+    setRequiredSeats.mockReset();
     getVolunteerSeats.mockReset();
     sendVolunteerCall.mockReset();
     getOutreachRoles.mockReset();
@@ -104,6 +107,49 @@ describe('EventStaffingCard', () => {
     await waitFor(() => expect(openStaffing).toHaveBeenCalledWith('ev-1', { roles: [{ role: 'educator', count: 2 }] }));
     expect(await screen.findByText('0 of 2 signed up')).toBeInTheDocument();
     expect(screen.getByText('2 open')).toBeInTheDocument();
+  });
+
+  it('changes how many an open sheet requires and reads the seats again', async () => {
+    const user = userEvent.setup();
+    const guides = { role: 'educator', label: 'Educator', total: 2, filled: 0, remaining: 2, essential: true };
+    const seat = { role: 'educator', label: 'Educator', member_name: null, is_me: false };
+    const board = { shift_id: 'sh-1', signed_up: false };
+    getStaffing.mockResolvedValue({ ...EMPTY, shift_id: 'sh-1', slots_total: 2, roles: [{ ...guides, required: 2 }] });
+    setRequiredSeats.mockResolvedValue({
+      ...EMPTY,
+      shift_id: 'sh-1',
+      slots_total: 2,
+      roles: [{ ...guides, required: 1 }],
+    });
+    getVolunteerSeats.mockResolvedValue({ ...board, seats: [seat, seat] });
+    renderCard();
+
+    await user.click(await screen.findByRole('button', { name: 'Change how many are required' }));
+    getVolunteerSeats.mockResolvedValue({ ...board, seats: [seat, { ...seat, essential: false }] });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Educator' }), '1 of 2 required');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(setRequiredSeats).toHaveBeenCalledWith('ev-1', [{ role: 'educator', required: 1 }]);
+    expect(await screen.findByText('Optional position')).toBeInTheDocument();
+  });
+
+  it("leaves a request's sheet to be changed from the request", async () => {
+    getStaffing.mockResolvedValue({
+      ...EMPTY,
+      shift_id: 'sh-1',
+      request_id: 'req-1',
+      slots_total: 1,
+      roles: [{ role: 'educator', label: 'Educator', total: 1, filled: 0, remaining: 1 }],
+    });
+    getVolunteerSeats.mockResolvedValue({
+      shift_id: 'sh-1',
+      seats: [{ role: 'educator', label: 'Educator', member_name: null, is_me: false }],
+      signed_up: false,
+    });
+    renderCard();
+
+    expect(await screen.findByText('Open position')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change how many are required' })).not.toBeInTheDocument();
   });
 
   // Owner request 2026-12-11: roles set when the event was created, or

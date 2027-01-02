@@ -1455,6 +1455,12 @@ export interface StaffingRoleNeed {
   required?: number | null | undefined;
 }
 
+/** How many of one role's people an open signup sheet requires; 0 makes the role optional. */
+export interface StaffingRoleRequired {
+  role: string;
+  required: number;
+}
+
 /** One role on a signup sheet, and how full it is. */
 export interface StaffingRoleStatus {
   role: string;

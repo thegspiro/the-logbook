@@ -1242,6 +1242,49 @@ def validate_staffing_roles(
     return normalized
 
 
+async def set_required_seats(
+    db: AsyncSession,
+    owner: Union[EventRequest, Event],
+    org: Optional[Organization],
+    required: dict[str, int],
+) -> list[dict[str, Any]]:
+    """Change how many of each role an open signup sheet requires.
+
+    ``owner`` is the request or event the sheet belongs to, with its row
+    already locked by the caller: this reads the roles and writes them back.
+    Only what the day requires changes. The seats stay, and so does everyone
+    in them. Returns the stored roles (the caller commits).
+
+    Raises ``ValueError`` with no sheet open, for a role the sheet does not
+    ask for, and for more people than the role has seats.
+    """
+    if await get_live_staffing_shift(db, owner) is None:
+        raise ValueError("Volunteer signups are not open.")
+    roles = normalize_staffing_roles(owner.staffing_roles)
+    labels = get_outreach_roles(org)
+    unknown = sorted(set(required) - {entry["role"] for entry in roles})
+    if unknown:
+        raise ValueError(
+            list_within_detail_limit(
+                "Not on this signup sheet: ",
+                [role_label(labels, name) for name in unknown],
+            )
+        )
+    for entry in roles:
+        wanted = required.get(entry["role"])
+        if wanted is None:
+            continue
+        if wanted > entry["count"]:
+            raise ValueError(
+                f"{role_label(labels, entry['role'])} has {entry['count']} "
+                f"seats, so {wanted} cannot be required."
+            )
+        entry["essential"] = wanted > 0
+        entry["required"] = wanted
+    owner.staffing_roles = normalize_staffing_roles(roles)
+    return owner.staffing_roles
+
+
 async def create_outreach_shift(
     db: AsyncSession,
     organization_id: str,
