@@ -61,7 +61,7 @@ import type {
   StaffingRoleNeed,
 } from '../types/event';
 import type { ApparatusConflict } from '../types/apparatusEvent';
-import { initialRoleNeeds, staffingNeedsInvalid } from '../utils/outreachRoles';
+import { initialRoleNeeds, staffingNeedsInvalid, stillRequired } from '../utils/outreachRoles';
 import { useTimezone } from '../hooks/useTimezone';
 import { useRanks } from '../hooks/useRanks';
 import { formatCalendarDate, formatForDateTimeInput, formatShortDateTime, localToUTC } from '../utils/dateFormatting';
@@ -1439,17 +1439,17 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                                     className={
                                       role.remaining === 0
                                         ? 'text-emerald-700 dark:text-emerald-400'
-                                        : role.essential === false
+                                        : stillRequired(role) === 0
                                           ? 'text-theme-text-secondary'
                                           : 'text-amber-700 dark:text-amber-400'
                                     }
                                   >
                                     {role.filled} of {role.total}
-                                    {role.remaining > 0
-                                      ? role.essential === false
+                                    {role.remaining === 0
+                                      ? ' — covered'
+                                      : stillRequired(role) === 0
                                         ? ` — ${role.remaining} open`
-                                        : ` — ${role.remaining} still needed`
-                                      : ' — covered'}
+                                        : ` — ${stillRequired(role)} still needed`}
                                   </span>
                                 </li>
                               ))}

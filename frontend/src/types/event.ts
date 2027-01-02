@@ -1451,6 +1451,8 @@ export interface StaffingRoleNeed {
   count: number;
   /** Must be filled for the day to count as staffed; absent means essential. */
   essential?: boolean | undefined;
+  /** How many of an essential role's people are required; absent means all of them. */
+  required?: number | null | undefined;
 }
 
 /** One role on a signup sheet, and how full it is. */
@@ -1462,6 +1464,8 @@ export interface StaffingRoleStatus {
   remaining: number;
   /** Absent from an older backend, which treated every role as essential. */
   essential?: boolean;
+  /** How many of `total` the day cannot run without; 0 for an optional role. */
+  required?: number | null;
 }
 
 /** One member who has signed up to cover an outreach event. */
@@ -1481,7 +1485,7 @@ export interface EventRequestStaffing {
   shift_date?: string;
   slots_total: number;
   slots_filled: number;
-  /** Seats in the essential roles alone; the day is staffed when these match. */
+  /** The required seats alone; the day is staffed when these match. */
   essential_total?: number;
   essential_filled?: number;
   roles: StaffingRoleStatus[];

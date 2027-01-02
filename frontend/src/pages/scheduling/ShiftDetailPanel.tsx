@@ -82,6 +82,7 @@ import {
   localToUTC,
 } from '../../utils/dateFormatting';
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
+import { stillRequired } from '../../utils/outreachRoles';
 import { blankToNull } from '../../utils/formValues';
 import { formatHours } from '../../utils/hoursFormatting';
 import { DriverBlockedDialog } from './DriverBlockedDialog';
@@ -1506,17 +1507,23 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     // On an outreach sheet an open seat is shown as one of the roles still
     // needed. Which open seat gets which role is arbitrary; the counts are the
     // server's own, so the board shows exactly what is left to fill.
-    const stillNeeded = outreachRoles.flatMap((role) => Array.from({ length: role.remaining }, () => role.label));
+    // Required seats first, so the ones marked optional are the spare ones.
+    const stillNeeded = outreachRoles
+      .flatMap((role) =>
+        Array.from({ length: role.remaining }, (_, i) => ({ label: role.label, required: i < stillRequired(role) }))
+      )
+      .sort((a, b) => Number(b.required) - Number(a.required));
     return seatLayout(apparatusPositions, trainingSeats).map((slot) => {
       const posName = slot.position;
       const filled = activeAssignments.find(
         (a) => a.position.toLowerCase() === posName.toLowerCase() && !usedIds.has(a.id)
       );
       if (filled) usedIds.add(filled.id);
-      const outreachRoleLabel = filled ? (filled.outreach_role_label ?? null) : (stillNeeded.shift() ?? null);
+      const openRole = filled ? undefined : stillNeeded.shift();
+      const outreachRoleLabel = filled ? (filled.outreach_role_label ?? null) : (openRole?.label ?? null);
       return {
         position: posName,
-        required: slot.required,
+        required: openRole?.required ?? slot.required,
         label: shiftSeatLabel(slot),
         isTraining: slot.isTraining,
         assignment: filled || null,
@@ -1537,6 +1544,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // optional seat nobody took is not a shortage, nor is an empty training
   // seat. Where no seat is named, or none is required, the headcount decides.
   const isShortHanded = useMemo(() => {
+    // A signup sheet's seats are all plain volunteer seats, so how many of
+    // each role the event requires is what says whether it is short.
+    if (isOutreachSheet) return outreachRoles.some((role) => stillRequired(role) > 0);
     const required = hasApparatusPositions
       ? apparatusPositions.filter((slot) => slot.required).map((slot) => slot.position.toLowerCase())
       : [];
@@ -1544,7 +1554,15 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     const held = crewSeatsHeld.map((position) => position.toLowerCase());
     const count = (names: string[], name: string) => names.filter((n) => n === name).length;
     return required.some((name) => count(held, name) < count(required, name));
-  }, [hasApparatusPositions, apparatusPositions, crewSeatsHeld, crewStrength, shift.min_staffing]);
+  }, [
+    hasApparatusPositions,
+    apparatusPositions,
+    crewSeatsHeld,
+    crewStrength,
+    shift.min_staffing,
+    isOutreachSheet,
+    outreachRoles,
+  ]);
 
   const openPositions = useMemo(
     // A training seat is only for a member in its program, so it is not one of

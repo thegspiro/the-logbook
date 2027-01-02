@@ -15,6 +15,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatTime, getTodayLocalDate } from '../../utils/dateFormatting';
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
+import { roleOpenings } from '../../utils/outreachRoles';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { useEligiblePositions } from '../../hooks/useEligiblePositions';
 import { HELD_FOR_LINE_NOTE } from '../../modules/scheduling/components/OutreachRoleSignup';
@@ -494,7 +495,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                       >
                         {openRoles.map((role) => (
                           <option key={role.role} value={role.role}>
-                            {role.label} ({role.remaining} needed)
+                            {role.label} ({roleOpenings(role)})
                           </option>
                         ))}
                       </select>

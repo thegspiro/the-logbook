@@ -1963,7 +1963,7 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   meeting link and the positions, so set both again after an import.
 - **An outreach template carries the volunteer signup sheet** _(owner request
   2026-12-11)_ in `event_templates.staffing_roles`, the same
-  `[{role, count, essential}]` list an event keeps, checked against the
+  `[{role, count, essential, required?}]` list an event keeps, checked against the
   department's outreach roles on every write and cleared when the template
   moves to a type that cannot open a sheet. `POST /events` takes
   `staffing_roles` for an outreach type and opens the sheet in the same
@@ -2455,6 +2455,12 @@ event type is not on it.
   colour by them ("Essential 2/3 · 3 of 5 filled"); the role picker shows an
   optional role as "(1 open, optional)". **Arrange Volunteers** still waits
   for every seat.
+- **How many of a role are required** _(2027-01-02)_ — an essential role asking
+  for more than one person has a menu beside its tick: **All 3 required**, or
+  fewer, such as **2 of 3 required**. The event counts as staffed at that
+  number, the roles-still-open reminder stops there, and the remaining spots
+  show as **Optional position** and can still be taken. Set it before the sheet
+  opens, on the event, a template, a request or a type's preset.
 - **In Scheduling, a sheet is named by its event** _(2026-11-24)_ — with a
   **Community outreach** tag, each seat by its role, and its time credited as
   outreach hours through the event rather than shift hours. See

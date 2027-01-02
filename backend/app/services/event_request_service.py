@@ -41,6 +41,7 @@ from app.utils.member_names import format_display_name
 from app.utils.outreach_roles import (
     MAX_TOTAL_SEATS,
     normalize_staffing_roles,
+    required_seats,
     role_label,
 )
 from app.utils.volunteer_setup import (
@@ -1536,6 +1537,7 @@ async def get_staffing_state(
             "filled": min(filled_by_role.get(entry["role"], 0), entry["count"]),
             "remaining": max(entry["count"] - filled_by_role.get(entry["role"], 0), 0),
             "essential": entry["essential"],
+            "required": required_seats(entry),
         }
         for entry in needed
     ]
@@ -1555,6 +1557,7 @@ async def get_staffing_state(
                 "remaining": 0,
                 # Not asked for, so nothing the day depends on.
                 "essential": False,
+                "required": 0,
             }
         )
 
@@ -1564,10 +1567,11 @@ async def get_staffing_state(
         "shift_date": shift.start_time,
         "slots_total": len(positions),
         "slots_filled": len(volunteers),
-        # Seats in the roles marked essential (owner decision, 2026-11-23):
-        # the day is staffed when these two match, whatever the rest hold.
-        "essential_total": sum(r["total"] for r in roles if r["essential"]),
-        "essential_filled": sum(r["filled"] for r in roles if r["essential"]),
+        # Seats the day cannot run without (owner decision, 2026-11-23): it is
+        # staffed when these two match, whatever the rest hold. A role that
+        # can run short counts only the part of it that is required.
+        "essential_total": sum(r["required"] for r in roles),
+        "essential_filled": sum(min(r["filled"], r["required"]) for r in roles),
         "roles": roles,
         "volunteers": volunteers,
         "volunteer_call_sent_at": getattr(

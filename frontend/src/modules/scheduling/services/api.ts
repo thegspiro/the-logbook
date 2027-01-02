@@ -119,6 +119,8 @@ export interface OutreachRoleSlot {
   waiting?: number;
   /** Absent from an older backend, which treated every role as essential. */
   essential?: boolean;
+  /** How many of `total` the day cannot run without; 0 for an optional role. */
+  required?: number | null;
 }
 
 /** A training seat to put on a shift, as the API takes it. */

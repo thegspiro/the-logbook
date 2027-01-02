@@ -203,8 +203,9 @@ def seat_board(
     ``waitable`` the roles a member could join it for (``waitable_roles``).
 
     Built from ``get_staffing_state``: each role's holders in signup order, then
-    its open seats, essential roles first and otherwise in the order the sheet
-    asks for them. A role somebody
+    its open seats, essential seats first and otherwise in the order the sheet
+    asks for them. Where only part of a role is required, its first holders
+    fill that part and the seats past it are optional. A role somebody
     holds that the sheet no longer asks for is listed after them (its total is
     zero), so the person is still shown as coming.
     """
@@ -213,31 +214,32 @@ def seat_board(
         holders.setdefault(volunteer["outreach_role"] or "", []).append(volunteer)
 
     seats: list[dict[str, Any]] = []
-    # Essential roles first (owner decision, 2026-11-23), so the seats the day
-    # cannot run without are read before the optional ones; sheet order
-    # otherwise, as sorted() is stable.
-    for role in sorted(state["roles"], key=lambda r: not r["essential"]):
+    for role in state["roles"]:
         taken = holders.get(role["role"], [])
-        for volunteer in taken:
+        for index, volunteer in enumerate(taken):
             seats.append(
                 {
                     "role": role["role"],
                     "label": role["label"],
                     "member_name": volunteer["member_name"],
                     "is_me": str(volunteer["user_id"]) == str(user_id),
-                    "essential": role["essential"],
+                    "essential": index < role["required"],
                 }
             )
-        for _ in range(max(role["total"] - len(taken), 0)):
+        for index in range(len(taken), role["total"]):
             seats.append(
                 {
                     "role": role["role"],
                     "label": role["label"],
                     "member_name": None,
                     "is_me": False,
-                    "essential": role["essential"],
+                    "essential": index < role["required"],
                 }
             )
+    # Essential seats first (owner decision, 2026-11-23), so the seats the day
+    # cannot run without are read before the optional ones; sheet order
+    # otherwise, as sort() is stable.
+    seats.sort(key=lambda seat: not seat["essential"])
     mine = next(
         (v for v in state["volunteers"] if str(v["user_id"]) == str(user_id)), None
     )

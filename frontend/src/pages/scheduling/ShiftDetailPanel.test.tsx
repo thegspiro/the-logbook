@@ -2065,6 +2065,18 @@ describe('ShiftDetailPanel — a community outreach signup sheet', () => {
     expect(screen.getByRole('checkbox', { name: /Training position/ })).toBeInTheDocument();
   });
 
+  it('marks the seats past what the event requires as optional', async () => {
+    grantedPermissions.current = ['scheduling.view'];
+    const guides = { role: 'tour_guide', label: 'Tour Guide', total: 3, filled: 0, remaining: 3, required: 2 };
+    renderWithRouter(
+      <ShiftDetailPanel shift={{ ...outreachShift, outreach_roles: [guides] } as never} onClose={vi.fn()} />
+    );
+
+    await screen.findByRole('button', { name: 'Sign me up as Tour Guide' });
+    expect(screen.getAllByText('Open role')).toHaveLength(3);
+    expect(screen.getAllByText('(optional)')).toHaveLength(1);
+  });
+
   it('is headed by the event it staffs, tagged as community outreach', async () => {
     grantedPermissions.current = ['scheduling.view'];
     renderWithRouter(

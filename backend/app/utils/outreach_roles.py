@@ -13,6 +13,17 @@ essential, as every role was before the flag existed; every reader goes
 through ``normalize_staffing_roles``, which supplies it, so existing rows need
 no backfill to read correctly, and the next write stores it.
 
+``required`` (owner request, 2027-01-01) says how many of an essential role's
+seats must be filled when it is fewer than all of them: three tour guides
+asked for, two enough to run the tour.
+
+    {"role": "tour_guide", "count": 3, "essential": true, "required": 2}
+
+It is stored only in that case. Absent, every seat of an essential role is
+required and none of an optional one, so there is one way to write each
+answer and rows from before the key existed already say what they meant. Read
+it through ``required_seats``.
+
 Roles are department-configurable (``events.outreach_roles`` in organization
 settings), which is why nothing here validates a role name against a fixed
 list — the caller checks it against the department's own vocabulary. What this
@@ -33,38 +44,62 @@ MAX_TOTAL_SEATS = 50
 
 
 def normalize_staffing_roles(roles: Any) -> List[Dict[str, Any]]:
-    """Return staffing needs as ``[{"role": str, "count": int, "essential": bool}]``.
+    """Return staffing needs as ``[{"role": str, "count": int, "essential": bool}]``,
+    with ``required`` on a role that can run on fewer than all its seats.
 
     Entries with no usable role name are dropped — they cannot be signed up
     for and would only inflate the seat count. Repeats of the same role are
     summed rather than kept apart, so "2 tour guides" and "1 tour guide" in one
     payload become the three seats the sender clearly meant; the merged role
     is essential if either entry was, the reading that cannot leave a needed
-    seat unwatched.
+    seat unwatched. ``required`` survives a merge only when every entry for
+    the role gave a part of its seats, for the same reason.
     """
     if not isinstance(roles, list):
         return []
 
     merged: Dict[str, int] = {}
     essential: Dict[str, bool] = {}
+    required: Dict[str, int] = {}
     for entry in roles:
         if isinstance(entry, str):
-            name, count, needed = entry.strip(), 1, True
+            name, count, needed, part = entry.strip(), 1, True, None
         elif isinstance(entry, dict):
             name = str(entry.get("role") or "").strip()
             count = _seat_count(entry.get("count"))
             needed = entry.get("essential") is not False
+            part = _required_part(entry.get("required"), count) if needed else None
         else:
             continue
         if not name:
             continue
+        if part is not None and (name not in merged or name in required):
+            required[name] = required.get(name, 0) + part
+        else:
+            required.pop(name, None)
         merged[name] = min(merged.get(name, 0) + count, MAX_SEATS_PER_ROLE)
         essential[name] = essential.get(name, False) or needed
 
     return [
-        {"role": name, "count": count, "essential": essential[name]}
+        {
+            "role": name,
+            "count": count,
+            "essential": essential[name],
+            **(
+                {"required": required[name]}
+                if name in required and required[name] < count
+                else {}
+            ),
+        }
         for name, count in merged.items()
     ]
+
+
+def required_seats(entry: Dict[str, Any]) -> int:
+    """How many of one normalized entry's seats the day cannot run without."""
+    if not entry["essential"]:
+        return 0
+    return int(entry.get("required", entry["count"]))
 
 
 def total_seats(roles: Any) -> int:
@@ -78,6 +113,14 @@ def _seat_count(count: Any) -> int:
     if isinstance(count, int) and not isinstance(count, bool) and count >= 1:
         return min(count, MAX_SEATS_PER_ROLE)
     return 1
+
+
+def _required_part(required: Any, count: int) -> Optional[int]:
+    """``required`` when it names some but not all of ``count``, else None."""
+    if isinstance(required, int) and not isinstance(required, bool):
+        if 1 <= required < count:
+            return required
+    return None
 
 
 def role_labels(configured: Any) -> Dict[str, str]:

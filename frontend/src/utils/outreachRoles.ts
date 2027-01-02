@@ -2,17 +2,40 @@
  * Outreach role presets: the roles an event of a request type usually needs
  * (owner decision, 2026-11-20), kept on each type in Event settings.
  */
-import type { EventStaffing, OutreachEventTypeConfig, OutreachRole, StaffingRoleNeed } from '../types/event';
+import type {
+  EventStaffing,
+  OutreachEventTypeConfig,
+  OutreachRole,
+  StaffingRoleNeed,
+  StaffingRoleStatus,
+} from '../types/event';
 
-/** "2 × Tour Guide, 1 × Greeter (optional)", naming a role removed from settings by its value. */
+/** How many of a role's people the event cannot run without: none of an optional role's. */
+export const requiredCount = (need: Pick<StaffingRoleNeed, 'count' | 'essential' | 'required'>): number =>
+  need.essential === false ? 0 : Math.min(need.required ?? need.count, need.count);
+
+/** How full one role on a live sheet is, as both the event and Scheduling report it. */
+type RoleFill = Pick<StaffingRoleStatus, 'total' | 'filled' | 'remaining' | 'essential' | 'required'>;
+
+/** How many more people a role must have before it holds all the event requires. */
+export const stillRequired = (role: RoleFill): number =>
+  Math.max(requiredCount({ count: role.total, essential: role.essential, required: role.required }) - role.filled, 0);
+
+/** What is left of a role: "2 needed", "1 needed, 2 open", or "1 open, optional". */
+export const roleOpenings = (role: RoleFill): string => {
+  const needed = stillRequired(role);
+  if (needed === 0) return `${role.remaining} open, optional`;
+  return needed < role.remaining ? `${needed} needed, ${role.remaining} open` : `${needed} needed`;
+};
+
+/** "3 × Tour Guide (2 required), 1 × Greeter (optional)", naming a role removed from settings by its value. */
 export const describePreset = (preset: StaffingRoleNeed[] | undefined, roles: OutreachRole[]): string =>
   (preset ?? [])
-    .map(
-      (need) =>
-        `${need.count} × ${roles.find((r) => r.value === need.role)?.label ?? need.role}${
-          need.essential === false ? ' (optional)' : ''
-        }`
-    )
+    .map((need) => {
+      const required = requiredCount(need);
+      const note = required === 0 ? ' (optional)' : required < need.count ? ` (${required} required)` : '';
+      return `${need.count} × ${roles.find((r) => r.value === need.role)?.label ?? need.role}${note}`;
+    })
     .join(', ');
 
 /**
@@ -63,7 +86,11 @@ export const templateStaffingRoles = (staffing: EventStaffing, roles: OutreachRo
   const fromSheet: StaffingRoleNeed[] = staffing.shift_id
     ? staffing.roles
         .filter((role) => role.total > 0)
-        .map((role) => ({ role: role.role, count: role.total, essential: role.essential !== false }))
+        .map((role) => {
+          const need = { role: role.role, count: role.total, essential: role.essential !== false };
+          const required = requiredCount({ ...need, required: role.required });
+          return need.essential && required < role.total ? { ...need, required } : need;
+        })
     : (staffing.planned_roles ?? []);
   return configuredRoleNeeds(fromSheet, roles);
 };
