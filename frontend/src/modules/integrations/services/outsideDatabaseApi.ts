@@ -1,8 +1,8 @@
 /**
  * Another application's database API
  *
- * `/integrations/outside-database`: what the other database holds. Every route
- * requires `integrations.historical_import`.
+ * `/integrations/outside-database`: what the other database holds, and the
+ * hours brought over from it. Every route requires `integrations.historical_import`.
  *
  * Its own client from the shared factory (cookie credentials, CSRF, refresh).
  * Module clients never pass through the global response cache, so the example
@@ -10,7 +10,16 @@
  */
 
 import { createApiClient } from '../../../utils/createApiClient';
-import type { OutsideDatabaseOverview, OutsideDatabaseStatus, OutsideTableSample } from '../types/outsideDatabase';
+import type {
+  HoursPreview,
+  HoursPullResult,
+  HoursPullSave,
+  HoursPullState,
+  OutsideColumnValues,
+  OutsideDatabaseOverview,
+  OutsideDatabaseStatus,
+  OutsideTableSample,
+} from '../types/outsideDatabase';
 
 const api = createApiClient();
 
@@ -33,6 +42,40 @@ export const outsideDatabaseService = {
 
   async lookAtTable(table: string): Promise<OutsideTableSample> {
     const response = await api.post<OutsideTableSample>(`${BASE}/look/table`, { table }, { timeout: LOOK_TIMEOUT_MS });
+    return response.data;
+  },
+
+  async listValues(table: string, column: string): Promise<OutsideColumnValues> {
+    const response = await api.post<OutsideColumnValues>(
+      `${BASE}/look/values`,
+      { table, column },
+      { timeout: LOOK_TIMEOUT_MS }
+    );
+    return response.data;
+  },
+
+  async getHours(): Promise<HoursPullState> {
+    const response = await api.get<HoursPullState>(`${BASE}/hours`);
+    return response.data;
+  },
+
+  async previewHours(payload: HoursPullSave): Promise<HoursPreview> {
+    const response = await api.post<HoursPreview>(`${BASE}/hours/preview`, payload, { timeout: LOOK_TIMEOUT_MS });
+    return response.data;
+  },
+
+  async saveHours(payload: HoursPullSave): Promise<HoursPullState> {
+    const response = await api.put<HoursPullState>(`${BASE}/hours`, payload);
+    return response.data;
+  },
+
+  async pullHours(): Promise<HoursPullResult> {
+    const response = await api.post<HoursPullResult>(`${BASE}/hours/pull`, null, { timeout: LOOK_TIMEOUT_MS });
+    return response.data;
+  },
+
+  async setNightly(nightly: boolean): Promise<HoursPullState> {
+    const response = await api.put<HoursPullState>(`${BASE}/hours/nightly`, { nightly });
     return response.data;
   },
 };

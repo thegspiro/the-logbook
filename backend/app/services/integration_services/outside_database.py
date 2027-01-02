@@ -21,9 +21,9 @@ answer, as ``app.utils.ssrf_transport`` does for HTTP.
 import asyncio
 import re
 import ssl
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Literal, Optional
@@ -49,6 +49,10 @@ WriteAccess = Literal["none", "can_write", "unknown"]
 
 CONNECT_TIMEOUT_SECONDS = 15
 QUERY_TIMEOUT_SECONDS = 30
+# Reading a whole table over the internet: within the minute a web proxy waits
+# for an answer, and longer at night, when nobody is waiting.
+PULL_TIMEOUT_SECONDS = 45
+NIGHTLY_TIMEOUT_SECONDS = 300
 
 # Bounds on one look, so a database with thousands of tables cannot turn a
 # page load into a large response.
@@ -58,6 +62,8 @@ MAX_CATALOG_COLUMNS = 20_000
 SAMPLE_ROWS = 5
 SAMPLE_TEXT_CHARS = 120
 MAX_COUNTED_ROWS = 1_000_000
+MAX_LISTED_VALUES = 100
+MAX_VALUE_CHARS = 255
 
 # Privileges that read. Anything else in SHOW GRANTS means the login could
 # change something.
@@ -155,12 +161,32 @@ class OutsideTable:
 
 
 @dataclass(frozen=True)
+class ForeignKey:
+    table: str
+    column: str
+    referenced_table: str
+    referenced_column: str
+
+
+@dataclass(frozen=True)
+class Join:
+    """Columns read from the row ``table`` holds under ``key``."""
+
+    table: str
+    key: str
+    # The column of the first table that holds the key.
+    column: str
+    columns: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class DatabaseOverview:
     server_version: str
     seen_as: Optional[str]
     write_access: WriteAccess
     tables: tuple[OutsideTable, ...]
     tables_truncated: bool
+    foreign_keys: tuple[ForeignKey, ...]
 
 
 @dataclass(frozen=True)
@@ -349,11 +375,14 @@ class OutsideDatabase:
         self.server_version = server_version
 
     async def _fetch(
-        self, sql: str, params: Sequence[Any] = ()
+        self,
+        sql: str,
+        params: Sequence[Any] = (),
+        timeout: int = QUERY_TIMEOUT_SECONDS,
     ) -> list[tuple[Any, ...]]:
         """Run one of this module's statements; only these ever run."""
         try:
-            async with asyncio.timeout(QUERY_TIMEOUT_SECONDS):
+            async with asyncio.timeout(timeout):
                 async with self._connection.cursor() as cursor:
                     await cursor.execute(sql, params or None)
                     return list(await cursor.fetchall())
@@ -366,16 +395,15 @@ class OutsideDatabase:
         # TIMESTAMP columns come back in the session's zone; pin it so their
         # values do not depend on how the other server is set up.
         await self._fetch("SET SESSION time_zone = '+00:00'")
+        await self._allow(QUERY_TIMEOUT_SECONDS)
+
+    async def _allow(self, seconds: int) -> None:
         # The server gives up too, rather than finishing a query whose client
         # has gone. The two products name and measure the limit differently.
         if "mariadb" in self.server_version.lower():
-            await self._fetch(
-                f"SET SESSION max_statement_time = {QUERY_TIMEOUT_SECONDS}"
-            )
+            await self._fetch(f"SET SESSION max_statement_time = {int(seconds)}")
         elif _mysql_has_execution_limit(self.server_version):
-            await self._fetch(
-                f"SET SESSION max_execution_time = {QUERY_TIMEOUT_SECONDS * 1000}"
-            )
+            await self._fetch(f"SET SESSION max_execution_time = {int(seconds) * 1000}")
 
     async def seen_as(self) -> Optional[str]:
         """The address the other server sees this connection coming from."""
@@ -435,6 +463,86 @@ class OutsideDatabase:
         )
         return tables, len(found) > MAX_TABLES
 
+    async def foreign_keys(self) -> tuple[ForeignKey, ...]:
+        """The single-column links between tables that the database declares."""
+        rows = await self._fetch(
+            "SELECT table_name, MIN(column_name), MIN(referenced_table_name),"
+            " MIN(referenced_column_name)"
+            " FROM information_schema.key_column_usage"
+            " WHERE table_schema = %s AND referenced_table_schema = %s"
+            " GROUP BY constraint_name, table_name HAVING COUNT(*) = 1"
+            " LIMIT %s",
+            [self._settings.database, self._settings.database, MAX_CATALOG_COLUMNS],
+        )
+        return tuple(ForeignKey(*(str(cell) for cell in row)) for row in rows)
+
+    async def values(
+        self, table_name: str, column_name: str
+    ) -> tuple[list[tuple[str, int]], bool]:
+        """What a column holds, most used first, and whether there is more."""
+        table = await self.table(table_name)
+        column = _column_of(table, column_name)
+        if column.sample_hidden:
+            raise OutsideDatabaseError(
+                f"{column.name} looks like a private column, so its values are "
+                "not shown."
+            )
+        name = quote_identifier(column.name)
+        rows = await self._fetch(
+            f"SELECT {name}, COUNT(*) AS used FROM {quote_identifier(table.name)}"
+            f" GROUP BY {name} ORDER BY used DESC LIMIT {MAX_LISTED_VALUES + 1}"
+        )
+        listed = [
+            (text_value(value)[:MAX_VALUE_CHARS], int(used)) for value, used in rows
+        ]
+        return listed[:MAX_LISTED_VALUES], len(listed) > MAX_LISTED_VALUES
+
+    async def rows(
+        self,
+        table_name: str,
+        columns: Mapping[str, str],
+        *,
+        join: Optional[Join] = None,
+        limit: int,
+        timeout: int = PULL_TIMEOUT_SECONDS,
+    ) -> tuple[list[dict[str, Any]], frozenset[str]]:
+        """Chosen columns of every row, and which of them MySQL keeps in UTC.
+
+        ``columns`` is ``{name to return: column}``, and ``join`` adds one
+        other table's columns by a matching key, as a LEFT JOIN: a row whose
+        match is missing is still read.
+        """
+        table = await self.table(table_name)
+        fields: list[str] = []
+        names: list[str] = []
+        utc: set[str] = set()
+
+        def choose(source: OutsideTable, alias: str, chosen: Mapping[str, str]) -> None:
+            for name, column_name in chosen.items():
+                column = _column_of(source, column_name)
+                fields.append(f"{alias}.{quote_identifier(column.name)}")
+                names.append(name)
+                if column.data_type == "timestamp":
+                    utc.add(name)
+
+        choose(table, "a", columns)
+        source = f"{quote_identifier(table.name)} AS a"
+        if join is not None:
+            other = await self.table(join.table)
+            choose(other, "b", join.columns)
+            link = quote_identifier(_column_of(table, join.column).name)
+            key = quote_identifier(_column_of(other, join.key).name)
+            source += (
+                f" LEFT JOIN {quote_identifier(other.name)} AS b"
+                f" ON a.{link} = b.{key}"
+            )
+        await self._allow(timeout)
+        found = await self._fetch(
+            f"SELECT {', '.join(fields)} FROM {source} LIMIT {int(limit)}",
+            timeout=timeout,
+        )
+        return [dict(zip(names, row, strict=True)) for row in found], frozenset(utc)
+
     async def table(self, name: str) -> OutsideTable:
         """One table by exact name, or a refusal when it is not in the list."""
         tables, _truncated = await self.tables(only=name)
@@ -489,6 +597,7 @@ class OutsideDatabase:
             write_access=await self.write_access(),
             tables=tables,
             tables_truncated=truncated,
+            foreign_keys=await self.foreign_keys(),
         )
 
 
@@ -553,6 +662,16 @@ async def check_outside_database(integration: Integration) -> str:
             "but a read-only login is safer."
         )
     return message
+
+
+def _column_of(table: OutsideTable, name: str) -> OutsideColumn:
+    for column in table.columns:
+        if column.name == name and column.readable:
+            return column
+    raise OutsideDatabaseError(
+        f"The column {name} is no longer in {table.name}, or cannot be read. "
+        "Check the mapping."
+    )
 
 
 def quote_identifier(name: str) -> str:

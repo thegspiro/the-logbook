@@ -2,9 +2,9 @@
  * MySQL Database
  *
  * A look inside another application's database, for a department running both
- * at once: how to prepare that server, which tables it has, and what each
- * column holds. Nothing read here is stored. The connection is set up on the
- * Integrations page; IT administrator only.
+ * at once: how to prepare that server, which tables it has, what each column
+ * holds, and the hours brought over from it. Looking stores nothing. The
+ * connection is set up on the Integrations page; IT administrator only.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -20,6 +20,7 @@ import type {
 } from '../../../modules/integrations/types/outsideDatabase';
 import { countOf } from '../../../utils/countOf';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { HoursSection } from './HoursSection';
 import { OutsideTableCard } from './OutsideTableCard';
 import { ServerInstructions } from './ServerInstructions';
 
@@ -68,7 +69,7 @@ const OutsideDatabasePage: React.FC = () => {
     <div className="min-h-screen max-w-5xl p-4 sm:p-6">
       <AdminPageHeader
         title="MySQL Database"
-        description="See what another application's database holds while the department runs both. The Logbook only reads it."
+        description="Bring hours over from another application while the department runs both. The Logbook only reads its database."
         className="mb-6"
       />
 
@@ -95,54 +96,57 @@ const OutsideDatabasePage: React.FC = () => {
               </Link>
             </EmptyState>
           ) : (
-            <section className="card p-4 sm:p-6" aria-labelledby="outside-look-heading">
-              <h2 id="outside-look-heading" className="text-theme-text-primary text-lg font-semibold">
-                What the other database holds
-              </h2>
-              <p className="text-theme-text-secondary mt-1 text-sm break-words">
-                {status.database} on {status.host}, as {status.username}. Looking lists the tables. Opening one shows a
-                few example values. None of it is saved in The Logbook.
-              </p>
-              <button
-                type="button"
-                className="btn-primary mt-4 inline-flex items-center gap-2"
-                disabled={looking}
-                onClick={() => void look()}
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-                {looking ? 'Looking…' : overview ? 'Look again' : 'Look inside'}
-              </button>
-
-              {lookError && (
-                <p className="alert-danger mt-4" role="alert">
-                  {lookError}
+            <>
+              <section className="card p-4 sm:p-6" aria-labelledby="outside-look-heading">
+                <h2 id="outside-look-heading" className="text-theme-text-primary text-lg font-semibold">
+                  What the other database holds
+                </h2>
+                <p className="text-theme-text-secondary mt-1 text-sm break-words">
+                  {status.database} on {status.host}, as {status.username}. Looking lists the tables. Opening one shows
+                  a few example values. None of it is saved in The Logbook.
                 </p>
-              )}
-              {note && <p className="alert-warning mt-4">{note}</p>}
+                <button
+                  type="button"
+                  className="btn-primary mt-4 inline-flex items-center gap-2"
+                  disabled={looking}
+                  onClick={() => void look()}
+                >
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                  {looking ? 'Looking…' : overview ? 'Look again' : 'Look inside'}
+                </button>
 
-              {overview && (
-                <>
-                  <p className="text-theme-text-secondary mt-4 text-sm" role="status">
-                    {overview.tables_truncated
-                      ? `The first ${countOf(overview.tables.length, 'table')}`
-                      : countOf(overview.tables.length, 'table')}{' '}
-                    found. Server version {overview.server_version}.
+                {lookError && (
+                  <p className="alert-danger mt-4" role="alert">
+                    {lookError}
                   </p>
-                  {overview.tables.length === 0 ? (
-                    <p className="text-theme-text-secondary mt-2 text-sm">
-                      This login can open the database but may not read any table in it. Grant it SELECT, then look
-                      again.
+                )}
+                {note && <p className="alert-warning mt-4">{note}</p>}
+
+                {overview && (
+                  <>
+                    <p className="text-theme-text-secondary mt-4 text-sm" role="status">
+                      {overview.tables_truncated
+                        ? `The first ${countOf(overview.tables.length, 'table')}`
+                        : countOf(overview.tables.length, 'table')}{' '}
+                      found. Server version {overview.server_version}.
                     </p>
-                  ) : (
-                    <ul className="divide-theme-surface-border border-theme-surface-border mt-3 divide-y rounded-md border">
-                      {overview.tables.map((table) => (
-                        <OutsideTableCard key={table.name} table={table} />
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </section>
+                    {overview.tables.length === 0 ? (
+                      <p className="text-theme-text-secondary mt-2 text-sm">
+                        This login can open the database but may not read any table in it. Grant it SELECT, then look
+                        again.
+                      </p>
+                    ) : (
+                      <ul className="divide-theme-surface-border border-theme-surface-border mt-3 divide-y rounded-md border">
+                        {overview.tables.map((table) => (
+                          <OutsideTableCard key={table.name} table={table} />
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </section>
+              <HoursSection overview={overview} looking={looking} onLook={() => void look()} />
+            </>
           )}
         </div>
       )}

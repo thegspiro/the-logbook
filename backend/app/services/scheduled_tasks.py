@@ -171,6 +171,7 @@ Recommended crontab (add to host or container cron):
 
 # Hourly at :35 — read linked Zeffy campaigns' payments into donations, event revenue and dues
 35 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=zeffy_payment_sync
+40 3 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=outside_database_pull
 
 # Daily at 8:10 AM — remind budget-line owners before a draft year's request deadline
 10 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=budget_request_reminders
@@ -820,6 +821,12 @@ SCHEDULE = {
         "frequency": "hourly",
         "recommended_time": "every hour at :35",
         "cron": "35 * * * *",
+    },
+    "outside_database_pull": {
+        "description": "Bring new hours over from the other application's MySQL database, for departments that turned nightly pulls on",
+        "frequency": "daily",
+        "recommended_time": "03:40",
+        "cron": "40 3 * * *",
     },
     "inventory_low_stock_alerts": {
         "description": "Email inventory officers when another item falls to its reorder point, and weekly while any are at or below it",
@@ -6757,6 +6764,126 @@ async def run_paypal_capture_backfill(db: AsyncSession) -> Dict[str, Any]:
     }
 
 
+async def run_outside_database_pull(db: AsyncSession) -> Dict[str, Any]:
+    """Nightly pull from another application's database. Daily.
+
+    Only for a department that turned it on, which takes having reviewed and
+    committed a first pull. Each is isolated: a server that does not answer is
+    recorded on that department's integration and the next one still runs. Safe
+    to run twice; see ``app/services/outside_hours_service.py``.
+    """
+    from app.models.integration import Integration
+    from app.models.outside_database import OutsideDatabasePull
+    from app.services.integration_health import record_integration_run
+    from app.services.integration_services.outside_database import (
+        MYSQL_DATABASE_TYPE,
+        NIGHTLY_TIMEOUT_SECONDS,
+        OutsideDatabaseError,
+        connection_settings,
+    )
+    from app.services.outside_hours_service import OutsideHoursService
+
+    result = await db.execute(
+        select(Integration.id, Integration.organization_id)
+        .join(Organization, Organization.id == Integration.organization_id)
+        .join(
+            OutsideDatabasePull,
+            OutsideDatabasePull.organization_id == Integration.organization_id,
+        )
+        .where(
+            Integration.integration_type == MYSQL_DATABASE_TYPE,
+            Integration.enabled.is_(True),
+            Integration.status == "connected",
+            Organization.active.isnot(False),
+            OutsideDatabasePull.nightly.is_(True),
+        )
+        .distinct()
+    )
+    targets = [(str(i), str(org)) for i, org in result.all()]
+
+    async def find(integration_id: str, org_id: str) -> Optional[Integration]:
+        found: Optional[Integration] = (
+            await db.execute(
+                select(Integration).where(
+                    Integration.id == integration_id,
+                    Integration.organization_id == org_id,
+                )
+            )
+        ).scalar_one_or_none()
+        return found
+
+    pulled = 0
+    failed = 0
+    imported = 0
+    for integration_id, org_id in targets:
+        started = time.monotonic()
+        service = OutsideHoursService(db)
+        try:
+            integration = await find(integration_id, org_id)
+            if integration is None:
+                continue
+            counts = await service.run_nightly(
+                org_id, connection_settings(integration), NIGHTLY_TIMEOUT_SECONDS
+            )
+            if counts is None:
+                continue
+            integration = await find(integration_id, org_id)
+            if integration is not None:
+                await record_integration_run(
+                    db,
+                    integration,
+                    operation="outside_database_pull",
+                    trigger="scheduled",
+                    success=True,
+                    summary=counts,
+                    started_monotonic=started,
+                    mark_synced=True,
+                )
+            await db.commit()
+            imported += counts["imported"]
+            pulled += 1
+        except Exception as e:
+            await db.rollback()
+            failed += 1
+            logger.opt(exception=True).warning(
+                "Outside database pull failed for org {}", org_id
+            )
+            await persist_task_error_log(org_id, "Outside database pull", e)
+            try:
+                await service.record_failure(
+                    org_id,
+                    (
+                        str(e)
+                        if isinstance(e, OutsideDatabaseError)
+                        else "The nightly pull stopped on an unexpected error."
+                    ),
+                )
+                integration = await find(integration_id, org_id)
+                if integration is not None:
+                    await record_integration_run(
+                        db,
+                        integration,
+                        operation="outside_database_pull",
+                        trigger="scheduled",
+                        success=False,
+                        error=e,
+                        started_monotonic=started,
+                    )
+                await db.commit()
+            except Exception:
+                await db.rollback()
+                logger.opt(exception=True).warning(
+                    "Could not record the outside database failure for org {}", org_id
+                )
+
+    return {
+        "task": "outside_database_pull",
+        "departments_pulled": pulled,
+        "departments_failed": failed,
+        "rows_imported": imported,
+    }
+
+
 async def run_zeffy_payment_sync(db: AsyncSession) -> Dict[str, Any]:
     """Read linked Zeffy campaigns' payments into the Logbook. Hourly.
 
@@ -10381,6 +10508,7 @@ TASK_RUNNERS = {
     "storefront_payment_reminders": run_storefront_payment_reminders,
     "paypal_capture_backfill": run_paypal_capture_backfill,
     "zeffy_payment_sync": run_zeffy_payment_sync,
+    "outside_database_pull": run_outside_database_pull,
     "inventory_low_stock_alerts": run_inventory_low_stock_alerts,
     "inventory_overdue_alerts": run_inventory_overdue_alerts,
     "inventory_audit_digest": run_inventory_audit_digest,
@@ -10538,6 +10666,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "storefront_payment_reminders": 86400,
     "paypal_capture_backfill": 86400,
     "zeffy_payment_sync": 3600,
+    "outside_database_pull": 86400,
     "compliance_auto_reports": 86400,
     # Daily; idempotent per (requirement, deadline, offset) and per unmet set
     # through a sent-log (compliance_member_notices).

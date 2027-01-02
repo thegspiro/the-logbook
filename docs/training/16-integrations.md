@@ -1459,8 +1459,8 @@ appears in the member's training records, and administrative hours in their
 
 For a department that runs The Logbook and another application at the same time
 while it moves over. The Logbook connects to the other application's MySQL (or
-MariaDB) database and shows what is in it. It only reads. Nothing is written to
-the other application, and looking saves nothing in The Logbook.
+MariaDB) database, shows what is in it, and brings its hours over. It only reads. Nothing
+is written to the other application, and looking saves nothing in The Logbook.
 
 **Who can do this:** connecting needs **Manage integrations**. Opening the page
 needs the historical import permission, which only the IT Manager has by
@@ -1526,6 +1526,51 @@ Each look is recorded in the audit log.
 | The certificate does not name the server      | Choose **Check the certificate only** and paste `ca.pem`                                                                                                           |
 | Does not offer an encrypted connection        | Turn on TLS for MySQL on that server                                                                                                                               |
 | Is a private network address                  | The server is in your building or on a VPN. Whoever runs The Logbook's server can allow that with the `OUTSIDE_DATABASE_ALLOW_PRIVATE_ADDRESS` environment setting |
+
+### Bringing hours over
+
+Press **Look inside**, then fill in **Hours** below the list of tables. Some
+choices are already made, guessed from the names in the other database. Check
+each one.
+
+1. **Name the other application.** The name appears on every import it makes and
+   cannot change once hours have come over.
+2. **Choose the table that holds the hours, and its row ID.** The ID keeps a row
+   from coming over twice.
+3. **Say who worked.** Most applications store a member's ID on each row and keep
+   the names in another table, so choose both. Members are matched by membership
+   number, then email, then name.
+4. **Say when.** Choose the start and end, or a date and a number of hours. Many
+   applications store UTC; the preview shows whether the times look right.
+5. **Say what kind of hours they are.** If a column names the activity, each
+   activity is listed with how many rows have it. Mark each one **Shift**, **On
+   call**, **Training**, **Administrative** or **Leave out**. One you do not
+   answer stays behind, and the page tells you about it.
+6. **Enter a unit for shifts** if the other application does not record one. The
+   Logbook files every shift under a unit, such as Station 1.
+7. Press **Preview**. It says how many rows would come over, what would be left
+   out and why, and shows the latest rows. Nothing is saved yet.
+8. Press **Save and bring over for review**. The
+   [historical import](#historical-data-import) opens with those rows. Review and
+   commit it as you would a file. Members' records change only then.
+
+**Check for new hours** brings over whatever was added since. Rows that came over
+before are left out.
+
+### Every night
+
+After you have imported the first hours, turn on **Bring new hours over every
+night**. Each night, kinds of hours you have already imported from there are
+added on their own. Anything that needs a decision waits for you in one import:
+a member The Logbook does not recognize, a unit it has not seen, or a kind of
+hours you have not imported before. **Review the import** opens it.
+
+- What a nightly pull adds is recorded in the name of the person who turned it
+  on. If that person leaves or loses the permission, nightly pulls stop and the
+  page says so.
+- Changing the set-up turns nightly pulls off until you turn them on again.
+- If a row changes or disappears in the other application after it was imported,
+  The Logbook keeps what it has. The page counts those rows.
 
 ---
 

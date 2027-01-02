@@ -53,6 +53,7 @@ const OPERATION_LABEL: Record<string, string> = {
   calendar_sync: 'Calendar sync',
   calendar_connect: 'Calendar connection',
   zeffy_payment_sync: 'Zeffy payment sync',
+  outside_database_pull: 'Nightly hours pull',
   weather_poll: 'Weather alert check',
   salesforce_sync: 'Salesforce sync',
   salesforce_push_members: 'Push members',

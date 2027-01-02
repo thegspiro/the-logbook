@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**491 tables · 7458 columns · 1632 foreign keys**
+**493 tables · 7479 columns · 1638 foreign keys**
 
 ---
 
@@ -766,6 +766,15 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`outreach_goals`](#outreach_goals) | `OutreachGoal` | 9 |  |
+
+### Outside_Database
+
+<sub>`app/models/outside_database.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`outside_database_pulls`](#outside_database_pulls) | `OutsideDatabasePull` | 14 | How one kind of record is read from the other database. |
+| [`outside_source_rows`](#outside_source_rows) | `OutsideSourceRow` | 7 | One row of the other database, as it was when it was pulled. |
 
 ### Passkey
 
@@ -11880,6 +11889,60 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - UNIQUE `uq_outreach_goals_measure` (`organization_id`, `year`, `measure_id`)
 - UNIQUE `uq_outreach_goals_metric` (`organization_id`, `year`, `outreach_metric`)
 
+## Outside_Database
+
+### `outside_database_pulls`
+
+**OutsideDatabasePull** · `app/models/outside_database.py`
+
+> How one kind of record is read from the other database.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `kind` | VARCHAR(20) | no |  |  |  |
+| `source_system` | VARCHAR(100) | no |  |  |  |
+| `mapping` | JSON | no |  |  |  |
+| `hashed_under` | VARCHAR(64) | yes |  |  |  |
+| `nightly` | BOOL | no |  | `0` |  |
+| `nightly_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `last_run_at` | DATETIME | yes |  |  |  |
+| `last_result` | JSON | yes |  |  |  |
+| `last_error` | TEXT | yes |  |  |  |
+| `last_import_id` | VARCHAR(36) | yes | FK |  | → `historical_imports.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_outside_database_pulls_org_kind` (`organization_id`, `kind`)
+
+### `outside_source_rows`
+
+**OutsideSourceRow** · `app/models/outside_database.py`
+
+> One row of the other database, as it was when it was pulled. The ledger says a row was imported; this says what it held then, so a later pull can tell a row that changed from one that did not.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `pull_id` | VARCHAR(36) | no | FK |  | → `outside_database_pulls.id` ON DELETE CASCADE |
+| `source_id` | VARCHAR(100) | no |  |  |  |
+| `content_hash` | VARCHAR(64) | no |  |  |  |
+| `historical_import_id` | VARCHAR(36) | yes | FK, IDX |  | → `historical_imports.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_outside_source_rows_import` (`historical_import_id`)
+- `ix_outside_source_rows_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_outside_source_rows_pull_id` (`pull_id`, `source_id`)
+
 ## Passkey
 
 ### `user_passkeys`
@@ -16438,7 +16501,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (574 references)
+### → `users` (575 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16836,6 +16899,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `organization_officers` | `user_id` | SET NULL | yes |
 | `organization_qualifications` | `created_by` | SET NULL | yes |
 | `outreach_goals` | `created_by` | SET NULL | yes |
+| `outside_database_pulls` | `nightly_by` | SET NULL | yes |
 | `password_history` | `user_id` | CASCADE | no |
 | `pledges` | `created_by` | RESTRICT | yes |
 | `program_enrollments` | `enrolled_by` | SET NULL | yes |
@@ -17017,7 +17081,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (395 references)
+### → `organizations` (397 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17294,6 +17358,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `organization_officers` | `organization_id` | CASCADE | no |
 | `organization_qualifications` | `organization_id` | CASCADE | no |
 | `outreach_goals` | `organization_id` | CASCADE | no |
+| `outside_database_pulls` | `organization_id` | CASCADE | no |
+| `outside_source_rows` | `organization_id` | CASCADE | no |
 | `pending_file_deletions` | `organization_id` | CASCADE | no |
 | `pledges` | `organization_id` | CASCADE | no |
 | `positions` | `organization_id` | CASCADE | no |
@@ -17844,6 +17910,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_site_settings` | `join_form_id` | SET NULL | yes |
 | `public_site_settings` | `program_request_form_id` | SET NULL | yes |
 
+### → `historical_imports` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `historical_import_rows` | `import_id` | CASCADE | no |
+| `historical_staffing_files` | `historical_import_id` | CASCADE | no |
+| `imported_signup_reviews` | `historical_import_id` | SET NULL | yes |
+| `imported_source_records` | `historical_import_id` | SET NULL | yes |
+| `outside_database_pulls` | `last_import_id` | SET NULL | yes |
+| `outside_source_rows` | `historical_import_id` | SET NULL | yes |
+| `shift_history_imports` | `historical_import_id` | SET NULL | yes |
+
 ### → `history_documents` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -18007,16 +18085,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `evaluation_parts` | `evaluation_id` | CASCADE | no |
 | `evaluation_signatures` | `evaluation_id` | CASCADE | no |
 | `evaluation_steps` | `evaluation_id` | CASCADE | no |
-
-### → `historical_imports` (5 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `historical_import_rows` | `import_id` | CASCADE | no |
-| `historical_staffing_files` | `historical_import_id` | CASCADE | no |
-| `imported_signup_reviews` | `historical_import_id` | SET NULL | yes |
-| `imported_source_records` | `historical_import_id` | SET NULL | yes |
-| `shift_history_imports` | `historical_import_id` | SET NULL | yes |
 
 ### → `history_apparatus` (5 references)
 
@@ -18879,6 +18947,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `org_call_responses` | `call_id` | CASCADE | no |
+
+### → `outside_database_pulls` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `outside_source_rows` | `pull_id` | CASCADE | no |
 
 ### → `pledges` (1 references)
 

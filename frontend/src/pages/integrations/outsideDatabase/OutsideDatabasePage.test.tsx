@@ -7,12 +7,14 @@ import type { OutsideDatabaseOverview, OutsideTable } from '../../../modules/int
 const getStatus = vi.fn();
 const look = vi.fn();
 const lookAtTable = vi.fn();
+const getHours = vi.fn();
 
 vi.mock('../../../modules/integrations/services/outsideDatabaseApi', () => ({
   outsideDatabaseService: {
     getStatus: (...args: unknown[]) => getStatus(...args) as unknown,
     look: (...args: unknown[]) => look(...args) as unknown,
     lookAtTable: (...args: unknown[]) => lookAtTable(...args) as unknown,
+    getHours: (...args: unknown[]) => getHours(...args) as unknown,
   },
 }));
 
@@ -48,6 +50,7 @@ const overview: OutsideDatabaseOverview = {
   write_access: 'none',
   tables: [members],
   tables_truncated: false,
+  suggested_hours: null,
 };
 
 describe('OutsideDatabasePage', () => {
@@ -55,6 +58,8 @@ describe('OutsideDatabasePage', () => {
     getStatus.mockReset();
     look.mockReset();
     lookAtTable.mockReset();
+    getHours.mockReset();
+    getHours.mockResolvedValue({ pull: null });
     getStatus.mockResolvedValue({
       connected: true,
       host: 'db.example.org',

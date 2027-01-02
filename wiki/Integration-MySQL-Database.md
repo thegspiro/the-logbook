@@ -11,10 +11,10 @@ This page covers how it works.
 
 ## Access
 
-| Action                         | Permission                                                     |
-| ------------------------------ | -------------------------------------------------------------- |
-| Connect, change, disconnect    | `integrations.manage`, and entering your own password again    |
-| Open the page, look at a table | `integrations.historical_import` (IT Manager only, by default) |
+| Action                                           | Permission                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------- |
+| Connect, change, disconnect                      | `integrations.manage`, and entering your own password again    |
+| Open the page, look at a table, bring hours over | `integrations.historical_import` (IT Manager only, by default) |
 
 ## How the connection is made
 
@@ -32,14 +32,38 @@ This page covers how it works.
 - **The password** is stored encrypted, never returned by the API, and has to
   be entered again when the server address, port or username changes.
 - **Limits:** 15 seconds to connect, 30 seconds for each query, 300 tables,
-  5 example rows.
+  5 example rows, 45 seconds and 200,000 rows for one pull of hours (300
+  seconds at night).
+
+## Hours
+
+- **The set-up** (`outside_database_pulls`) says which columns hold the member,
+  the times and the activity. `outside_hours_mapping.py` turns each row into the
+  same shape whatever the other application calls its columns.
+- **A pull is a historical import.** New rows go into an ordinary import, so the
+  review, commit and undo are the ones a file has.
+- **A row comes over once.** Its ID is kept in `outside_source_rows` when it is
+  pulled and in `imported_source_records` when it is imported. Discarding an
+  import lets its rows be pulled again.
+- **Nightly** (`outside_database_pull`, 03:40) commits only kinds of hours a
+  person has already committed from this database, and only when nothing needs a
+  decision. The rest waits, and the next night's rows join it in one import.
+- **Changes there are counted, not applied.** A fingerprint of each row tells a
+  pull which imported rows differ or are gone. A member's new name or email is
+  not a change to their hours.
 
 ## API
 
 Mounted at `/api/v1/integrations/outside-database`:
 
-| Route              | What it does                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------ |
-| `GET /`            | Whether a connection is set up, and to which server                                              |
-| `POST /look`       | Tables and columns, the address the other server sees, and whether the login can write           |
-| `POST /look/table` | One table's row count and first rows (audited as `integration.outside_table_viewed`; not stored) |
+| Route                 | What it does                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /`               | Whether a connection is set up, and to which server                                              |
+| `POST /look`          | Tables and columns, the address the other server sees, and whether the login can write           |
+| `POST /look/table`    | One table's row count and first rows (audited as `integration.outside_table_viewed`; not stored) |
+| `POST /look/values`   | What one column holds, most used first (audited the same way)                                    |
+| `GET /hours`          | How hours are read, and how the last pull went                                                   |
+| `POST /hours/preview` | What a pull would bring over; stores nothing                                                     |
+| `PUT /hours`          | Save the set-up; a change turns nightly pulls off                                                |
+| `POST /hours/pull`    | Put the new rows in an import to review                                                          |
+| `PUT /hours/nightly`  | Turn nightly pulls on or off                                                                     |

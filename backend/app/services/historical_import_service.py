@@ -281,16 +281,42 @@ class HistoricalImportService:
         timezone_name: Optional[str],
     ) -> HistoricalImport:
         headers, rows = read_csv(text)
+        record = await self.stage(
+            organization_id,
+            created_by,
+            filename,
+            headers,
+            rows,
+            source_system,
+            timezone_name,
+        )
+        await self.db.commit()
+        await self.db.refresh(record)
+        return record
+
+    async def stage(
+        self,
+        organization_id: str,
+        created_by: str,
+        filename: str,
+        headers: List[str],
+        rows: List[Tuple[int, Dict[str, str]]],
+        source_system: str,
+        timezone_name: Optional[str],
+        settings: Optional[engine.Settings] = None,
+    ) -> HistoricalImport:
+        """Store rows already read, without committing.
+
+        An uploaded file arrives here through ``create``; rows read from
+        another application's database come straight here, so that what was
+        pulled is remembered in the same transaction as the import.
+        ``settings`` says what each column is when the caller knows, rather
+        than guessing from the headers.
+        """
         system = _clean_source_system(source_system)
         tz_name = await self._file_timezone(organization_id, timezone_name)
-        column_mapping = engine.detect_column_mapping(headers)
-        taken = list(column_mapping.values())
-        hour_columns = engine.detect_hour_columns(headers, taken)
-        call_columns = engine.detect_call_columns(
-            headers,
-            await self.shift_imports.call_type_options(organization_id),
-            taken + list(hour_columns),
-        )
+        if settings is None:
+            settings = await self._detect_settings(organization_id, headers)
         record = HistoricalImport(
             id=generate_uuid(),
             organization_id=str(organization_id),
@@ -299,9 +325,9 @@ class HistoricalImportService:
             source_system=system,
             timezone=tz_name,
             headers=headers,
-            column_mapping=column_mapping,
-            hour_columns=hour_columns,
-            call_columns=call_columns,
+            column_mapping=dict(settings.column_mapping),
+            hour_columns=dict(settings.hour_columns),
+            call_columns=dict(settings.call_columns),
             row_count=len(rows),
             created_by=str(created_by),
         )
@@ -327,9 +353,23 @@ class HistoricalImportService:
                 for line_number, row in rows[start : start + _INSERT_CHUNK]
             )
             await self.db.flush()
-        await self.db.commit()
-        await self.db.refresh(record)
         return record
+
+    async def _detect_settings(
+        self, organization_id: str, headers: List[str]
+    ) -> engine.Settings:
+        column_mapping = engine.detect_column_mapping(headers)
+        taken = list(column_mapping.values())
+        hour_columns = engine.detect_hour_columns(headers, taken)
+        return engine.Settings(
+            column_mapping=column_mapping,
+            hour_columns=hour_columns,
+            call_columns=engine.detect_call_columns(
+                headers,
+                await self.shift_imports.call_type_options(organization_id),
+                taken + list(hour_columns),
+            ),
+        )
 
     async def list_imports(self, organization_id: str) -> List[HistoricalImport]:
         result = await self.db.execute(
