@@ -643,6 +643,9 @@ DELETE /event-requests/email-templates/{id}           # Delete
   and Scheduling role slots always report `required` (0 for an optional role),
   `essential_total` / `essential_filled` count required seats only, and the
   seat board marks a role's seats past the required number not `essential`.
+  `PATCH /events/{id}/staffing` and `PATCH /event-requests/{id}/staffing`
+  (`events.manage`) change it on an open sheet: `{roles: [{role, required}]}`,
+  0 for optional, a role left out unchanged.
 - **Essential apparatus seats** _(2026-11-23, migration `bbb6eac6ae34`)_.
   `is_essential` on `apparatus_event_template_seats` and
   `event_apparatus_seats`, NOT NULL, server default true, so every existing

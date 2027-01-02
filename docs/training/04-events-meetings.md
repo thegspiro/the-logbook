@@ -5172,8 +5172,10 @@ hours.
    with more than one person, choose how many of them are required
    _(2027-01-02)_: ask for three tour guides and pick **2 of 3 required**, and
    the event counts as staffed at two while the third spot stays open to
-   anyone who wants it. Choose this before you open signups; an open sheet
-   keeps the numbers it was opened with.
+   anyone who wants it. Once signups are open, **Change how many are
+   required** on the card does the same, and can make a role optional; nobody
+   already signed up is affected. For an event that came from a public
+   request, the button is on the request.
 3. Select **Open signups**.
 
 You can also set the roles when you create the event _(2026-12-11)_: **Create

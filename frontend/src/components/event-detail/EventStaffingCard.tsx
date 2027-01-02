@@ -24,6 +24,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatShortDateTime } from '../../utils/dateFormatting';
 import type { EventStaffing, OutreachEventTypeConfig, OutreachRole, StaffingRoleNeed } from '../../types/event';
 import VolunteerSeatBoard from './VolunteerSeatBoard';
+import OpenSheetRequired from '../staffing/OpenSheetRequired';
 import { StaffingRolesEditor } from '../staffing/StaffingRolesEditor';
 import { asArray } from '../../utils/asArray';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -51,6 +52,8 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
   // the starting rows below can follow whatever loads last.
   const [editedNeeds, setNeeds] = useState<StaffingRoleNeed[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // The seat board reads its own copy of the sheet; a new key has it read again.
+  const [boardVersion, setBoardVersion] = useState(0);
   const [showCall, setShowCall] = useState(false);
   const [callMessage, setCallMessage] = useState('');
   const [callAudience, setCallAudience] = useState<MemberAudienceChoice>(EMPTY_AUDIENCE);
@@ -154,7 +157,16 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
       )}
       {staffing?.shift_id ? (
         <div className="space-y-3">
-          <VolunteerSeatBoard eventId={eventId} isPast={isPast} onChanged={load} />
+          <VolunteerSeatBoard key={boardVersion} eventId={eventId} isPast={isPast} onChanged={load} />
+          {!staffing.request_id && !isPast && (
+            <OpenSheetRequired
+              roles={staffing.roles}
+              onSave={async (changed) => {
+                setStaffing(await eventService.setRequiredSeats(eventId, changed));
+                setBoardVersion((version) => version + 1);
+              }}
+            />
+          )}
           {!staffing.request_id && (!atStation || staffing.volunteer_call_sent_at) && (
             <div className="border-theme-surface-border space-y-3 border-t pt-3">
               <div className="flex flex-wrap items-center gap-3">

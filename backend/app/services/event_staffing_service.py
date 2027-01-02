@@ -36,6 +36,7 @@ from app.services.event_request_service import (
     note_sheet_moved,
     outreach_timezone,
     roles_still_needed,
+    set_required_seats,
     staffing_counts_by_request,
     validate_staffing_roles,
     volunteer_call_message,
@@ -357,6 +358,28 @@ async def open_event_staffing(
     event.staffing_shift_id = shift_id
     event.staffing_roles = roles
     return None
+
+
+async def set_event_required_seats(
+    db: AsyncSession,
+    event: Event,
+    org: Optional[Organization],
+    required: dict[str, int],
+) -> list[dict[str, Any]]:
+    """Change how many people this event's own open sheet requires.
+
+    Raises ``ValueError`` when the sheet is a request's, where its staffing is
+    kept, and for everything ``set_required_seats`` refuses.
+    """
+    locked = await _lock_event(db, str(event.id), str(event.organization_id))
+    if locked is None:
+        raise ValueError("Event not found")
+    if await linked_request(db, locked) is not None:
+        raise ValueError(
+            "This event came from a public request. Change how many people "
+            "are required from the request, where its staffing is kept."
+        )
+    return await set_required_seats(db, locked, org, required)
 
 
 async def _lock_event(

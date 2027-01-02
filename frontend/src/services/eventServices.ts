@@ -367,6 +367,15 @@ export const eventService = {
     return response.data;
   },
 
+  /** Change how many people an open signup sheet requires in each role; 0 makes one optional (events.manage). */
+  async setRequiredSeats(
+    eventId: string,
+    roles: import('../types/event').StaffingRoleRequired[]
+  ): Promise<import('../types/event').EventStaffing> {
+    const response = await api.patch<import('../types/event').EventStaffing>(`/events/${eventId}/staffing`, { roles });
+    return response.data;
+  },
+
   /** Email the chosen members asking for help with an event's own signup sheet (events.manage). */
   async sendVolunteerCall(
     eventId: string,
@@ -1070,6 +1079,18 @@ export const eventRequestService = {
     );
     return response.data;
   },
+  /** Change how many people an open signup sheet requires in each role; 0 makes one optional (events.manage). */
+  async setRequiredSeats(
+    requestId: string,
+    roles: import('../types/event').StaffingRoleRequired[]
+  ): Promise<import('../types/event').EventRequestStaffing> {
+    const response = await api.patch<import('../types/event').EventRequestStaffing>(
+      `/event-requests/${requestId}/staffing`,
+      { roles }
+    );
+    return response.data;
+  },
+
   /** Email the requester their status link, because the organizer chose to (events.manage). */
   async emailStatusLink(
     requestId: string,

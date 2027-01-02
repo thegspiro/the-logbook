@@ -2459,8 +2459,9 @@ event type is not on it.
   for more than one person has a menu beside its tick: **All 3 required**, or
   fewer, such as **2 of 3 required**. The event counts as staffed at that
   number, the roles-still-open reminder stops there, and the remaining spots
-  show as **Optional position** and can still be taken. Set it before the sheet
-  opens, on the event, a template, a request or a type's preset.
+  show as **Optional position** and can still be taken. Set it on the event, a
+  template, a request or a type's preset. On a sheet already open, **Change how
+  many are required** changes it without touching anyone signed up.
 - **In Scheduling, a sheet is named by its event** _(2026-11-24)_ — with a
   **Community outreach** tag, each seat by its role, and its time credited as
   outreach hours through the event rather than shift hours. See

@@ -61,6 +61,7 @@ import type {
   StaffingRoleNeed,
 } from '../types/event';
 import type { ApparatusConflict } from '../types/apparatusEvent';
+import OpenSheetRequired from '../components/staffing/OpenSheetRequired';
 import { initialRoleNeeds, staffingNeedsInvalid, stillRequired } from '../utils/outreachRoles';
 import { useTimezone } from '../hooks/useTimezone';
 import { useRanks } from '../hooks/useRanks';
@@ -1454,6 +1455,15 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                                 </li>
                               ))}
                           </ul>
+                        )}
+                        {!eventHasPassed(detail) && (
+                          <OpenSheetRequired
+                            key={detail.id}
+                            roles={staffing.roles}
+                            onSave={async (changed) =>
+                              setStaffing(await eventRequestService.setRequiredSeats(detail.id, changed))
+                            }
+                          />
                         )}
                         {staffing.volunteers.length === 0 ? (
                           <p className="text-theme-text-muted text-sm">

@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.api.v1.endpoints.events import (
+    change_event_required_seats,
     get_event_staffing_sheet,
     open_event_staffing_sheet,
 )
@@ -34,7 +35,7 @@ from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, User, UserStatus
 from app.schemas.event import EventUpdate
-from app.schemas.event_request import EventRequestStaffingCreate
+from app.schemas.event_request import EventRequestStaffingCreate, StaffingRequiredUpdate
 from app.services.event_request_service import resolve_outreach_signup_role
 from app.services.event_service import EventService
 from tests.clock_support import reread_each_test
@@ -105,6 +106,20 @@ async def _open(db, officer, event, *pairs):
         return await open_event_staffing_sheet(
             event_id=uuid.UUID(event.id),
             data=_roles(*pairs),
+            db=db,
+            current_user=officer,
+        )
+
+
+async def _require(db, officer, event, **required):
+    with patch(
+        "app.api.v1.endpoints.events.log_audit_event", AsyncMock(return_value=None)
+    ):
+        return await change_event_required_seats(
+            event_id=uuid.UUID(event.id),
+            data=StaffingRequiredUpdate(
+                roles=[{"role": r, "required": n} for r, n in required.items()]
+            ),
             db=db,
             current_user=officer,
         )
@@ -795,6 +810,105 @@ class TestTheSeatBoard:
             seen.append((state["essential_filled"], state["essential_total"]))
         assert seen == [(1, 3), (2, 3), (2, 3)]
         assert state["roles"][0]["required"] == 2
+
+    async def test_an_open_sheet_can_require_fewer(self, db_session):
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        await _open(db_session, officer, event, ("tour_guide", 3), ("educator", 1))
+
+        state = await _require(db_session, officer, event, tour_guide=2)
+        assert [(r["role"], r["total"], r["required"]) for r in state["roles"]] == [
+            ("tour_guide", 3, 2),
+            # Not named, so not changed.
+            ("educator", 1, 1),
+        ]
+        assert state["slots_total"] == 4
+
+        state = await _require(db_session, officer, event, tour_guide=3, educator=0)
+        assert [(r["required"], r["essential"]) for r in state["roles"]] == [
+            (3, True),
+            (0, False),
+        ]
+        await db_session.refresh(event)
+        assert event.staffing_roles == [
+            {"role": "tour_guide", "count": 3, "essential": True},
+            {"role": "educator", "count": 1, "essential": False},
+        ]
+
+    @pytest.mark.parametrize(
+        ("required", "reason"),
+        [
+            ({"tour_guide": 4}, "3 seats, so 4 cannot be required"),
+            ({"greeter": 1}, "Not on this signup sheet"),
+        ],
+    )
+    async def test_a_number_the_sheet_cannot_hold_is_refused(
+        self, db_session, required, reason
+    ):
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        await _open(db_session, officer, event, ("tour_guide", 3))
+        with pytest.raises(HTTPException) as refused:
+            await _require(db_session, officer, event, **required)
+        assert refused.value.status_code == 400
+        assert reason in refused.value.detail
+
+    async def test_an_event_with_no_open_sheet_has_nothing_to_change(self, db_session):
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        with pytest.raises(HTTPException) as refused:
+            await _require(db_session, officer, event, tour_guide=1)
+        assert refused.value.detail == "Volunteer signups are not open."
+
+    async def test_another_departments_sheet_is_not_found(self, db_session):
+        org, officer = await _dept(db_session)
+        _, outsider = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        await _open(db_session, officer, event, ("tour_guide", 3))
+        with pytest.raises(HTTPException) as refused:
+            await _require(db_session, outsider, event, tour_guide=1)
+        assert refused.value.status_code == 404
+
+    async def test_a_requests_sheet_is_changed_from_the_request(self, db_session):
+        from app.api.v1.endpoints.event_requests import change_request_required_seats
+        from app.services.event_request_service import open_staffing_shift
+
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        request = EventRequest(
+            organization_id=org.id,
+            contact_name="Pat Lee",
+            contact_email="pat@example.test",
+            outreach_type="station_tour",
+            description="Daisy troop visit",
+            status=EventRequestStatus.SCHEDULED,
+            event_date=START,
+            event_id=event.id,
+        )
+        db_session.add(request)
+        await db_session.flush()
+        shift, error = await open_staffing_shift(
+            db_session,
+            request,
+            org,
+            [{"role": "tour_guide", "count": 3}],
+            officer.id,
+        )
+        assert error is None, error
+        assert shift is not None
+
+        state = await change_request_required_seats(
+            request_id=str(request.id),
+            data=StaffingRequiredUpdate(roles=[{"role": "tour_guide", "required": 2}]),
+            db=db_session,
+            current_user=officer,
+        )
+        assert (state.essential_total, state.slots_total) == (2, 3)
+
+        # Last: the refusal rolls back, which expires the rows above.
+        with pytest.raises(HTTPException) as refused:
+            await _require(db_session, officer, event, tour_guide=2)
+        assert "from the request" in refused.value.detail
 
     async def test_it_says_when_members_can_no_longer_sign_up(self, db_session):
         org, officer = await _dept(db_session)

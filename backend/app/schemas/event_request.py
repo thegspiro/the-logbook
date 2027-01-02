@@ -308,6 +308,23 @@ class EventRequestStaffingCreate(BaseModel):
     notes: Optional[str] = Field(None, max_length=500)
 
 
+class StaffingRoleRequired(BaseModel):
+    """How many of one role's seats must be filled; 0 makes the role optional."""
+
+    role: str = Field(..., min_length=1, max_length=100)
+    required: int = Field(..., ge=0, le=50)
+
+
+class StaffingRequiredUpdate(BaseModel):
+    """Change how many people an open signup sheet requires, role by role.
+
+    A role left out keeps its number. The seats themselves are not editable
+    here: members may already hold them.
+    """
+
+    roles: List[StaffingRoleRequired] = Field(..., min_length=1, max_length=50)
+
+
 class EventRequestVolunteerSignup(UTCResponseBase):
     """One member who has signed up to cover an outreach event."""
 
