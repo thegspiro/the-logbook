@@ -156,7 +156,7 @@ class PullRequestsReplacePerJob(unittest.TestCase):
         assert "frontend-e2e-safari" in problems[0]
 
     def test_group_without_the_matrix_index_is_reported(self):
-        # The three Safari shards would cancel one another.
+        # The Safari shards would cancel one another.
         wf = concurrent_workflow(["frontend-e2e-safari"])
         conc = wf["jobs"]["frontend-e2e-safari"]["concurrency"]
         conc["group"] = conc["group"].replace("-${{ strategy.job-index }}", "")
