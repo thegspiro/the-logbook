@@ -491,6 +491,35 @@ Not notifying the owner this tend: the substance is unchanged from the
 the last notice (~3 hours) is far short of the ~23-hour silence that
 justified repeating it then.
 
+**Watchdog tend (2027-01-02, ~00:47 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: `gh api -X GET
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` returned 3 PRs
+open repo-wide, and PR #5966 remains the only one whose head branch starts
+with `claude/security-review-` (the other two, #5982 and #5983, are
+unrelated feature PRs outside this rotation's scope). Head is still
+`51ccacb61f` — the ~23:42 tend's own commit recording itself — no further
+commits have landed in the roughly hour since. `mergeable: true`,
+`mergeable_state: clean`; all 25 check-runs on this head are `success` or
+correctly `skipped` (`CI Success: success`, confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/commits/51ccacb61ff6.../check-runs`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still
+shows the same 3 Codex comments, last at 21:48:45 UTC on 2026-12-31 —
+nothing new. `python3 scripts/validate_migrations.py --strict` showed a
+single head (`c3a86e19f4d2`) — no forked chain. Nothing here differs from
+the ~23:42 tend, so per that tend's own reasoning and the skill's own
+"don't retry the call in a loop" guidance, auto-merge was not
+re-attempted — the denial on record from the ~21:45 tend stands until
+something changes. **PR #5966 is unchanged: fully green, clean and
+thread-clear, and has now been waiting roughly thirty and three-quarter
+hours (counting from this pass's PR-open commit, ~17:59:55 UTC on
+2026-12-31) on a maintainer's direct merge, with the dedicated loop
+session unreachable for that entire span.** Not notifying the owner this
+tend: the substance is unchanged from the ~20:42/~21:45 tends' notices
+already on record, and the elapsed gap since the last notice (~4 hours) is
+far short of the ~23-hour silence that justified repeating it.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
