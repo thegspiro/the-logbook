@@ -3001,8 +3001,8 @@ class FormsService:
                     )
                 )
                 sender = member.full_name if member is not None else sender
-            who = html_lib.unescape(sender or "") or "Not given"
-            form_name = html_lib.unescape(form.name)
+            who = sender or "Not given"
+            form_name = form.name
             when = format_in_org_timezone(
                 submission.submitted_at or datetime.now(timezone.utc), org
             )
@@ -4234,7 +4234,7 @@ class FormsService:
             )
             answer: Dict[str, Any] = {"status": "going"}
             if mapped_data.get("notes"):
-                answer["notes"] = html_lib.unescape(str(mapped_data["notes"]))
+                answer["notes"] = str(mapped_data["notes"])
             elif already is None:
                 answer["notes"] = "Registered via form"
             rsvp, error = await EventService(self.db).create_or_update_rsvp(
