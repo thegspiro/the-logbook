@@ -1,6 +1,264 @@
 # Security Review — Forms
 
-**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04 (pass 17), 2026-12-07 (pass 18), 2026-12-15 (pass 19) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2), [#4806](https://github.com/thegspiro/the-logbook/pull/4806) (pass 16), [#4904](https://github.com/thegspiro/the-logbook/pull/4904) (pass 17), [#5043](https://github.com/thegspiro/the-logbook/pull/5043) (pass 18), [#5313](https://github.com/thegspiro/the-logbook/pull/5313) (pass 19)
+**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04 (pass 17), 2026-12-07 (pass 18), 2026-12-15 (pass 19), 2027-01-02 (pass 20) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2), [#4806](https://github.com/thegspiro/the-logbook/pull/4806) (pass 16), [#4904](https://github.com/thegspiro/the-logbook/pull/4904) (pass 17), [#5043](https://github.com/thegspiro/the-logbook/pull/5043) (pass 18), [#5313](https://github.com/thegspiro/the-logbook/pull/5313) (pass 19)
+
+---
+
+## Pass 20 (2027-01-02) — a large, substantially new FORM2-4/FORM2-5 delta (file/signature uploads, typed-not-escaped storage, website embedding, a new submission-notification email) since pass 19; FORM2-3 (HIGH, long-open) closed by other work, 1 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup:** the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable (`ListAgents`, "No
+reachable agents"). PR #5966 (Feature 25, Messaging & notifications, pass 20) had been waiting roughly 33.6 hours on a maintainer's direct merge
+(every prior watchdog tend's own auto-merge attempt refused by this
+session's auto-mode permission classifier as "Undermining Oversight," per
+`PROGRESS.md`'s Open PR log); it merged at 2027-01-02T03:36:22Z
+(`merged_by.login: thegspiro`). A fresh `gh api -X GET
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` confirmed the
+rotation's review queue clear (2 PRs open, #5985/#5986, neither a
+`claude/security-review-*` head). Row 26 (Forms) was confirmed the next
+pending `⬜` row in `PROGRESS.md`'s rotation table.
+
+**Scope:** loaded prior art before touching code — `CHECKLIST.md`,
+`docs/module-audit/forms.md` (no open items), `docs/app-review/forms.md`,
+and this file's passes 1-19, in particular the "Confirmed still open" list
+each prior pass carried forward: FORM2-3 (HIGH), FORM2-36/37/38/39 (MED/LOW),
+FORM-4 and BXC-1 (both LOW, defense-in-depth/correctness-only).
+
+**Baseline:** pass 19's merge, `9e13ecc0e2` (PR #5313, confirmed by
+`git log` on the merge-commit message; `git merge-base --is-ancestor` needed
+the repo un-shallowed first — the session's clone was shallow and the check
+initially reported "not an ancestor," which a `git fetch --unshallow`
+resolved; not a history rewrite, a shallow-clone artifact). `git diff --stat
+9e13ecc0e2..origin/main` restricted to this feature's declared scope (the
+six backend files plus the frontend forms/embed/public-form surface) showed
+a large, real delta: 36 files, +3097/-1212, across 31 non-merge/merge
+commits dated 2026-12-16 → 2026-12-29.
+
+**Source of the delta:** almost entirely owner-decided features already
+built, tested and (per their own commit messages) already reviewed once as
+part of "1.0 owner decisions" and "review findings" passes, not raw,
+unreviewed work:
+
+- **FORM2-4 (file/signature answers as Documents)** — a `FILE`/`SIGNATURE`
+  field's answer is no longer kept inline; the bytes become a `Document` in
+  a Forms Uploads folder and the stored answer is a `{document_id,
+file_name, file_size, file_type}` link (`app/services/form_files.py`, new
+  file, read in full). A new private route,
+  `GET /{form_id}/submissions/{submission_id}/files/{field_id}`
+  (`download_submission_file`), serves it.
+- **FORM2-5 (answers stored as typed, not HTML-escaped)** — every answer,
+  `submitter_name`/`submitter_email`, and the `event_requests` text copied
+  from a submission are stored exactly as typed; every display/email/export
+  path escapes for its own format instead (owner decision 2026-12-16), with
+  a migration (`c91b7e3a5d20`) rewriting what was already stored.
+- **Website embedding** — a form or button can be inserted into the public
+  website's own page/post text; `GET /{slug}/embed-policy` now answers
+  `frame-ancestors` for the department's own website only when the form is
+  actually placed in a live (published, not draft/scheduled/off) page or
+  post.
+- **A new submission-notification email** (`email_new_submission`,
+  FORM2-7) — the form's listed addresses are emailed when a submission
+  comes in; the email states who submitted and when, never an answer.
+
+### New surface reviewed
+
+- **`download_submission_file`** (`endpoints/forms.py:880-939`) — gated on
+  `forms.manage` (matching `list_submissions`/`get_submission`), resolves
+  the submission through the existing org+form-scoped
+  `get_submission_by_id`, reads the `document_id` only from that
+  submission's **own** stored answer (`form_files.linked_answer` — the
+  client supplies a `field_id`, never a `document_id`), and a file behind a
+  question marked sensitive additionally needs `sensitive_answers.view` and
+  is audit-logged (`form_sensitive_answers_viewed`, ids only — Pitfall
+  #33). Serving itself (`module_documents.serve_document`, shared,
+  pre-existing infra) independently re-checks
+  `Document.organization_id == caller's org` before reading the file
+  (`document_in_org`) even though this call passes `folder_rights=False` —
+  so a guessed submission id that happens to belong to another org is
+  refused by the submission lookup, and a guessed document id is refused a
+  second time by the document lookup. **No finding** — org-scoped twice,
+  sensitive-field gate correctly AND'd with the base permission, not OR'd.
+- **`form_files.py`** (upload side) — every file is read into memory,
+  size-capped before the base64 decode doubles it, magic-byte/MIME-checked
+  and malware-scanned (`FileStorageService.prepare_upload`/`scan_prepared`,
+  shared infra) **before** the submission's transaction starts or locks
+  anything, so a slow scan cannot hold a row lock and a rejected file takes
+  nothing with it. A client-sent dict is never stored as a file answer
+  directly — `FileAnswer` is a `dict` subclass `_sanitize_submission_data`
+  uses to tell "made here" from "a client sent this," so a submitted
+  `{"document_id": "<someone else's id>"}` cannot be stored as a link to a
+  document this submission never created (the FORM2-4 design's own
+  defense against exactly that). **No finding.**
+- **`get_embed_policy`** (`api/public/forms.py:168-221`) — re-validates the
+  org's stored `embed_allowed_origins` through `valid_embed_origins`
+  **again** at read time (not just at write time), so a value that reached
+  the free-form settings JSON some other way cannot become part of the
+  `frame-ancestors` header; the regex (`embed_origins.py`, unchanged this
+  pass, already reviewed) admits only an exact `https://host[:port]`, no
+  path, no wildcard, nothing that could end the header early or start a new
+  directive. The department's own website's origin is never client input —
+  `PublicSiteService.framing_origin` derives it from server-side settings
+  and only after `_form_is_placed` confirms the form sits in a page that is
+  currently on, or a post that is currently published (a draft, scheduled,
+  or disabled placement does not count, matching the commit's own stated
+  intent). `_form_is_placed`'s post search uses `like_pattern(...,
+escape=LIKE_ESCAPE_CHAR)` (Pitfall #25). **No finding.**
+- **The "stored as typed" migration** (`c91b7e3a5d20`) — read in full
+  against Pitfall #35 and the `create_all`-tolerance rule: batched 500 rows
+  at a time ordered by id (no unbounded table scan holding one long
+  transaction), skips a table `_columns()` finds absent, decrypts only a
+  value carrying the app's ciphertext prefix and re-encrypts only if the
+  plaintext actually changed, and leaves a value whose transformed form
+  would overflow its column's limit untouched rather than truncating it.
+  `upgrade`/`downgrade` are inverses (`html.unescape`/`html.escape`) and
+  idempotent against an already-converted row (re-running finds no change
+  and skips the `UPDATE`). **No finding.**
+- **Everywhere an answer, name or form title is escaped for display** —
+  grepped `dangerouslySetInnerHTML` across the forms frontend (zero matches,
+  unchanged from every prior pass — FORM-4 still holds by the same
+  mechanism) and read every backend consumer of a now-unescaped value:
+  `email_new_submission` explicitly never includes an answer in the email
+  it sends (its own docstring states why — an answer may be PHI and the
+  listed addresses need not belong to a member) and separately
+  `html_lib.escape()`s `who`/`when`/`link`/`lead` before splicing them into
+  the HTML body; `follow_up_form_service.display_answer` and
+  `outreach_feedback_service.py`'s identical call return the answer inside
+  a JSON `{"question", "answer"}` pair consumed by React, which escapes
+  text content by default. No raw-HTML template (Jinja2 or otherwise) and
+  no CSV/export path currently renders a form answer at all — grepped for
+  `csv.writer`/`SafeCsvWriter` across every file referencing `submission`;
+  none exists for this feature, so Pitfall #15 does not yet apply here.
+
+### Re-verified this pass, directly against the current code (not by citation)
+
+- **FORM2-3 (HIGH, long-open) — now CLOSED.** Every pass since the
+  app-review found it has carried it forward as open: `_process_event_registration`
+  used to write the `EventRSVP` row itself, skipping every rule
+  `EventService.create_or_update_rsvp` applies (deadline, capacity,
+  waitlist, phase gate). Reading the current function
+  (`forms_service.py:4182-4267`) directly: a signed-in member's
+  registration is now routed through `EventService(self.db).create_or_update_rsvp(...)`
+  itself, with an `override_phase_gate` parameter plumbed from the
+  reprocess endpoint for an officer's explicit override — the exact
+  mechanism FORM2-3 said was being bypassed, and the function's own comment
+  names FORM2-3 by id. Confirmed tested, not just claimed: a dedicated test
+  class already exists and passes —
+  `tests/test_forms_owner_decisions.py::TestARegistrationFormFollowsTheRsvpRules`
+  — covering the waitlist, the no-answer refusal, and the phase-gate
+  override. The anonymous/public-submission branch is unaffected (and was
+  never the reproduction case): it only stores `mapped_data` for admin
+  review, writing no RSVP at all. Updating
+  `docs/KNOWN_LIMITATIONS.md` and `docs/app-review/forms.md` to mark
+  FORM2-3 resolved, pointing here (not re-litigated at the app-review layer,
+  which is not this rotation's file to edit beyond the pointer).
+- **FORM2-36 (MED, open)** — `frontend/nginx.conf`'s CAPTCHA-provider CSP
+  entries changed substantially this delta (+65/-5), but the diff is the
+  embed-policy/`X-Embed-Frame-Ancestors` plumbing (new directives, not a
+  rewrite of the existing CAPTCHA widget-origin entries) — re-read the
+  current CAPTCHA `script-src`/`frame-src` lines directly: unchanged.
+  Still **OPEN**.
+- **FORM2-37 (MED, open)** — `_sanitize_submission_data`'s
+  `validation_pattern` regex match still runs with no timeout. The one
+  commit that touched adjacent ground this pass (`e390555ffa`, "Check a
+  public form's answer format before it is sent") is an additive
+  **frontend** pre-check only — its own commit message states "the
+  server's check is unchanged," confirmed by reading `_sanitize_submission_data`
+  directly: no timeout wrapper added. Still **OPEN**, unchanged.
+- **FORM2-38 / FORM2-39 (LOW, open)** — `archive_form`'s
+  `follow_up_form_id` pipeline-step check and `reprocess_submission_integrations`'s
+  equipment-assignment return-item check: neither function's relevant
+  branch falls inside this pass's diff range. Still **OPEN**, unchanged.
+- **FORM-4 (LOW, defense-in-depth)** — re-grepped `dangerouslySetInnerHTML`:
+  zero matches. The "stored as typed" delta (FORM2-5) makes this finding
+  _more_ load-bearing than before, not less — the frontend's own escaping
+  is now the only defense against a stored answer containing HTML, where
+  previously storage-time escaping was a second layer. Still flagged,
+  unchanged severity (React's default text-node escaping is still
+  unconditional, not a behavior this delta touched).
+- **BXC-1 (LOW, correctness-only)** — `FormField.condition_field_id`: no
+  commit in this pass's diff range touches `models/forms.py`'s relevant
+  region (confirmed by line range) or the branching-logic files. Still
+  **OPEN**, unchanged.
+
+### Route inventory (re-enumerated by AST, not diffed)
+
+Wrote a fresh AST script (not reused from a prior pass) walking both
+endpoint files' `@router.get/post/put/patch/delete` decorators: **23**
+routes in `endpoints/forms.py` (up from 22 — the new
+`download_submission_file`) + **3** in `api/public/forms.py` (unchanged) =
+**26 total**. Every dependency re-checked by grep: `forms.view` ×3,
+`forms.manage` ×18 (the new route included), bare `get_current_user` ×2
+(`member_lookup`, `submit_form`); the three public routes unchanged in
+dependency shape (none, rate-limited + the honeypot/CAPTCHA controls that
+stand in for auth on this intentionally anonymous surface).
+
+### Findings
+
+#### FORM-13 — LOW — Three stray `html_lib.unescape()` calls survived the FORM2-5 "stored as typed" migration, each added or left _after_ storage-time escaping was already removed — ✅ FIXED
+
+**What:** `email_new_submission`'s `who`/`form_name` locals and
+`_process_event_registration`'s RSVP `notes` answer each ran their value
+through `html_lib.unescape()` before using it. All three predate (two) or
+postdate (one) FORM2-5's removal of storage-time HTML-escaping, but none of
+the three was updated when that change landed: `submitter_name`,
+`form.name`, and a form answer are none of them ever HTML-escaped at
+storage. `html.unescape` is a no-op on ordinary text (no security exposure,
+nothing made _more_ dangerous), but on a value that happens to contain a
+literal HTML-entity-looking substring typed by a real person or organization
+(`"AT&amp;T Fundraiser"`, a sign that was itself a copy-paste from an HTML
+page) it silently rewrites it (`"AT&T Fundraiser"`) before it reaches the
+notification email or the RSVP note — a correctness/data-integrity defect,
+not an injection path, but a needless one now that the call serves no
+purpose.
+**Where:** `app/services/forms_service.py` — `email_new_submission`
+(`who`, `form_name`) and `_process_event_registration` (the `notes`
+answer).
+**Fix:** removed all three stray `unescape()` calls; the values are used as
+stored (already plain text). `html_lib` stays imported — `email_new_submission`
+still uses `html_lib.escape()` to build the HTML email body, unaffected.
+**Guard test:** `tests/test_forms_owner_decisions.py::TestNewSubmissionEmail::test_a_name_that_looks_like_an_entity_is_not_unescaped`
+— a public submission with `submitter_name="AT&amp;T Fundraiser"` asserts
+the literal text survives into the notification email's `text_body`
+unchanged. Confirmed red against the pre-fix code (`AssertionError`, ran
+with `git stash` isolating only `forms_service.py`) and green after.
+
+### Confirmed still open — nothing needing a product decision
+
+- **FORM-4** (defense-in-depth; see above — now the sole layer, not a
+  second one, after FORM2-5)
+- **BXC-1** (correctness-only; see above)
+- **FORM2-36, FORM2-37, FORM2-38, FORM2-39** (see above; each re-verified,
+  none regressed, none newly closed)
+
+### Schema & migration notes
+
+No new migration from this pass's own fix (service-layer only). The
+delta's own migrations (`c91b7e3a5d20` reviewed above; `5c467f71e7e0`/
+`af7ce2cdcae0` were already reviewed at pass 19) are unchanged by this
+pass. Alembic head is `c3a86e19f4d2` (`position_changes_for_the_historian`,
+unrelated to Forms), single head, confirmed by `validate_migrations.py
+--strict`.
+
+### Update the docs
+
+- `docs/KNOWN_LIMITATIONS.md`'s FORM2-3 entry marked resolved, pointing
+  here (Pass 20).
+- `docs/app-review/forms.md`'s FORM2-3 row marked resolved, pointing here.
+- No change to FORM2-36/37/38/39's standing disposition — nothing this pass
+  found changes it.
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                               | Result                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                       | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/`                                                                                                | ✅ clean, 4616 files unchanged                                    |
+| `isort --check-only app/ tests/ alembic/`                                                                                           | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                   | ✅ 1001 revisions, single head `c3a86e19f4d2`                     |
+| `pytest tests/ -q -k "form or applicant_field or sensitive_field or embed or event_request or recruitment_pause or submission_key"` | ✅ 2575 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                  | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                                                                                                       | ✅ exit 0, 0 warnings                                             |
+| `npx vitest run src/components/forms src/pages/FormsPage.test.tsx src/pages/PublicFormPage.test.tsx`                                | ✅ 28 files, 109 tests passed                                     |
 
 ---
 

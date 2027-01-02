@@ -348,6 +348,27 @@ class TestNewSubmissionEmail:
         assert "Pat <b>" in sent.await_args.kwargs["text_body"]
         assert "Pat &lt;b&gt;" in sent.await_args.kwargs["html_body"]
 
+    async def test_a_name_that_looks_like_an_entity_is_not_unescaped(
+        self, db_session, sent
+    ):
+        # Answers are stored as typed, never HTML-escaped (FORM2-5), so a
+        # submitter name is not escaped either. Unescaping it on the way into
+        # the notification email would wrongly rewrite a literal "&amp;" a
+        # submitter actually typed into "&".
+        _, _, form, ids = await self._dept(
+            db_session,
+            notify_on_submission=True,
+            notification_emails=["a@example.test"],
+        )
+        _, error = await FormsService(db_session).submit_public_form(
+            form.public_slug,
+            {ids["Symptoms"]: "cough"},
+            submitter_name="AT&amp;T Fundraiser",
+            submission_key="k" * 32,
+        )
+        assert error is None
+        assert "AT&amp;T Fundraiser" in sent.await_args.kwargs["text_body"]
+
     async def test_nothing_is_sent_with_the_setting_off(self, db_session, sent):
         org_id, member, form, ids = await self._dept(
             db_session,
