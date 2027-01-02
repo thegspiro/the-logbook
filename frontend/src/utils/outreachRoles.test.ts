@@ -5,6 +5,8 @@ import {
   eventDurationMinutes,
   initialRoleNeeds,
   sheetPayload,
+  requiredCount,
+  roleOpenings,
   templateStaffingRoles,
 } from './outreachRoles';
 
@@ -50,6 +52,46 @@ describe('outreach role presets', () => {
         ROLES
       )
     ).toBe('2 × Tour Guide, 1 × Greeter (optional)');
+  });
+});
+
+describe('a role that can run on fewer people than it asks for', () => {
+  const guides = { role: 'tour_guide', count: 3, essential: true, required: 2 };
+  const fill = (filled: number, patch: object = {}) => ({
+    total: 3,
+    filled,
+    remaining: 3 - filled,
+    essential: true,
+    required: 2,
+    ...patch,
+  });
+
+  it('says how many are required beside how many are wanted', () => {
+    expect(describePreset([guides], ROLES)).toBe('3 × Tour Guide (2 required)');
+  });
+
+  it('requires every person unless told otherwise, and none of an optional role', () => {
+    expect(requiredCount({ count: 3 })).toBe(3);
+    expect(requiredCount({ count: 3, required: 2 })).toBe(2);
+    expect(requiredCount({ count: 1, required: 2 })).toBe(1);
+    expect(requiredCount({ count: 3, essential: false })).toBe(0);
+  });
+
+  it('words what is left by what is still required', () => {
+    expect(roleOpenings(fill(0))).toBe('2 needed, 3 open');
+    expect(roleOpenings(fill(1))).toBe('1 needed, 2 open');
+    expect(roleOpenings(fill(2))).toBe('1 open, optional');
+    expect(roleOpenings(fill(0, { required: 3 }))).toBe('3 needed');
+    expect(roleOpenings(fill(0, { required: 0, essential: false }))).toBe('3 open, optional');
+  });
+
+  it('is kept by a template saved from a live sheet', () => {
+    const live = { slots_total: 3, slots_filled: 0, volunteers: [], shift_id: 'sh-1' };
+    const role = { role: 'tour_guide', label: 'Tour Guide', ...fill(0) };
+    expect(templateStaffingRoles({ ...live, roles: [role] }, ROLES)).toEqual([guides]);
+    expect(templateStaffingRoles({ ...live, roles: [{ ...role, required: 3 }] }, ROLES)).toEqual([
+      { role: 'tour_guide', count: 3, essential: true },
+    ]);
   });
 });
 

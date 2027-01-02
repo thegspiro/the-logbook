@@ -286,6 +286,9 @@ class StaffingRoleNeed(BaseModel):
     count: int = Field(default=1, ge=1, le=50)
     # Must be filled for the day to count as staffed. Omitted: essential.
     essential: bool = True
+    # How many of an essential role's seats must be filled, when not all of
+    # them. Omitted, or as many as ``count`` or more: all.
+    required: Optional[int] = Field(None, ge=1, le=50)
 
 
 class EventRequestStaffingCreate(BaseModel):
@@ -326,6 +329,8 @@ class StaffingRoleStatus(BaseModel):
     filled: int
     remaining: int
     essential: bool = True
+    # How many of ``total`` the day cannot run without; 0 for an optional role.
+    required: Optional[int] = None
 
 
 class EventRequestStaffingResponse(UTCResponseBase):
@@ -335,7 +340,7 @@ class EventRequestStaffingResponse(UTCResponseBase):
     shift_date: Optional[datetime] = None
     slots_total: int = 0
     slots_filled: int = 0
-    # The essential roles' seats alone: staffed when these match.
+    # The required seats alone: staffed when these match.
     essential_total: int = 0
     essential_filled: int = 0
     roles: List[StaffingRoleStatus] = []

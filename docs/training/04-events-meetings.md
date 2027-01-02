@@ -4849,8 +4849,11 @@ scheduling and communication.
      only the outreach roles listed on the same screen and holds at most 50
      people. Each role has an **Essential** tick, on by default
      _(2026-11-23)_: untick a role that is welcome but that the event can run
-     without, and the type reads "… 1 × Greeter (optional)". A sheet started
-     from the preset keeps the choice.
+     without, and the type reads "… 1 × Greeter (optional)". When an essential
+     role asks for more than one person, choose how many of them are required
+     beside the tick _(2027-01-02)_: with **2 of 3 required** the type reads
+     "3 × Tour Guide (2 required)". A sheet started from the preset keeps the
+     choice.
      It is where a signup sheet starts when you open volunteer signups for a
      request of that type, or for an outreach event you created yourself; you
      can still change the roles before opening the sheet.
@@ -5041,7 +5044,8 @@ On the request's page you can also:
    request, under **Volunteer Staffing**. The roles start from the request
    type's role preset, when it has one, or one of the first role; change
    them before you open the sheet, and untick **Essential** on a role the
-   visit can run without _(2026-11-23)_. Once the sheet is open, the request
+   visit can run without _(2026-11-23)_, or choose how many of its people are
+   required, such as **2 of 3 required** _(2027-01-02)_. Once the sheet is open, the request
    shows a badge such as **Essential 2/3 · 3 of 5 filled**, coloured by the
    essential roles (green when all are filled, amber when some are, red when
    none is), and lists essential roles first; an optional role reads, for
@@ -5164,7 +5168,12 @@ hours.
 2. Under **Start from**, pick a request type to use its role preset, or set
    the roles yourself: a role, how many, and **Add a role** for another (at
    most 50 people in all). Untick **Essential** on a role the event can run
-   without, such as a second greeter _(2026-11-23)_.
+   without, such as a second greeter _(2026-11-23)_. For an essential role
+   with more than one person, choose how many of them are required
+   _(2027-01-02)_: ask for three tour guides and pick **2 of 3 required**, and
+   the event counts as staffed at two while the third spot stays open to
+   anyone who wants it. Choose this before you open signups; an open sheet
+   keeps the numbers it was opened with.
 3. Select **Open signups**.
 
 You can also set the roles when you create the event _(2026-12-11)_: **Create
@@ -5188,7 +5197,8 @@ the same role list on **Create Event**, on an event template and on the
 
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
-(**Optional position** for a role that is not essential) with **Sign myself
+(**Optional position** for a role that is not essential, or for the people a
+role asks for beyond the number required) with **Sign myself
 up**. Essential roles come first. Above the rows, a badge gives how many have
 signed up (**Essential 2/3 · 3 of 5 signed up** when some roles are optional),
 coloured green once every essential seat is filled, amber while some are

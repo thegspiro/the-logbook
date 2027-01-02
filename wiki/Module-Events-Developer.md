@@ -637,6 +637,12 @@ DELETE /event-requests/email-templates/{id}           # Delete
   entry was). Role needs, role statuses, seats and Scheduling role slots carry
   `essential`; the request staffing response adds `essential_total` /
   `essential_filled`. `arrange_volunteers` still compares every seat.
+- **Part of a role required** _(2027-01-02, no migration)_. An essential
+  entry may carry `required`, stored only when it is fewer than `count`; read
+  it through `required_seats` (`requiredCount` on the frontend). Role statuses
+  and Scheduling role slots always report `required` (0 for an optional role),
+  `essential_total` / `essential_filled` count required seats only, and the
+  seat board marks a role's seats past the required number not `essential`.
 - **Essential apparatus seats** _(2026-11-23, migration `bbb6eac6ae34`)_.
   `is_essential` on `apparatus_event_template_seats` and
   `event_apparatus_seats`, NOT NULL, server default true, so every existing

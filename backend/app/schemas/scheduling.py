@@ -295,6 +295,8 @@ class OutreachRoleSlot(UTCResponseBase):
     # held for the line, so it is not one a member can sign up for directly.
     waiting: int = 0
     essential: bool = True
+    # How many of ``total`` the day cannot run without; 0 for an optional role.
+    required: Optional[int] = None
 
     model_config = _response_config
 

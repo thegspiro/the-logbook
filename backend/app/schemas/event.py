@@ -241,6 +241,9 @@ class OutreachRoleNeed(BaseModel):
     count: int = Field(..., ge=1, le=50)
     # Must be filled for the day to count as staffed. Omitted: essential.
     essential: bool = True
+    # How many of an essential role's seats must be filled, when not all of
+    # them. Omitted, or as many as ``count`` or more: all.
+    required: Optional[int] = Field(None, ge=1, le=50)
 
 
 class OutreachEventType(BaseModel):
@@ -796,6 +799,8 @@ class EventVolunteerRole(BaseModel):
     filled: int
     remaining: int
     essential: bool = True
+    # How many of ``total`` the day cannot run without; 0 for an optional role.
+    required: Optional[int] = None
 
 
 class EventVolunteerSignup(BaseModel):

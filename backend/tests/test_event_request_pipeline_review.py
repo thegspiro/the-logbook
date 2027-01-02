@@ -802,8 +802,8 @@ class TestStaffingEndpoint:
         assert response.shift_id == "shift-9"
         assert [r.label for r in response.roles] == ["Tour Guide", "Educator"]
         assert opener.await_args.kwargs["staffing_roles"] == [
-            {"role": "tour_guide", "count": 2, "essential": True},
-            {"role": "educator", "count": 1, "essential": True},
+            {"role": "tour_guide", "count": 2, "essential": True, "required": None},
+            {"role": "educator", "count": 1, "essential": True, "required": None},
         ]
 
 
@@ -1165,6 +1165,39 @@ class TestOutreachRoles:
             ],
         )
         assert roles == [{"role": "tour_guide", "count": 2, "essential": True}]
+
+    @pytest.mark.parametrize(
+        ("entry", "stored"),
+        [
+            ({"required": 2}, {"essential": True, "required": 2}),
+            # All of them, or more than there are, is what leaving it out says.
+            ({"required": 3}, {"essential": True}),
+            ({"required": 9}, {"essential": True}),
+            ({"required": None}, {"essential": True}),
+            ({"required": 0}, {"essential": True}),
+            ({"required": True}, {"essential": True}),
+            ({"required": 2, "essential": False}, {"essential": False}),
+        ],
+    )
+    def test_part_of_a_role_can_be_required(self, entry, stored):
+        roles = validate_staffing_roles(
+            _org(), [{"role": "tour_guide", "count": 3, **entry}]
+        )
+        assert roles == [{"role": "tour_guide", "count": 3, **stored}]
+
+    def test_merged_repeats_keep_a_part_only_when_each_gave_one(self):
+        part = {"role": "tour_guide", "count": 3, "required": 2}
+        whole = {"role": "tour_guide", "count": 1}
+
+        def merged(*entries):
+            return validate_staffing_roles(_org(), list(entries))
+
+        assert merged(part, part) == [
+            {"role": "tour_guide", "count": 6, "essential": True, "required": 4}
+        ]
+        everyone = [{"role": "tour_guide", "count": 4, "essential": True}]
+        assert merged(part, whole) == everyone
+        assert merged(whole, part) == everyone
 
     def test_needs_render_for_a_human(self):
         assert describe_roles(

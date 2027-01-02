@@ -7,7 +7,7 @@ Managers are told when its signup sheet still has essential seats open. Only
 essential roles count: ``essential`` is the department's own statement of the
 seats that must be filled for the day to count as staffed (owner decision,
 2026-11-23), so a short photographer seat on a sheet that marks it optional is
-not worth an email.
+not worth an email. Nor is the third tour guide on a sheet that requires two.
 
 Each event is reminded about once (``REMINDER_MARKER`` in ``custom_fields``).
 Rescheduling the event clears the marker (``EventService``'s postpone path),
@@ -64,11 +64,15 @@ NOTIFICATION_CATEGORY = "event_unfilled_roles"
 
 
 def open_essential_roles(staffing: dict[str, Any]) -> List[dict[str, Any]]:
-    """The essential roles on a staffing state that still have seats open."""
+    """The roles on a staffing state still short of the seats they require.
+
+    ``remaining`` on each is the required seats left, not every open one: with
+    two of three tour guides required and one signed up, one is still needed.
+    """
     return [
-        role
+        {**role, "remaining": role["required"] - role["filled"]}
         for role in staffing.get("roles") or []
-        if role.get("essential") and (role.get("remaining") or 0) > 0
+        if role["filled"] < role["required"]
     ]
 
 

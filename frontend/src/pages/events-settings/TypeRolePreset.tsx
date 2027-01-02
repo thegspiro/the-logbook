@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { OutreachEventTypeConfig, OutreachRole, StaffingRoleNeed } from '../../types/event';
+import EssentialField, { ESSENTIAL_HELP } from '../../components/staffing/EssentialField';
 import { describePreset } from '../../utils/outreachRoles';
 
 interface TypeRolePresetProps {
@@ -96,16 +97,12 @@ const TypeRolePreset: React.FC<TypeRolePresetProps> = ({ type, roles, saving, on
             aria-label={`How many for role ${index + 1}`}
             className="form-input-sm w-20"
           />
-          <label className="text-theme-text-secondary flex shrink-0 items-center gap-1.5 text-xs">
-            <input
-              type="checkbox"
-              className="form-checkbox"
-              checked={need.essential !== false}
-              onChange={(e) => update(index, { essential: e.target.checked })}
-              aria-label={`Role ${index + 1} is essential`}
-            />
-            Essential
-          </label>
+          <EssentialField
+            need={need}
+            rowNumber={index + 1}
+            onChange={(patch) => update(index, patch)}
+            selectClass="form-input-sm"
+          />
           <button
             type="button"
             onClick={() => setDraft((prev) => prev.filter((_, i) => i !== index))}
@@ -116,9 +113,7 @@ const TypeRolePreset: React.FC<TypeRolePresetProps> = ({ type, roles, saving, on
           </button>
         </div>
       ))}
-      <p className="text-theme-text-muted text-xs">
-        Essential roles must be filled before the event counts as staffed. Untick a role that is welcome but optional.
-      </p>
+      <p className="text-theme-text-muted text-xs">{ESSENTIAL_HELP}</p>
       {total > 50 && <p className="text-xs text-red-800 dark:text-red-300">A signup sheet holds at most 50 people.</p>}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {draft.length < roles.length && (

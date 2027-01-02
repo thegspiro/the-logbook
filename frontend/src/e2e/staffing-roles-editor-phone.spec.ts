@@ -44,3 +44,22 @@ for (const viewport of [
     expect(room).toBeGreaterThan(0);
   });
 }
+
+test('lets three guides be asked for and two required, inside a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, { permissions: [...TEST_USER.permissions, 'events.view', 'events.manage'] });
+  await page.route('**/api/v1/event-requests/outreach-roles', (route) =>
+    route.fulfill(json({ roles: ROLES, staffable_event_types: ['public_education'] }))
+  );
+  await page.goto('/events/new');
+
+  await page.locator('#event-type').selectOption('public_education');
+  await page.getByRole('button', { name: 'Add a role' }).click();
+  await page.getByRole('spinbutton', { name: 'How many for role 1' }).fill('3');
+  const required = page.getByRole('combobox', { name: 'How many are required for role 1' });
+  await required.selectOption({ label: '2 of 3 required' });
+
+  await expect(required).toHaveValue('2');
+  const box = await required.boundingBox();
+  expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(360);
+});

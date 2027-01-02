@@ -12,6 +12,7 @@ import React, { useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Loader2, UserPlus } from 'lucide-react';
 import { schedulingService, type OutreachRoleSlot } from '../services/api';
+import { roleOpenings, stillRequired } from '../../../utils/outreachRoles';
 import { getErrorMessage } from '../../../utils/errorHandling';
 
 /** Shown where the only open seats belong to members on the waiting list. */
@@ -28,14 +29,14 @@ interface OutreachRoleSignupProps {
 
 const OutreachRoleSignup: React.FC<OutreachRoleSignupProps> = ({ shiftId, roles, onSignedUp }) => {
   const selectId = useId();
-  // Essential roles first (owner decision, 2026-11-23): the default is a seat
-  // the day cannot run without. Array.prototype.sort is stable.
+  // Roles still short of what the day requires first (owner decision,
+  // 2026-11-23): the default is a seat it cannot run without. Array.prototype.sort is stable.
   // A role with a line holds its open seats for that line: the server refuses
   // a direct signup, so the role is not offered here.
   const held = roles.some((r) => r.remaining > 0 && (r.waiting ?? 0) > 0);
   const open = roles
     .filter((r) => r.remaining > 0 && !(r.waiting ?? 0))
-    .sort((a, b) => Number(a.essential === false) - Number(b.essential === false));
+    .sort((a, b) => Number(stillRequired(a) === 0) - Number(stillRequired(b) === 0));
   const [role, setRole] = useState(open[0]?.role ?? '');
   const [busy, setBusy] = useState(false);
 
@@ -79,7 +80,7 @@ const OutreachRoleSignup: React.FC<OutreachRoleSignupProps> = ({ shiftId, roles,
           >
             {open.map((r) => (
               <option key={r.role} value={r.role}>
-                {r.label} ({r.essential === false ? `${r.remaining} open, optional` : `${r.remaining} needed`})
+                {r.label} ({roleOpenings(r)})
               </option>
             ))}
           </select>

@@ -263,12 +263,15 @@ class TestOnlyEssentialRolesCount:
     def test_only_essential_roles_with_seats_left_are_named(self):
         staffing = {
             "roles": [
-                {"role": "a", "label": "A", "remaining": 2, "essential": True},
-                {"role": "b", "label": "B", "remaining": 0, "essential": True},
-                {"role": "c", "label": "C", "remaining": 1, "essential": False},
+                {"label": "A", "filled": 0, "remaining": 2, "required": 2},
+                {"label": "B", "filled": 1, "remaining": 0, "required": 1},
+                {"label": "C", "filled": 0, "remaining": 1, "required": 0},
+                # Three wanted, two required: one short, then not short.
+                {"label": "D", "filled": 1, "remaining": 2, "required": 2},
+                {"label": "E", "filled": 2, "remaining": 1, "required": 2},
             ]
         }
-        assert describe_roles(open_essential_roles(staffing)) == "2 x A"
+        assert describe_roles(open_essential_roles(staffing)) == "2 x A, 1 x D"
 
 
 class TestTheWindow:

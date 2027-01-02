@@ -744,6 +744,58 @@ class TestTheSeatBoard:
         assert (state["essential_filled"], state["essential_total"]) == (1, 2)
         assert (state["slots_filled"], state["slots_total"]) == (1, 3)
 
+    async def test_two_of_three_guides_required_is_staffed_at_two(self, db_session):
+        from app.services.event_request_service import get_staffing_state
+        from app.services.scheduling_service import SchedulingService
+
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        with patch(
+            "app.api.v1.endpoints.events.log_audit_event",
+            AsyncMock(return_value=None),
+        ):
+            await open_event_staffing_sheet(
+                event_id=uuid.UUID(event.id),
+                data=EventRequestStaffingCreate(
+                    roles=[
+                        {"role": "tour_guide", "count": 3, "required": 2},
+                        {"role": "educator", "count": 1},
+                    ]
+                ),
+                db=db_session,
+                current_user=officer,
+            )
+        shift = await _sheet(db_session, event)
+
+        # The optional third guide is listed after every required seat.
+        board = await self._board(db_session, event, officer)
+        assert [(s["role"], s["essential"]) for s in board["seats"]] == [
+            ("tour_guide", True),
+            ("tour_guide", True),
+            ("educator", True),
+            ("tour_guide", False),
+        ]
+
+        seen = []
+        for name in ("jordan", "casey", "robin"):
+            member = await _member(db_session, org, name)
+            _, error = await SchedulingService(db_session).create_assignment(
+                org.id,
+                shift.id,
+                {
+                    "user_id": member.id,
+                    "position": "volunteer",
+                    "outreach_role": "tour_guide",
+                },
+                member.id,
+            )
+            # The third still gets in: optional is not closed.
+            assert error is None, error
+            state = await get_staffing_state(db_session, event, org)
+            seen.append((state["essential_filled"], state["essential_total"]))
+        assert seen == [(1, 3), (2, 3), (2, 3)]
+        assert state["roles"][0]["required"] == 2
+
     async def test_it_says_when_members_can_no_longer_sign_up(self, db_session):
         org, officer = await _dept(db_session)
         event = await _event(db_session, org, officer)

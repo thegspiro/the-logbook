@@ -1,6 +1,6 @@
 /**
  * The roles a volunteer signup sheet asks for, one row per role: which role,
- * how many people, and whether the day can run without it. Shared by the
+ * how many people, and how many of them the day cannot run without. Shared by the
  * event page's staffing card, the Create Event form and the template form, so
  * a sheet is described the same way wherever it is planned.
  */
@@ -8,6 +8,7 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { OutreachRole, StaffingRoleNeed } from '../../types/event';
+import EssentialField, { ESSENTIAL_HELP } from './EssentialField';
 import { MAX_SHEET_SEATS, totalSeats } from '../../utils/outreachRoles';
 
 interface StaffingRolesEditorProps {
@@ -75,16 +76,7 @@ export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
             aria-label={`How many for role ${index + 1}`}
             className="form-input w-20"
           />
-          <label className="text-theme-text-secondary flex shrink-0 items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
-              className="form-checkbox"
-              checked={need.essential !== false}
-              onChange={(e) => update(index, { essential: e.target.checked })}
-              aria-label={`Role ${index + 1} is essential`}
-            />
-            Essential
-          </label>
+          <EssentialField need={need} rowNumber={index + 1} onChange={(patch) => update(index, patch)} />
           <button
             type="button"
             onClick={() => onChange(needs.filter((_, i) => i !== index))}
@@ -95,6 +87,7 @@ export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
           </button>
         </div>
       ))}
+      {needs.length > 0 && <p className="text-theme-text-muted text-xs">{ESSENTIAL_HELP}</p>}
       {roles.length === 0 && (
         <p className="text-theme-text-muted text-sm">
           {rolesFailed

@@ -209,7 +209,7 @@ from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
-from app.utils.outreach_roles import normalize_staffing_roles
+from app.utils.outreach_roles import normalize_staffing_roles, required_seats
 from app.utils.positions import UnknownSeatError, normalize_stored_positions
 
 router = APIRouter()
@@ -577,6 +577,7 @@ def _outreach_role_slots(
             "remaining": max(entry["count"] - filled.get(entry["role"], 0), 0),
             "waiting": (waiting or {}).get(entry["role"], 0),
             "essential": entry["essential"],
+            "required": required_seats(entry),
         }
         for entry in needed
     ]
