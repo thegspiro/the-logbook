@@ -10,6 +10,9 @@ each platform's full procedure lives on its own page.
 ## Choose a Method
 
 <!-- video: 01-install-03-platforms.mp4 -->
+
+> **Video:** [Platform-Specific Notes](https://www.youtube.com/watch?v=zWBcMWljKGs)
+
 <!-- /video -->
 
 | Platform                                | Install with                       | Full guide                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -61,6 +64,9 @@ backups copied off the host, and the encryption keys stored somewhere safe.
 ## Universal Installer
 
 <!-- video: 01-install-01-quick-install.mp4 -->
+
+> **Video:** [What You Need and the One-Line Install](https://www.youtube.com/watch?v=cIgOI7BvRL0)
+
 <!-- /video -->
 
 Detects the OS and CPU architecture, installs Docker if needed, generates
@@ -211,6 +217,9 @@ Details: [Backend Development](Development-Backend) ·
 ## Verification
 
 <!-- video: 01-install-04-verify.mp4 -->
+
+> **Video:** [Verifying Your Installation](https://www.youtube.com/watch?v=9uqYxpzmYFc)
+
 <!-- /video -->
 
 Commands for the standard Docker Compose stack, run from the install directory.
@@ -248,6 +257,9 @@ docker compose exec redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warnin
 ## Troubleshooting
 
 <!-- video: 01-install-04-verify.mp4 -->
+
+> **Video:** [Verifying Your Installation](https://www.youtube.com/watch?v=9uqYxpzmYFc)
+
 <!-- /video -->
 
 - [Troubleshooting Guide](Troubleshooting)

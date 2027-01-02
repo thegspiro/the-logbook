@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. The file of a guide
 or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-626 videos, 13 with a link.
+626 videos, 23 with a link.
 
 ## Generated so far
 
@@ -33,17 +33,17 @@ YouTube link; an empty one is still to upload.
 - [x] `ad-30-seconds.mp4`: The Logbook in 30 seconds ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
 - [x] `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds ([`hDuN_dWOHOk`](https://youtu.be/hDuN_dWOHOk))
 - [ ] `overview-home-page.mp4`: The Logbook in two minutes
-- [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
+- [x] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install ([`cIgOI7BvRL0`](https://youtu.be/cIgOI7BvRL0))
 - [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo))
-- [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
-- [ ] `01-install-04-verify.mp4`: Verifying Your Installation
-- [ ] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
-- [ ] `02-setup-01-organization.mp4`: Your Organization and Administrator
-- [ ] `02-setup-02-modules.mp4`: The Encryption Key and Your Modules
-- [ ] `02-setup-03-positions.mp4`: Ranks, Tiers and Positions
-- [ ] `02-setup-04-stations.mp4`: Stations and Apparatus
-- [ ] `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage
-- [ ] `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup
+- [x] `01-install-03-platforms.mp4`: Platform-Specific Notes ([`zWBcMWljKGs`](https://youtu.be/zWBcMWljKGs))
+- [x] `01-install-04-verify.mp4`: Verifying Your Installation ([`9uqYxpzmYFc`](https://youtu.be/9uqYxpzmYFc))
+- [x] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades ([`OmxRwWnZbfc`](https://youtu.be/OmxRwWnZbfc))
+- [x] `02-setup-01-organization.mp4`: Your Organization and Administrator ([`wje9jjwgBbI`](https://youtu.be/wje9jjwgBbI))
+- [x] `02-setup-02-modules.mp4`: The Encryption Key and Your Modules ([`w0GOYdyHEvU`](https://youtu.be/w0GOYdyHEvU))
+- [x] `02-setup-03-positions.mp4`: Ranks, Tiers and Positions ([`I6l8ElKcUEQ`](https://youtu.be/I6l8ElKcUEQ))
+- [x] `02-setup-04-stations.mp4`: Stations and Apparatus ([`ioaouH3VEdA`](https://youtu.be/ioaouH3VEdA))
+- [x] `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage ([`OcxJmV1jT90`](https://youtu.be/OcxJmV1jT90))
+- [x] `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup ([`ZIS5rg4SQoI`](https://youtu.be/ZIS5rg4SQoI))
 - [ ] `03-admin-01-organization.mp4`: Organization Settings
 - [ ] `03-admin-02-members.mp4`: Members & Bulk Import
 - [ ] `03-admin-03-positions.mp4`: Positions & Permissions
@@ -670,6 +670,7 @@ YouTube link; an empty one is still to upload.
 - `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
   - Placed in [Installation.md](../wiki/Installation.md) › Universal Installer
   - Placed in [DEPLOYMENT.md](../docs/DEPLOYMENT.md) › Quick Start (Docker)
+  - YouTube: [`cIgOI7BvRL0`](https://youtu.be/cIgOI7BvRL0)
 - `01-install-02-manual-docker.mp4`: Manual Docker Setup
   - Placed in [Installation.md](../wiki/Installation.md) › Docker Compose
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › Install Manually
@@ -677,13 +678,16 @@ YouTube link; an empty one is still to upload.
 - `01-install-03-platforms.mp4`: Platform-Specific Notes
   - Placed in [Installation.md](../wiki/Installation.md) › Choose a Method
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › ARM and Raspberry Pi
+  - YouTube: [`zWBcMWljKGs`](https://youtu.be/zWBcMWljKGs)
 - `01-install-04-verify.mp4`: Verifying Your Installation
   - Placed in [Installation.md](../wiki/Installation.md) › Verification
   - Placed in [Installation.md](../wiki/Installation.md) › Troubleshooting
+  - YouTube: [`9uqYxpzmYFc`](https://youtu.be/9uqYxpzmYFc)
 - `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
   - Placed in [Configuration-Security.md](../wiki/Configuration-Security.md) › Database & Redis TLS Verification _(updated 2026-08)_
   - Placed in [TLS.md](../docs/TLS.md) › Refusing plaintext
   - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Before every upgrade: back up, and do not downgrade to fix a fork
+  - YouTube: [`OmxRwWnZbfc`](https://youtu.be/OmxRwWnZbfc)
 
 ## First-Time Setup (`02-first-time-setup-and-onboarding.md`)
 
@@ -691,21 +695,27 @@ YouTube link; an empty one is still to upload.
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 1: Organization Setup
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The installation wizard
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Organization Setup (`/onboarding/start`)
+  - YouTube: [`wje9jjwgBbI`](https://youtu.be/wje9jjwgBbI)
 - `02-setup-02-modules.mp4`: The Encryption Key and Your Modules
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 3: Encryption Key
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Module Overview (`/onboarding/modules`)
+  - YouTube: [`w0GOYdyHEvU`](https://youtu.be/w0GOYdyHEvU)
 - `02-setup-03-positions.mp4`: Ranks, Tiers and Positions
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 5: Ranks & Positions
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Positions (`/onboarding/positions`)
+  - YouTube: [`I6l8ElKcUEQ`](https://youtu.be/I6l8ElKcUEQ)
 - `02-setup-04-stations.mp4`: Stations and Apparatus
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 6: Stations
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Stations (`/onboarding/stations`)
+  - YouTube: [`ioaouH3VEdA`](https://youtu.be/ioaouH3VEdA)
 - `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 8: IT & Backup Contacts
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › IT & Backup Contacts (`/onboarding/it-team`)
+  - YouTube: [`OcxJmV1jT90`](https://youtu.be/OcxJmV1jT90)
 - `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup
   - Placed in [Onboarding.md](../wiki/Onboarding.md) › Step 11: Sign-In Method
   - Placed in [ONBOARDING_FLOW.md](../docs/ONBOARDING_FLOW.md) › Setup Complete (`/onboarding/complete`)
+  - YouTube: [`ZIS5rg4SQoI`](https://youtu.be/ZIS5rg4SQoI)
 
 ## IT Manager Guide (`03-it-manager-system-admin-guide.md`)
 

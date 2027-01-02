@@ -119,6 +119,9 @@ check before each upgrade.
 ## Before every upgrade: back up, and do not downgrade to fix a fork
 
 <!-- video: 01-install-05-tls-upgrades.mp4 -->
+
+> **Video:** [TLS and Safe Upgrades](https://www.youtube.com/watch?v=OmxRwWnZbfc)
+
 <!-- /video -->
 
 <!-- video: 03-admin-12-operations.mp4 -->

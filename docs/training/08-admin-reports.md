@@ -138,6 +138,9 @@ Firefighter, so an EMT-only member can use the app on day one.
 ### The installation wizard
 
 <!-- video: 02-setup-01-organization.mp4 -->
+
+> **Video:** [Your Organization and Administrator](https://www.youtube.com/watch?v=wje9jjwgBbI)
+
 <!-- /video -->
 
 Before anyone can sign in, the one-time **installation wizard** creates the

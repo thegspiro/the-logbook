@@ -439,6 +439,9 @@ header.
 ## Database & Redis TLS Verification _(updated 2026-08)_
 
 <!-- video: 01-install-05-tls-upgrades.mp4 -->
+
+> **Video:** [TLS and Safe Upgrades](https://www.youtube.com/watch?v=OmxRwWnZbfc)
+
 <!-- /video -->
 
 `DB_SSL` / `REDIS_SSL` enable TLS for the database and Redis connections. If they

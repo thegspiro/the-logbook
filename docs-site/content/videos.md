@@ -29,9 +29,31 @@ beside the guide section it demonstrates. See docs-site/README.md.
 
 !youtube _mSMqeXZKQU Closing, Results and Quorum
 
+## First-Time Setup
+
+!youtube wje9jjwgBbI Your Organization and Administrator
+
+!youtube w0GOYdyHEvU The Encryption Key and Your Modules
+
+!youtube I6l8ElKcUEQ Ranks, Tiers and Positions
+
+!youtube ioaouH3VEdA Stations and Apparatus
+
+!youtube OcxJmV1jT90 IT Contacts, Email and Storage
+
+!youtube ZIS5rg4SQoI Sign-In, Layout and Finishing Setup
+
 ## Installing The Logbook
 
+!youtube cIgOI7BvRL0 What You Need and the One-Line Install
+
 !youtube ysX1e0CS2uo Manual Docker Setup
+
+!youtube zWBcMWljKGs Platform-Specific Notes
+
+!youtube 9uqYxpzmYFc Verifying Your Installation
+
+!youtube OmxRwWnZbfc TLS and Safe Upgrades
 
 ## Member Guide
 

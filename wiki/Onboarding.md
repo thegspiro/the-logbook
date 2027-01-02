@@ -94,6 +94,9 @@ that changes its flag changes this screen with it.
 #### Step 1: Organization Setup
 
 <!-- video: 02-setup-01-organization.mp4 -->
+
+> **Video:** [Your Organization and Administrator](https://www.youtube.com/watch?v=wje9jjwgBbI)
+
 <!-- /video -->
 
 - Name, organization type, timezone and contact details. Any name up to 255
@@ -129,6 +132,9 @@ that changes its flag changes this screen with it.
 #### Step 3: Encryption Key
 
 <!-- video: 02-setup-02-modules.mp4 -->
+
+> **Video:** [The Encryption Key and Your Modules](https://www.youtube.com/watch?v=w0GOYdyHEvU)
+
 <!-- /video -->
 
 The **Keep the Encryption Key Safe** page requires the administrator to confirm
@@ -165,6 +171,9 @@ separately from the server and its backups. Check the confirmation and choose
 #### Step 5: Ranks & Positions
 
 <!-- video: 02-setup-03-positions.mp4 -->
+
+> **Video:** [Ranks, Tiers and Positions](https://www.youtube.com/watch?v=I6l8ElKcUEQ)
+
 <!-- /video -->
 
 **Your membership ladder** comes first: the stages a member progresses
@@ -231,6 +240,9 @@ Access) per module:
 #### Step 6: Stations
 
 <!-- video: 02-setup-04-stations.mp4 -->
+
+> **Video:** [Stations and Apparatus](https://www.youtube.com/watch?v=ioaouH3VEdA)
+
 <!-- /video -->
 
 - Add the stations beyond headquarters; skippable, and many departments have one
@@ -257,6 +269,9 @@ tap targets on a phone.
 #### Step 8: IT & Backup Contacts
 
 <!-- video: 02-setup-05-integrations.mp4 -->
+
+> **Video:** [IT Contacts, Email and Storage](https://www.youtube.com/watch?v=OcxJmV1jT90)
+
 <!-- /video -->
 
 - **Optional** _(2026-09-27)_: **Skip for now** saves an empty step; until then
@@ -314,6 +329,9 @@ tap targets on a phone.
 #### Step 11: Sign-In Method
 
 <!-- video: 02-setup-06-finish.mp4 -->
+
+> **Video:** [Sign-In, Layout and Finishing Setup](https://www.youtube.com/watch?v=ZIS5rg4SQoI)
+
 <!-- /video -->
 
 - Choose how users will authenticate:

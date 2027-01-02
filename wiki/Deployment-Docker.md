@@ -392,6 +392,9 @@ COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.y
 ## ARM and Raspberry Pi
 
 <!-- video: 01-install-03-platforms.mp4 -->
+
+> **Video:** [Platform-Specific Notes](https://www.youtube.com/watch?v=zWBcMWljKGs)
+
 <!-- /video -->
 
 `docker-compose.arm.yml` builds and runs every service for `linux/arm64` and
