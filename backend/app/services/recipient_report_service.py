@@ -131,6 +131,7 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "inventory_shelf_audit",
         "inventory_supply_expiration",
         "open_shift_swap",
+        "outside_database",
         "prospect_auto_purge",
         "prospect_hold_expiry",
         "shift_assignment",

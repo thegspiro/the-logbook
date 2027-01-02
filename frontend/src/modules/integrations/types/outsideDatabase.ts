@@ -236,3 +236,26 @@ export interface EventDecision {
   event_id: string | null;
   left_out: boolean;
 }
+
+/** A record of theirs that disagrees with The Logbook's. */
+export interface OutsideConflict {
+  id: string;
+  kind: 'hours' | 'signups';
+  reason: 'changed' | 'gone' | 'answer_differs';
+  person: string;
+  title: string;
+  /** YYYY-MM-DD. */
+  on_date: string | null;
+  /** Only what differs, by its label; empty when theirs is gone. */
+  theirs: Record<string, string>;
+  ours: Record<string, string>;
+  /** Hours are corrected on the member's own record instead. */
+  can_use_theirs: boolean;
+  found_at: string;
+}
+
+export interface OutsideConflictList {
+  total: number;
+  /** The first of them. */
+  conflicts: OutsideConflict[];
+}

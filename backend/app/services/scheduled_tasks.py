@@ -62,6 +62,9 @@ Recommended crontab (add to host or container cron):
 # Daily at 7:35 AM — Google Workspace accounts waiting over a day for an administrator
 35 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=google_workspace_attention_digest
 
+# Daily at 7:40 AM — records that differ between another application's database and The Logbook, to the IT Manager
+40 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=outside_database_conflicts
+
 # Hourly — the weekly security and audit report to the IT Manager (each department sets its own day and hour; this only checks whether one is due)
 0 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=weekly_security_report
 
@@ -1042,6 +1045,16 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "07:28",
         "cron": "28 7 * * *",
+    },
+    "outside_database_conflicts": {
+        "description": (
+            "Email the IT Manager the records that differ between the other "
+            "application's MySQL database and The Logbook. At most once a day per "
+            "department, and only while one waits for a decision"
+        ),
+        "frequency": "daily",
+        "recommended_time": "07:40",
+        "cron": "40 7 * * *",
     },
     "google_workspace_attention_digest": {
         "description": (
@@ -9332,6 +9345,15 @@ async def run_google_workspace_attention_digest(db: AsyncSession) -> Dict[str, A
     return await _for_each_org(db, "google_workspace_attention_digest", _process)
 
 
+async def run_outside_database_conflicts(db: AsyncSession) -> Dict[str, Any]:
+    """Email the IT Manager what differs from the other application's records."""
+    from app.services.outside_conflict_email import send_outside_conflict_email
+
+    return await _for_each_org(
+        db, "outside_database_conflicts", send_outside_conflict_email
+    )
+
+
 async def run_google_workspace_suspension_sync(db: AsyncSession) -> Dict[str, Any]:
     """Backstop for the departure hook's after-commit sync (see
     app/models/directory_account_departure.py). Each row is org-scoped and
@@ -10555,6 +10577,7 @@ TASK_RUNNERS = {
     "dues_reminders": run_dues_reminders,
     "directory_account_departure_check": run_directory_account_departure_check,
     "google_workspace_attention_digest": run_google_workspace_attention_digest,
+    "outside_database_conflicts": run_outside_database_conflicts,
     "google_workspace_suspension_sync": run_google_workspace_suspension_sync,
     "mark_overdue_maintenance": run_mark_overdue_maintenance,
     "admin_hours_auto_close": run_admin_hours_auto_close,
@@ -10708,6 +10731,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Checked daily; sends at most once a day per org, only while overdue.
     "directory_account_departure_check": 86400,
     "google_workspace_attention_digest": 86400,
+    "outside_database_conflicts": 86400,
     "google_workspace_suspension_sync": 900,
     "mark_overdue_maintenance": 86400,
     "admin_hours_auto_close": 1800,

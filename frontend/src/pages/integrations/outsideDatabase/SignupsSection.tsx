@@ -27,9 +27,11 @@ interface SignupsSectionProps {
   overview: OutsideDatabaseOverview | null;
   looking: boolean;
   onLook: () => void;
+  /** Called after a pull, which can find new differences. */
+  onPulled: () => void;
 }
 
-export const SignupsSection: React.FC<SignupsSectionProps> = ({ overview, looking, onLook }) => {
+export const SignupsSection: React.FC<SignupsSectionProps> = ({ overview, looking, onLook, onPulled }) => {
   const [pull, setPull] = useState<SignupsPullView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -56,6 +58,7 @@ export const SignupsSection: React.FC<SignupsSectionProps> = ({ overview, lookin
     toast.success(
       counts.new_signups > 0 ? `${countOf(counts.new_signups, 'sign-up')} brought over` : 'Nothing new to bring over'
     );
+    onPulled();
     await load();
   };
 

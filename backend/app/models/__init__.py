@@ -536,6 +536,9 @@ from app.models.organization_lock import OrganizationLock
 from app.models.organization_officer import OrganizationOfficer
 from app.models.outreach_goal import OutreachGoal
 from app.models.outside_database import (
+    OutsideConflict,
+    OutsideConflictReason,
+    OutsideConflictStatus,
     OutsideDatabasePull,
     OutsideEventLink,
     OutsideEventLinkStatus,
@@ -1017,6 +1020,9 @@ __all__ = [
     "HistoricalStaffingFile",
     "HistoricalStaffingFileKind",
     "HistoricalStaffingRow",
+    "OutsideConflict",
+    "OutsideConflictReason",
+    "OutsideConflictStatus",
     "OutsideDatabasePull",
     "OutsideEventLink",
     "OutsideEventLinkStatus",

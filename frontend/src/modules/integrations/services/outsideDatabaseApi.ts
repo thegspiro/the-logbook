@@ -17,6 +17,7 @@ import type {
   HoursPullSave,
   HoursPullState,
   OutsideColumnValues,
+  OutsideConflictList,
   OutsideDatabaseOverview,
   OutsideDatabaseStatus,
   OutsideTableSample,
@@ -110,6 +111,19 @@ export const outsideDatabaseService = {
 
   async setSignupsNightly(nightly: boolean): Promise<SignupsPullState> {
     const response = await api.put<SignupsPullState>(`${BASE}/signups/nightly`, { nightly });
+    return response.data;
+  },
+
+  async listConflicts(): Promise<OutsideConflictList> {
+    const response = await api.get<OutsideConflictList>(`${BASE}/conflicts`);
+    return response.data;
+  },
+
+  /** Returns what is still open. */
+  async settleConflict(conflictId: string, useTheirs: boolean): Promise<OutsideConflictList> {
+    const response = await api.post<OutsideConflictList>(`${BASE}/conflicts/${conflictId}/settle`, {
+      use_theirs: useTheirs,
+    });
     return response.data;
   },
 };

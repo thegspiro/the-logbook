@@ -9,6 +9,7 @@ const look = vi.fn();
 const lookAtTable = vi.fn();
 const getHours = vi.fn();
 const getSignups = vi.fn();
+const listConflicts = vi.fn();
 
 vi.mock('../../../modules/integrations/services/outsideDatabaseApi', () => ({
   outsideDatabaseService: {
@@ -17,6 +18,7 @@ vi.mock('../../../modules/integrations/services/outsideDatabaseApi', () => ({
     lookAtTable: (...args: unknown[]) => lookAtTable(...args) as unknown,
     getHours: (...args: unknown[]) => getHours(...args) as unknown,
     getSignups: (...args: unknown[]) => getSignups(...args) as unknown,
+    listConflicts: (...args: unknown[]) => listConflicts(...args) as unknown,
   },
 }));
 
@@ -65,6 +67,8 @@ describe('OutsideDatabasePage', () => {
     getHours.mockResolvedValue({ pull: null });
     getSignups.mockReset();
     getSignups.mockResolvedValue({ pull: null });
+    listConflicts.mockReset();
+    listConflicts.mockResolvedValue({ total: 0, conflicts: [] });
     getStatus.mockResolvedValue({
       connected: true,
       host: 'db.example.org',

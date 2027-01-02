@@ -1588,6 +1588,27 @@ the list, or **Leave out**, then press **Check for new sign-ups**.
 - The Logbook does not create events from the other application. Add the event
   here first, and its sign-ups come over at the next pull.
 
+### When the two disagree
+
+When a record changes or is deleted in the other application after it came over,
+or a member answered an event differently in each, The Logbook keeps its own
+record and lists the difference at the top of the page, under **records to decide
+on**. Both sides are shown.
+
+- **Keep The Logbook's** settles it. It is not listed again unless the other
+  application's record changes again.
+- **Use theirs** records the other application's answer. It is offered for event
+  sign-ups. For one that was withdrawn there, the button reads **Record as not
+  going**.
+- For hours, correct the member's hours in The Logbook if the other application
+  is right, then press **Keep The Logbook's**.
+
+If the two agree again before you decide, the difference drops off the list.
+
+The members who hold the **IT Manager** position get one email each morning
+listing what is open, and none on days with nothing to decide. If nobody holds
+the position, it goes to the full administrators.
+
 ### Every night
 
 Hours and sign-ups each have their own switch. For sign-ups, turn on **Bring new
@@ -1603,8 +1624,6 @@ hours you have not imported before. **Review the import** opens it.
   on. If that person leaves or loses the permission, nightly pulls stop and the
   page says so.
 - Changing the set-up turns nightly pulls off until you turn them on again.
-- If a row changes or disappears in the other application after it was imported,
-  The Logbook keeps what it has. The page counts those rows.
 
 ---
 

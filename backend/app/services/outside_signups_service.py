@@ -23,6 +23,7 @@ from app.core.utils import generate_uuid
 from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
 from app.models.outside_database import (
+    OutsideConflictReason,
     OutsideDatabasePull,
     OutsideEventLink,
     OutsideEventLinkStatus,
@@ -43,6 +44,7 @@ from app.services.integration_services.outside_database import (
     open_outside_database,
     text_value,
 )
+from app.services.outside_conflict_service import Conflict, OutsideConflictService
 from app.services.outside_event_match import (
     OurEvent,
     SourceEvent,
@@ -63,8 +65,18 @@ LINKED = OutsideEventLinkStatus.LINKED.value
 UNDECIDED = OutsideEventLinkStatus.UNDECIDED.value
 LEFT_OUT = OutsideEventLinkStatus.LEFT_OUT.value
 
+ANSWER_LABEL = {
+    RSVPStatus.GOING.value: "Going",
+    RSVPStatus.MAYBE.value: "Maybe",
+    RSVPStatus.NOT_GOING.value: "Not going",
+    RSVPStatus.WAITLISTED.value: "On the waiting list",
+}
+
 _MAX_NAMES = 50
 _MAX_CHOICES = 300
+# A withdrawn sign-up has no contents to fingerprint.
+_WITHDRAWN = "withdrawn"
+_LONG_AGO = datetime.min.replace(tzinfo=timezone.utc)
 
 
 @dataclass(frozen=True)
@@ -97,6 +109,23 @@ class _Outcome:
     changed: int = 0
     unknown: Counter[str] = field(default_factory=Counter)
     refused: Counter[str] = field(default_factory=Counter)
+    conflicts: list[Conflict] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class _Recorded:
+    """A sign-up that came over before, and the answer here now."""
+
+    content_hash: str
+    event_id: str
+    member_id: str
+    answer: str
+    title: str
+    starts_at: datetime
+
+    @property
+    def upcoming(self) -> bool:
+        return bool(self.event_id) and self.starts_at > datetime.now(timezone.utc)
 
 
 async def read_signups(
@@ -467,6 +496,7 @@ class OutsideSignupsService(OutsidePullService):
         pull = await self.get(organization_id, for_update=True)
         if pull is None:
             raise ValueError("The set-up was removed while the rows were read.")
+        await OutsideConflictService(self.db).sync(pull, outcome.conflicts)
         counts = _counts(read, states, outcome, missing)
         pull.last_run_at = datetime.now(timezone.utc)
         pull.last_error = None
@@ -480,13 +510,15 @@ class OutsideSignupsService(OutsidePullService):
         )
         return {"counts": counts, "events": views}
 
-    async def _ledger(self, pull: OutsideDatabasePull) -> dict[str, tuple[str, bool]]:
-        """The sign-ups recorded before: what each held then, and whether its
-        event is still to come."""
+    async def _ledger(self, pull: OutsideDatabasePull) -> dict[str, _Recorded]:
         found = await self.db.execute(
             select(
                 OutsideSourceRow.source_id,
                 OutsideSourceRow.content_hash,
+                EventRSVP.event_id,
+                EventRSVP.user_id,
+                EventRSVP.status,
+                Event.title,
                 Event.start_datetime,
             )
             .join(ImportedSourceRecord, self.ledger_join(pull))
@@ -500,10 +532,18 @@ class OutsideSignupsService(OutsidePullService):
             .outerjoin(Event, Event.id == EventRSVP.event_id)
             .where(OutsideSourceRow.pull_id == pull.id)
         )
-        now = datetime.now(timezone.utc)
         return {
-            source_id: (digest, starts is not None and as_utc(starts) > now)
-            for source_id, digest, starts in found.all()
+            source_id: _Recorded(
+                content_hash=digest,
+                event_id=event_id or "",
+                member_id=member_id or "",
+                answer=RSVPStatus(answer).value if answer else "",
+                title=title or "",
+                starts_at=as_utc(starts) if starts else _LONG_AGO,
+            )
+            for source_id, digest, event_id, member_id, answer, title, starts in (
+                found.all()
+            )
         }
 
     async def _record(
@@ -529,12 +569,38 @@ class OutsideSignupsService(OutsidePullService):
         directory = await self.shift_imports.member_directory(organization_id)
         saved = await self.shift_imports.saved_member_mappings(organization_id)
         people: dict[str, Optional[str]] = {}
+        names = {member.id: member.display_name for member in directory}
+        tz = await self.timezone(organization_id)
         outcome = _Outcome()
+        targets = {
+            link.event_id: (link.title, as_utc(link.starts_at))
+            for link in links
+            if link.event_id
+        }
         for signup in read.signups:
             before = ledger.get(signup.source_id)
             if before is not None:
                 outcome.known += 1
-                outcome.changed += before[0] != signup.content_hash
+                changed = before.content_hash != signup.content_hash
+                outcome.changed += changed
+                # Only theirs moving is a difference: a member who has since
+                # answered again here has already decided.
+                if (
+                    changed
+                    and before.upcoming
+                    and not _same_answer(before.answer, signup.answer)
+                ):
+                    outcome.conflicts.append(
+                        _conflict(
+                            signup.source_id,
+                            OutsideConflictReason.CHANGED,
+                            signup.content_hash,
+                            before,
+                            signup.answer,
+                            names,
+                            tz,
+                        )
+                    )
                 continue
             event_id = event_of.get(signup.event_id)
             if event_id is None:
@@ -560,6 +626,25 @@ class OutsideSignupsService(OutsidePullService):
             existing = answers.get((event_id, member_id))
             if existing is not None and not _same_answer(existing[1], signup.answer):
                 outcome.differs += 1
+                title, starts_at = targets[event_id]
+                outcome.conflicts.append(
+                    _conflict(
+                        signup.source_id,
+                        OutsideConflictReason.ANSWER_DIFFERS,
+                        signup.content_hash,
+                        _Recorded(
+                            content_hash="",
+                            event_id=event_id,
+                            member_id=member_id,
+                            answer=existing[1],
+                            title=title,
+                            starts_at=starts_at,
+                        ),
+                        signup.answer,
+                        names,
+                        tz,
+                    )
+                )
                 continue
             if not write:
                 outcome.already_here += existing is not None
@@ -586,11 +671,25 @@ class OutsideSignupsService(OutsidePullService):
             await self._enter(
                 organization_id, pull_id, source_system, signup, str(rsvp_id)
             )
-        missing = sum(
-            1
-            for source_id, (_, upcoming) in ledger.items()
-            if upcoming and source_id not in read.present
-        )
+        withdrawn = [
+            (source_id, before)
+            for source_id, before in ledger.items()
+            if before.upcoming and source_id not in read.present
+        ]
+        outcome.conflicts += [
+            _conflict(
+                source_id,
+                OutsideConflictReason.GONE,
+                _WITHDRAWN,
+                before,
+                RSVPStatus.NOT_GOING.value,
+                names,
+                tz,
+            )
+            for source_id, before in withdrawn
+            if before.answer != RSVPStatus.NOT_GOING.value
+        ]
+        missing = len(withdrawn)
         return outcome, missing
 
     async def _answers(
@@ -680,6 +779,33 @@ class OutsideSignupsService(OutsidePullService):
             "written": counts["new_signups"],
             **{key: counts[key] for key in kept},
         }
+
+
+def _conflict(
+    source_id: str,
+    reason: OutsideConflictReason,
+    content_hash: str,
+    here: _Recorded,
+    there: str,
+    names: dict[str, str],
+    tz: ZoneInfo,
+) -> Conflict:
+    gone = reason == OutsideConflictReason.GONE
+    return Conflict(
+        source_id=source_id,
+        reason=reason,
+        content_hash=content_hash,
+        person=names.get(here.member_id, ""),
+        title=here.title,
+        on_date=here.starts_at.astimezone(tz).date(),
+        theirs={} if gone else {"Answer": ANSWER_LABEL[there]},
+        ours={"Answer": ANSWER_LABEL[here.answer]},
+        answer={
+            "event_id": here.event_id,
+            "member_id": here.member_id,
+            "status": there,
+        },
+    )
 
 
 def _same_answer(here: str, there: str) -> bool:

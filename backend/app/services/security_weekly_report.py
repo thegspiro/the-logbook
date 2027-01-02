@@ -395,18 +395,8 @@ async def gather_report_data(
     return data
 
 
-async def resolve_recipients(
-    db: AsyncSession, organization: Organization
-) -> tuple[List[User], bool]:
-    """Active members who hold the IT Manager position, else full administrators.
-
-    The fallback keeps the report from going nowhere when the position is
-    vacant, which is when nobody is watching the system at all. The second
-    value says the fallback was used, so the settings screen can tell an
-    administrator the position is empty.
-    """
-    org_id = str(organization.id)
-    holders = list(
+async def _position_holders(db: AsyncSession, org_id: str) -> List[User]:
+    return list(
         (
             await db.execute(
                 select(User)
@@ -425,6 +415,28 @@ async def resolve_recipients(
         .unique()
         .all()
     )
+
+
+async def it_managers(db: AsyncSession, organization: Organization) -> List[User]:
+    """Active members who hold the IT Manager position, else full administrators."""
+    org_id = str(organization.id)
+    return await _position_holders(db, org_id) or await DocumentsService(
+        db
+    ).active_full_administrators(org_id)
+
+
+async def resolve_recipients(
+    db: AsyncSession, organization: Organization
+) -> tuple[List[User], bool]:
+    """Active members who hold the IT Manager position, else full administrators.
+
+    The fallback keeps the report from going nowhere when the position is
+    vacant, which is when nobody is watching the system at all. The second
+    value says the fallback was used, so the settings screen can tell an
+    administrator the position is empty.
+    """
+    org_id = str(organization.id)
+    holders = await _position_holders(db, org_id)
     fallback = not holders
     if fallback:
         holders = await DocumentsService(db).active_full_administrators(org_id)

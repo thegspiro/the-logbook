@@ -13,13 +13,14 @@ what each of its rows looked like when it was pulled, and which of the
 department's events each of its events is.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Any, Optional
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -47,6 +48,21 @@ class OutsideEventLinkStatus(str, Enum):
     UNDECIDED = "undecided"
     # Somebody said its sign-ups do not belong in The Logbook.
     LEFT_OUT = "left_out"
+
+
+class OutsideConflictReason(str, Enum):
+    # Theirs changed after it came over, and no longer agrees with ours.
+    CHANGED = "changed"
+    # Theirs was deleted or withdrawn after it came over.
+    GONE = "gone"
+    # The member had already answered differently here.
+    ANSWER_DIFFERS = "answer_differs"
+
+
+class OutsideConflictStatus(str, Enum):
+    OPEN = "open"
+    KEPT_OURS = "kept_ours"
+    USED_THEIRS = "used_theirs"
 
 
 class OutsideDatabasePull(Base):
@@ -193,4 +209,53 @@ class OutsideEventLink(Base):
         ),
         Index("ix_outside_event_links_org", "organization_id"),
         Index("ix_outside_event_links_event", "event_id"),
+    )
+
+
+class OutsideConflict(Base):
+    """A record of the other application that disagrees with The Logbook's.
+
+    One for each record of theirs. A settled one is kept, so the same
+    difference is not asked about again.
+    """
+
+    __tablename__ = "outside_conflicts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    pull_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("outside_database_pulls.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # The ledger's source_id for the same record.
+    source_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    reason: Mapped[str] = mapped_column(String(20), nullable=False)
+    # What theirs held when it was found. Settled, it opens again only when
+    # this changes.
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    person: Mapped[str] = mapped_column(String(255), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    on_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # ``{label: value}``, only what differs.
+    theirs: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)
+    ours: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)
+    # ``{event_id, member_id, status}``: what to record if theirs is used. Null
+    # for hours, which are corrected on the member's own record.
+    answer: Mapped[Optional[dict[str, str]]] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    found_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    emailed_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    settled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    settled_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint("pull_id", "source_id", name="uq_outside_conflicts_record"),
+        Index("ix_outside_conflicts_org_status", "organization_id", "status"),
     )

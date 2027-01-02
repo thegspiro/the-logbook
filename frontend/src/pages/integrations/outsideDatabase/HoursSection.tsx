@@ -27,9 +27,11 @@ interface HoursSectionProps {
   overview: OutsideDatabaseOverview | null;
   looking: boolean;
   onLook: () => void;
+  /** Called after a pull, which can find new differences. */
+  onPulled: () => void;
 }
 
-export const HoursSection: React.FC<HoursSectionProps> = ({ overview, looking, onLook }) => {
+export const HoursSection: React.FC<HoursSectionProps> = ({ overview, looking, onLook, onPulled }) => {
   const navigate = useNavigate();
   const [pull, setPull] = useState<HoursPullView | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -59,6 +61,7 @@ export const HoursSection: React.FC<HoursSectionProps> = ({ overview, looking, o
       return;
     }
     toast.success('Nothing new to bring over');
+    onPulled();
     await load();
   };
 

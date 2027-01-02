@@ -139,7 +139,9 @@ const pullView = (changes: Partial<SignupsPullView> = {}): SignupsPullView => ({
 });
 
 const renderSection = (props: Partial<React.ComponentProps<typeof SignupsSection>> = {}) =>
-  renderWithRouter(<SignupsSection overview={overview} looking={false} onLook={vi.fn()} {...props} />);
+  renderWithRouter(
+    <SignupsSection overview={overview} looking={false} onLook={vi.fn()} onPulled={vi.fn()} {...props} />
+  );
 
 describe('SignupsSection', () => {
   beforeEach(() => {

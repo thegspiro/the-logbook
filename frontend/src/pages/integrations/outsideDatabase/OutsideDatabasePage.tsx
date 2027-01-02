@@ -20,6 +20,7 @@ import type {
 } from '../../../modules/integrations/types/outsideDatabase';
 import { countOf } from '../../../utils/countOf';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { ConflictsSection } from './ConflictsSection';
 import { HoursSection } from './HoursSection';
 import { OutsideTableCard } from './OutsideTableCard';
 import { ServerInstructions } from './ServerInstructions';
@@ -38,6 +39,7 @@ const OutsideDatabasePage: React.FC = () => {
   const [overview, setOverview] = useState<OutsideDatabaseOverview | null>(null);
   const [looking, setLooking] = useState(false);
   const [lookError, setLookError] = useState<string | null>(null);
+  const [pulls, setPulls] = useState(0);
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -64,6 +66,7 @@ const OutsideDatabasePage: React.FC = () => {
     }
   };
 
+  const pulled = () => setPulls((count) => count + 1);
   const note = overview && WRITE_ACCESS_NOTE[overview.write_access];
 
   return (
@@ -146,8 +149,9 @@ const OutsideDatabasePage: React.FC = () => {
                   </>
                 )}
               </section>
-              <HoursSection overview={overview} looking={looking} onLook={() => void look()} />
-              <SignupsSection overview={overview} looking={looking} onLook={() => void look()} />
+              <ConflictsSection pulled={pulls} />
+              <HoursSection overview={overview} looking={looking} onLook={() => void look()} onPulled={pulled} />
+              <SignupsSection overview={overview} looking={looking} onLook={() => void look()} onPulled={pulled} />
             </>
           )}
         </div>

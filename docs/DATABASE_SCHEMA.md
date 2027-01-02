@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**494 tables · 7493 columns · 1642 foreign keys**
+**495 tables · 7510 columns · 1645 foreign keys**
 
 ---
 
@@ -773,6 +773,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
+| [`outside_conflicts`](#outside_conflicts) | `OutsideConflict` | 17 | A record of the other application that disagrees with The Logbook's. |
 | [`outside_database_pulls`](#outside_database_pulls) | `OutsideDatabasePull` | 14 | How one kind of record is read from the other database. |
 | [`outside_event_links`](#outside_event_links) | `OutsideEventLink` | 14 | Which of the department's events one of the other application's is. |
 | [`outside_source_rows`](#outside_source_rows) | `OutsideSourceRow` | 7 | One row of the other database, as it was when it was pulled. |
@@ -11892,6 +11893,40 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Outside_Database
 
+### `outside_conflicts`
+
+**OutsideConflict** · `app/models/outside_database.py`
+
+> A record of the other application that disagrees with The Logbook's. One for each record of theirs. A settled one is kept, so the same difference is not asked about again.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `pull_id` | VARCHAR(36) | no | FK |  | → `outside_database_pulls.id` ON DELETE CASCADE |
+| `source_id` | VARCHAR(100) | no |  |  |  |
+| `reason` | VARCHAR(20) | no |  |  |  |
+| `content_hash` | VARCHAR(64) | no |  |  |  |
+| `person` | VARCHAR(255) | no |  |  |  |
+| `title` | VARCHAR(255) | no |  |  |  |
+| `on_date` | DATE | yes |  |  |  |
+| `theirs` | JSON | no |  |  |  |
+| `ours` | JSON | no |  |  |  |
+| `answer` | JSON | yes |  |  |  |
+| `status` | VARCHAR(20) | no |  |  |  |
+| `found_at` | DATETIME | no |  |  |  |
+| `emailed_on` | DATE | yes |  |  |  |
+| `settled_at` | DATETIME | yes |  |  |  |
+| `settled_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+
+**Indexes**
+
+- `ix_outside_conflicts_org_status` (`organization_id`, `status`)
+
+**Constraints**
+
+- UNIQUE `uq_outside_conflicts_record` (`pull_id`, `source_id`)
+
 ### `outside_database_pulls`
 
 **OutsideDatabasePull** · `app/models/outside_database.py`
@@ -16534,7 +16569,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (576 references)
+### → `users` (577 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16932,6 +16967,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `organization_officers` | `user_id` | SET NULL | yes |
 | `organization_qualifications` | `created_by` | SET NULL | yes |
 | `outreach_goals` | `created_by` | SET NULL | yes |
+| `outside_conflicts` | `settled_by` | SET NULL | yes |
 | `outside_database_pulls` | `nightly_by` | SET NULL | yes |
 | `outside_event_links` | `decided_by` | SET NULL | yes |
 | `password_history` | `user_id` | CASCADE | no |
@@ -17115,7 +17151,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (398 references)
+### → `organizations` (399 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17392,6 +17428,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `organization_officers` | `organization_id` | CASCADE | no |
 | `organization_qualifications` | `organization_id` | CASCADE | no |
 | `outreach_goals` | `organization_id` | CASCADE | no |
+| `outside_conflicts` | `organization_id` | CASCADE | no |
 | `outside_database_pulls` | `organization_id` | CASCADE | no |
 | `outside_event_links` | `organization_id` | CASCADE | no |
 | `outside_source_rows` | `organization_id` | CASCADE | no |
@@ -18361,6 +18398,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `knowledge_test_questions` | `category_id` | SET NULL | yes |
 | `knowledge_test_scenarios` | `category_id` | SET NULL | yes |
 
+### → `outside_database_pulls` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `outside_conflicts` | `pull_id` | CASCADE | no |
+| `outside_event_links` | `pull_id` | CASCADE | no |
+| `outside_source_rows` | `pull_id` | CASCADE | no |
+
 ### → `public_portal_config` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -18612,13 +18657,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `org_chart_node_holders` | `node_id` | CASCADE | no |
 | `org_chart_nodes` | `parent_id` | SET NULL | yes |
-
-### → `outside_database_pulls` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `outside_event_links` | `pull_id` | CASCADE | no |
-| `outside_source_rows` | `pull_id` | CASCADE | no |
 
 ### → `program_milestones` (2 references)
 

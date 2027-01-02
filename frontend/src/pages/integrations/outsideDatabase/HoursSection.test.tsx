@@ -113,7 +113,7 @@ const pullView = (changes: Partial<HoursPullView> = {}): HoursPullView => ({
 });
 
 const renderSection = (props: Partial<React.ComponentProps<typeof HoursSection>> = {}) =>
-  renderWithRouter(<HoursSection overview={overview} looking={false} onLook={vi.fn()} {...props} />);
+  renderWithRouter(<HoursSection overview={overview} looking={false} onLook={vi.fn()} onPulled={vi.fn()} {...props} />);
 
 describe('HoursSection', () => {
   beforeEach(() => {

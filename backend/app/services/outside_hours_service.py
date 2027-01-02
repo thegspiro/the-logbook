@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import generate_uuid
 from app.models.historical_import import (
     HistoricalImport,
+    HistoricalImportRow,
     HistoricalRecordType,
     ImportedRecordKind,
     ImportedSourceRecord,
@@ -33,6 +34,7 @@ from app.models.outside_database import (
 )
 from app.schemas.outside_database import HoursMapping
 from app.services import historical_import_engine as engine
+from app.services import outside_hours_conflicts
 from app.services import outside_hours_mapping as reading
 from app.services.historical_import_service import HistoricalImportService
 from app.services.integration_services.outside_database import (
@@ -44,6 +46,7 @@ from app.services.integration_services.outside_database import (
     open_outside_database,
     text_value,
 )
+from app.services.outside_conflict_service import OPEN, OutsideConflictService
 from app.services.outside_hours_mapping import PulledRow, SkippedRow
 from app.services.outside_pull_service import OutsidePullService
 from app.services.shift_history_import_service import ShiftHistoryImportService
@@ -405,8 +408,15 @@ class OutsideHoursService(OutsidePullService):
             if retake is not None:
                 await self.db.delete(retake)
             await self._remember(pull, found.new, known, record.id)
-        if pull.hashed_under != digest:
-            await self._rehash(pull, read.rows, known, {r.source_id for r in found.new})
+        same_mapping = pull.hashed_under == digest
+        unsettled = await self._report_conflicts(pull, read, found, same_mapping)
+        if not same_mapping:
+            await self._rehash(
+                pull,
+                read.rows,
+                known,
+                {r.source_id for r in found.new} | unsettled,
+            )
             pull.hashed_under = digest
         pull.last_run_at = datetime.now(timezone.utc)
         pull.last_error = None
@@ -428,6 +438,88 @@ class OutsideHoursService(OutsidePullService):
             counts["new_rows"],
         )
         return counts, record.id if record is not None else None
+
+    async def _report_conflicts(
+        self,
+        pull: OutsideDatabasePull,
+        read: Reading,
+        found: Comparison,
+        same_mapping: bool,
+    ) -> set[str]:
+        """Open a conflict for each imported row that changed or went. Returns
+        the rows of those still open.
+
+        A new mapping makes every row read differently, so under one nothing is
+        opened, and a row with an open conflict keeps its old fingerprint: it
+        still counts as changed at the next pull.
+        """
+        conflicts = OutsideConflictService(self.db)
+        cells = await self._imported_cells(
+            pull, [r.source_id for r in found.changed] + list(found.missing)
+        )
+        reported = [
+            outside_hours_conflicts.changed(
+                row.source_id, row.raw, cells[row.source_id], row.content_hash
+            )
+            for row in found.changed
+            if row.source_id in cells
+        ]
+        # A table or view that keeps only recent rows drops its oldest all the
+        # time. Only a row newer than the oldest one left was deleted.
+        oldest = min((row.local_date for row in read.rows), default=None)
+        reported += [
+            conflict
+            for source_id in found.missing
+            if source_id in cells
+            and (conflict := outside_hours_conflicts.gone(source_id, cells[source_id]))
+            and conflict.on_date is not None
+            and oldest is not None
+            and conflict.on_date > oldest
+        ]
+        unclear = {s.source_id for s in read.skipped}
+        if not same_mapping:
+            unclear |= {r.source_id for r in read.rows}
+        await conflicts.sync(pull, reported, unclear=unclear)
+        await self.db.flush()
+        return {
+            source_id
+            for source_id, row in (await conflicts.stored(pull)).items()
+            if row.status == OPEN
+        }
+
+    async def _imported_cells(
+        self, pull: OutsideDatabasePull, source_ids: Sequence[str]
+    ) -> dict[str, dict[str, str]]:
+        """What these rows held when they were imported."""
+        cells: dict[str, dict[str, str]] = {}
+        row_id = func.json_unquote(
+            func.json_extract(HistoricalImportRow.raw, f'$."{reading.ROW_ID}"')
+        )
+        for start in range(0, len(source_ids), _CHUNK):
+            chunk = source_ids[start : start + _CHUNK]
+            imports = (
+                select(OutsideSourceRow.historical_import_id)
+                .where(
+                    OutsideSourceRow.pull_id == pull.id,
+                    OutsideSourceRow.source_id.in_(chunk),
+                )
+                .distinct()
+            )
+            found = await self.db.execute(
+                select(HistoricalImportRow.raw)
+                .join(
+                    HistoricalImport,
+                    HistoricalImport.id == HistoricalImportRow.import_id,
+                )
+                .where(
+                    HistoricalImport.organization_id == pull.organization_id,
+                    HistoricalImport.id.in_(imports),
+                    row_id.in_(chunk),
+                )
+            )
+            for raw in found.scalars():
+                cells[raw[reading.ROW_ID]] = raw
+        return cells
 
     async def _untouched_nightly_import(
         self, pull: OutsideDatabasePull

@@ -663,6 +663,7 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "Member archived",
             "New store orders",
             "Google Workspace accounts needing attention (administrators)",
+            "Records that differ from another application's (IT Manager)",
         ),
         rationale=(
             "The bell carries the same notices, and the records are kept in "
