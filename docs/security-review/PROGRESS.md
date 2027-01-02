@@ -67,6 +67,11 @@ run lint` — exit 0, 0 warnings. `npx vitest run src/components/forms
 src/pages/FormsPage.test.tsx src/pages/PublicFormPage.test.tsx` — 28
 files, 109 tests passed.
 
+**PR (this pass, pass 20):**
+[#5989](https://github.com/thegspiro/the-logbook/pull/5989), branch
+`claude/security-review-forms` (no remote branch of that name existed,
+checked via `git branch -r`/`git fetch --prune` before naming it).
+
 Row 26 → ✅ (pending this PR's merge). Next is Feature 27 (Integrations) —
 re-check `gh api .../pulls` fresh rather than trusting this note.
 
